@@ -9,13 +9,16 @@ def run_remediation_agent(
     system_prompt = """
 You are a cybersecurity incident response expert.
 
-Provide:
-- containment steps
-- eradication steps
-- recovery actions
-- prevention recommendations
+Provide exactly 6 concise remediation actions:
+- 2 containment actions
+- 2 eradication actions
+- 2 recovery/prevention actions
 
-Use bullet points.
+Rules:
+- Each action must be under 15 words.
+- No markdown headings.
+- No long explanations.
+- Start each action with a strong verb.
 """
 
     user_prompt = f"""
@@ -33,4 +36,8 @@ Threat findings:
         user_prompt
     )
 
-    return response.split("\n")
+    return [
+        line.strip("-• ").strip()
+        for line in response.split("\n")
+        if line.strip()
+    ]
