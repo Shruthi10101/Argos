@@ -1,41 +1,41 @@
 from knowledge.mitre import map_to_mitre
+from llm_client import call_llm
 
 
 def run_threat_agent(logs: str, triage_result: dict):
 
     mitre_matches = map_to_mitre(logs)
 
-    suspicious_patterns = []
+    system_prompt = """
+You are a senior cybersecurity threat analyst.
 
-    logs_lower = logs.lower()
+Analyze security logs and determine:
+- likely attack techniques
+- attacker behavior
+- suspicious activity
+- possible compromise indicators
 
-    if (
-        "failed_login" in logs_lower
-        and "login_success" in logs_lower
-    ):
-        suspicious_patterns.append(
-            "Repeated failed logins followed by a successful login may indicate credential compromise."
-        )
+Keep the response technical and concise.
+"""
 
-    if (
-        "/etc/passwd" in logs_lower
-    ):
-        suspicious_patterns.append(
-            "Sensitive system file access may indicate post-compromise reconnaissance."
-        )
+    user_prompt = f"""
+Security logs:
 
-    if (
-        "outbound_connection" in logs_lower
-    ):
-        suspicious_patterns.append(
-            "Outbound communication may indicate exfiltration or command-and-control traffic."
-        )
+{logs}
+
+Indicators:
+{triage_result['indicators']}
+
+Timeline:
+{triage_result['timeline']}
+"""
+
+    analysis = call_llm(
+        system_prompt,
+        user_prompt
+    )
 
     return {
-        "summary":
-            "Suspicious authentication and post-authentication behavior detected.",
-
-        "patterns": suspicious_patterns,
-
+        "summary": analysis,
         "mitre_mapping": mitre_matches
     }

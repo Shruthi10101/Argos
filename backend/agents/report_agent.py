@@ -1,3 +1,6 @@
+from llm_client import call_llm
+
+
 def run_report_agent(
     triage,
     threat,
@@ -5,36 +8,42 @@ def run_report_agent(
     remediation
 ):
 
-    title = (
-        "Potential Credential Compromise "
-        "with Suspicious Post-Login Activity"
-    )
+    system_prompt = """
+You are a security incident report writer.
 
-    executive_summary = (
-        f"Argos identified a "
-        f"{risk['severity'].lower()} severity incident "
-        "involving suspicious authentication activity "
-        "and possible unauthorized access."
-    )
+Produce:
+- executive summary
+- technical summary
 
-    technical_report = f"""
-Incident Summary:
-{triage['summary']}
-
-Threat Findings:
-{threat['summary']}
-
-Risk Level:
-{risk['severity']} ({risk['score']}/10)
-
-Recommended Actions:
+Be concise and professional.
 """
 
-    for step in remediation:
-        technical_report += f"\n- {step}"
+    user_prompt = f"""
+Triage:
+{triage}
+
+Threat:
+{threat}
+
+Risk:
+{risk}
+
+Remediation:
+{remediation}
+"""
+
+    report = call_llm(
+        system_prompt,
+        user_prompt
+    )
 
     return {
-        "incident_title": title,
-        "executive_summary": executive_summary,
-        "technical_report": technical_report
+        "incident_title":
+            "AI Security Incident Analysis",
+
+        "executive_summary":
+            report,
+
+        "technical_report":
+            report
     }

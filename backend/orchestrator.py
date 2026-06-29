@@ -21,8 +21,9 @@ def analyze_incident(logs: str):
     )
 
     remediation = run_remediation_agent(
-        risk
-    )
+    risk,
+    threat
+)
 
     report = run_report_agent(
         triage,
