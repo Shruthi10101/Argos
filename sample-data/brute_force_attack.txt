@@ -1,0 +1,6 @@
+2026-06-28 02:14:22 FAILED_LOGIN user=admin ip=185.220.101.45 count=12
+2026-06-28 02:16:10 FIREWALL_BLOCK src=185.220.101.45 dst=10.0.0.12 port=22 protocol=SSH
+2026-06-28 02:18:33 IDS_ALERT type=brute_force severity=high src=185.220.101.45
+2026-06-28 02:21:09 LOGIN_SUCCESS user=admin ip=185.220.101.45
+2026-06-28 02:22:41 FILE_ACCESS user=admin file=/etc/passwd action=read
+2026-06-28 02:25:30 OUTBOUND_CONNECTION src=10.0.0.12 dst=91.234.33.20 port=4444 protocol=TCP
