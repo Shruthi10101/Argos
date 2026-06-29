@@ -265,4 +265,135 @@ pre {
   border-radius: 10px;
   font-weight: 600;
 }
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0;
+}
+
+.tag {
+  background: #0f172a;
+  border: 1px solid #2563eb;
+  color: #93c5fd;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.agent-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.agent-badge {
+  background: #0f172a;
+  border: 1px solid #1e3a8a;
+  color: #bfdbfe;
+  padding: 12px;
+  border-radius: 12px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.timeline-compact {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.timeline-row {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 18px;
+  border-left: 3px solid #2563eb;
+  padding: 10px 0 10px 18px;
+}
+
+.timeline-row span {
+  color: #60a5fa;
+  font-size: 14px;
+}
+
+.timeline-row p {
+  color: #cbd5e1;
+}
+
+.report-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: #e2e8f0;
+  border: none;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report-toggle:hover {
+  color: #93c5fd;
+}
+
+@media (max-width: 1100px) {
+  .agent-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.confidence-card {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid #2563eb;
+  border-radius: 12px;
+  background: rgba(37, 99, 235, 0.08);
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.confidence-card span {
+  color: #94a3b8;
+}
+
+.confidence-card strong {
+  color: #60a5fa;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.footer {
+  margin-top: 60px;
+  padding-bottom: 30px;
+
+  text-align: center;
+
+  color: #64748b;
+
+  font-size: 14px;
+
+  border-top: 1px solid rgba(255,255,255,0.05);
+
+  padding-top: 25px;
+}
+.confidence-card strong {
+  font-size: 32px;
+  font-weight: 700;
+  color: #60a5fa;
+}
+
+.summary-text {
+  margin-top: 24px;
+  line-height: 1.8;
+  color: #cbd5e1;
+}
   

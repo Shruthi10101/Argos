@@ -2,24 +2,9 @@ import { useState } from "react";
 import { Shield, AlertTriangle, FileText, Activity, Lock, Network } from "lucide-react";
 import "./App.css";
 
-type Indicator = {
-  type: string;
-  value: string;
-  description: string;
-};
-
-type TimelineEvent = {
-  timestamp: string;
-  event: string;
-  significance: string;
-};
-
-type MitreTechnique = {
-  technique_id: string;
-  name: string;
-  tactic: string;
-  reason: string;
-};
+type Indicator = { type: string; value: string; description: string };
+type TimelineEvent = { timestamp: string; event: string; significance: string };
+type MitreTechnique = { technique_id: string; name: string; tactic: string; reason: string };
 
 type ArgosResponse = {
   incident_title: string;
@@ -28,12 +13,13 @@ type ArgosResponse = {
   timeline: TimelineEvent[];
   mitre_mapping: MitreTechnique[];
   risk: {
-    likelihood: string;
-    impact: string;
-    severity: string;
-    score: number;
-    explanation: string;
-  };
+  likelihood: string;
+  impact: string;
+  severity: string;
+  score: number;
+  confidence: number;
+  explanation: string;
+};
   remediation_steps: string[];
   executive_summary: string;
   technical_report: string;
@@ -66,23 +52,35 @@ function App() {
   const [logs, setLogs] = useState(samples.bruteForce);
   const [result, setResult] = useState<ArgosResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  const getTags = () => {
+    if (!result) return [];
+    const text = `${logs} ${result.technical_report}`.toLowerCase();
+    const tags = [];
+
+    if (text.includes("brute")) tags.push("Brute Force");
+    if (text.includes("credential") || text.includes("login_success")) tags.push("Credential Risk");
+    if (text.includes("usb") || text.includes("payroll")) tags.push("Insider Threat");
+    if (text.includes("outbound") || text.includes("beacon") || text.includes("c2")) tags.push("C2 Activity");
+    if (text.includes("exfiltration") || text.includes("data_transfer")) tags.push("Data Exfiltration");
+
+    return tags.length ? tags : ["Security Event"];
+  };
 
   const analyzeIncident = async () => {
     setLoading(true);
     setResult(null);
+    setReportOpen(false);
 
     try {
       const response = await fetch("http://127.0.0.1:8000/analyze", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ logs }),
       });
 
-      if (!response.ok) {
-        throw new Error(`Backend error: ${response.status}`);
-      }
+      if (!response.ok) throw new Error(`Backend error: ${response.status}`);
 
       const data = await response.json();
       setResult(data);
@@ -109,9 +107,7 @@ Executive Summary:
 ${result.executive_summary}
 
 MITRE ATT&CK Mapping:
-${result.mitre_mapping
-  .map((item) => `${item.technique_id} - ${item.name} (${item.tactic})`)
-  .join("\n")}
+${result.mitre_mapping.map((item) => `${item.technique_id} - ${item.name} (${item.tactic})`).join("\n")}
 
 Remediation:
 ${result.remediation_steps.map((step) => `- ${step}`).join("\n")}
@@ -122,8 +118,8 @@ ${result.technical_report}
 
     const blob = new Blob([content], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
-
     const a = document.createElement("a");
+
     a.href = url;
     a.download = "argos_incident_report.txt";
     a.click();
@@ -141,13 +137,13 @@ ${result.technical_report}
           </div>
           <h1>Argos</h1>
           <p>
-            AI-powered security analysis that turns raw incident logs into MITRE mappings,
-            risk scores, remediation plans, and executive reports.
+            AI-powered security analysis that converts raw logs into threat intelligence,
+            MITRE mappings, risk scoring, and executive incident reports.
           </p>
         </div>
 
         <div className="hero-card">
-          <p>Pipeline</p>
+          <p>Agent Pipeline</p>
           <strong>Triage → Threat → Risk → Remediation → Report</strong>
         </div>
       </section>
@@ -157,17 +153,18 @@ ${result.technical_report}
           <div className="panel-header">
             <div>
               <h2>Security Logs</h2>
-              <p>Paste firewall, IDS, authentication, or endpoint logs.</p>
+              <p>Choose a scenario or paste your own logs.</p>
             </div>
+
             <select
-  className="sample-select"
-  onChange={(e) => setLogs(samples[e.target.value as keyof typeof samples])}
-  defaultValue="bruteForce"
->
-  <option value="bruteForce">Brute Force Compromise</option>
-  <option value="insiderThreat">Insider Threat</option>
-  <option value="malwareBeacon">Malware Beaconing</option>
-</select>
+              className="sample-select"
+              onChange={(e) => setLogs(samples[e.target.value as keyof typeof samples])}
+              defaultValue="bruteForce"
+            >
+              <option value="bruteForce">Brute Force Compromise</option>
+              <option value="insiderThreat">Insider Threat</option>
+              <option value="malwareBeacon">Malware Beaconing</option>
+            </select>
           </div>
 
           <textarea value={logs} onChange={(e) => setLogs(e.target.value)} />
@@ -196,6 +193,17 @@ ${result.technical_report}
                 <div className="score">{result.risk.score}/10</div>
               </div>
 
+              <div className="tag-row">
+                {getTags().map((tag) => (
+                  <span className="tag" key={tag}>{tag}</span>
+                ))}
+              </div>
+
+              <div className="confidence-card">
+  <span>AI Confidence</span>
+  <strong>{result.risk.confidence}%</strong>
+</div>
+
               <div className="mini-grid">
                 <div>
                   <span>Likelihood</span>
@@ -220,14 +228,18 @@ ${result.technical_report}
             <h2>Agent Analysis</h2>
           </div>
 
+          <div className="agent-strip">
+            {["Triage", "Threat", "Risk", "Remediation", "Report"].map((agent) => (
+              <div className="agent-badge" key={agent}>✓ {agent} Agent</div>
+            ))}
+          </div>
+
           <div className="cards">
             <div className="card">
               <Network size={20} />
               <h3>Indicators</h3>
               {result.indicators.map((item, index) => (
-                <p key={index}>
-                  <strong>{item.type}:</strong> {item.value}
-                </p>
+                <p key={index}><strong>{item.type}:</strong> {item.value}</p>
               ))}
             </div>
 
@@ -245,30 +257,37 @@ ${result.technical_report}
               <Lock size={20} />
               <h3>Remediation</h3>
               {result.remediation_steps.slice(0, 6).map((step, index) => (
-                <p key={index}>• {step}</p>
+                <p key={index}>• {step.replace(/^\d+\.\s*/, "")}</p>
               ))}
             </div>
           </div>
 
           <div className="panel timeline-panel">
             <h2>Incident Timeline</h2>
-            {result.timeline.map((event, index) => (
-              <div className="timeline-item" key={index}>
-                <span>{event.timestamp}</span>
-                <p>{event.event}</p>
-              </div>
-            ))}
+            <div className="timeline-compact">
+              {result.timeline.map((event, index) => (
+                <div className="timeline-row" key={index}>
+                  <span>{event.timestamp}</span>
+                  <p>{event.event}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="panel report-panel">
-            <div className="section-title">
+            <button className="report-toggle" onClick={() => setReportOpen(!reportOpen)}>
               <FileText size={18} />
-              <h2>Technical Report</h2>
-            </div>
-            <pre>{result.technical_report}</pre>
+              {reportOpen ? "Hide Technical Report" : "Show Technical Report"}
+            </button>
+
+            {reportOpen && <pre>{result.technical_report}</pre>}
           </div>
         </section>
       )}
+
+    <footer className="footer">
+  FastAPI • React • TypeScript • OpenAI API • MITRE ATT&CK
+</footer>
     </main>
   );
 }

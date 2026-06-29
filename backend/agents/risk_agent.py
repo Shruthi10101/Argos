@@ -3,7 +3,6 @@ def run_risk_agent(logs: str, triage_result: dict, threat_result: dict):
     score = 2.0
     logs_lower = logs.lower()
 
-    # Authentication compromise
     if "failed_login" in logs_lower:
         score += 1.0
 
@@ -16,7 +15,6 @@ def run_risk_agent(logs: str, triage_result: dict, threat_result: dict):
     if "failed_login" in logs_lower and "login_success" in logs_lower:
         score += 2.0
 
-    # Sensitive access / insider activity
     if "payroll" in logs_lower or "finance" in logs_lower:
         score += 2.0
 
@@ -29,7 +27,6 @@ def run_risk_agent(logs: str, triage_result: dict, threat_result: dict):
     if "data_transfer" in logs_lower:
         score += 2.0
 
-    # Post-compromise behavior
     if "/etc/passwd" in logs_lower:
         score += 1.0
 
@@ -43,6 +40,7 @@ def run_risk_agent(logs: str, triage_result: dict, threat_result: dict):
         score += 2.0
 
     score = min(score, 10.0)
+    confidence = min(95, int(score * 10 + 5))
 
     if score >= 8:
         severity = "Critical"
@@ -61,12 +59,16 @@ def run_risk_agent(logs: str, triage_result: dict, threat_result: dict):
         likelihood = "Low"
         impact = "Low"
 
+    explanation = (
+        "Risk score is based on authentication anomalies, sensitive data access, "
+        "data transfer behavior, endpoint activity, IDS alerts, and outbound network indicators."
+    )
+
     return {
         "likelihood": likelihood,
         "impact": impact,
         "severity": severity,
         "score": round(score, 1),
-        "explanation":
-            "Risk score is based on authentication anomalies, sensitive data access, "
-            "data transfer behavior, endpoint activity, IDS alerts, and outbound network indicators."
+        "confidence": confidence,
+        "explanation": explanation,
     }

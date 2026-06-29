@@ -30,6 +30,7 @@ class RiskScore(BaseModel):
     impact: str
     severity: str
     score: float
+    confidence: int
     explanation: str
 
 
