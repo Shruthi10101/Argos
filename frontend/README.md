@@ -1,32 +1,154 @@
-# React + TypeScript + Vite
+# Argos
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Multi-agent AI security incident response platform for automated threat analysis, risk assessment, and incident reporting.
 
-Currently, two official plugins are available:
+Argos analyzes security logs using a pipeline of specialized AI agents that perform incident triage, threat analysis, MITRE ATT&CK mapping, remediation planning, and report generation.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## Capabilities
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* Incident triage and event analysis
+* MITRE ATT&CK technique mapping
+* Risk and severity scoring
+* AI-generated remediation recommendations
+* Executive and technical reporting
+* Timeline reconstruction
+* Confidence scoring
+* Interactive analysis dashboard
 
-## Expanding the Oxlint configuration
+---
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+## Agent Pipeline
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```text
+Triage Agent
+    ↓
+Threat Agent
+    ↓
+Risk Agent
+    ↓
+Remediation Agent
+    ↓
+Report Agent
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+---
+
+## Example Scenarios
+
+* Brute force compromise
+* Insider threat activity
+* Malware beaconing and command-and-control traffic
+
+---
+
+## Screenshots
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
+### Incident Analysis
+
+![Incident Analysis](screenshots/incident-analysis.png)
+
+### Multi-Agent Analysis
+
+![Agent Pipeline](screenshots/agents.png)
+
+### Timeline and Reporting
+
+![Timeline](screenshots/timeline.png)
+
+---
+
+## Technology Stack
+
+### Backend
+
+* Python
+* FastAPI
+* OpenAI API
+* Pydantic
+
+### Frontend
+
+* React
+* TypeScript
+* Vite
+
+### Security Frameworks
+
+* MITRE ATT&CK
+
+---
+
+## Project Structure
+
+```text
+backend/
+│
+├── agents/
+├── knowledge/
+├── llm_client.py
+├── orchestrator.py
+├── schemas.py
+└── main.py
+
+frontend/
+│
+└── src/
+
+screenshots/
+
+README.md
+```
+
+---
+
+## Running Locally
+
+### Backend
+
+```bash
+cd backend
+source venv/bin/activate
+uvicorn main:app --reload
+```
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Backend:
+
+```text
+http://127.0.0.1:8000
+```
+
+Frontend:
+
+```text
+http://localhost:5173
+```
+
+---
+
+## Future Work
+
+* Real-time log ingestion
+* Threat intelligence integrations
+* PDF report generation
+* Historical incident storage
+* Containerized deployment
+
+---
+
+## License
+
+Educational and portfolio use.
