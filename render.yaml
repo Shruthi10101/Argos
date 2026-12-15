@@ -1,0 +1,26 @@
+# One-click deploy on Render: New > Blueprint > pick this repo.
+# You'll be asked for OPENAI_API_KEY, ALLOWED_ORIGINS and VITE_API_URL.
+services:
+  - type: web
+    name: argos-api
+    runtime: docker
+    rootDir: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false   # e.g. https://argos-web.onrender.com
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "10"
+
+  - type: web
+    name: argos-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false   # e.g. https://argos-api.onrender.com

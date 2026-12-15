@@ -1,5 +1,7 @@
 # Argos
 
+![CI](https://github.com/Shruthi10101/Argos/actions/workflows/ci.yml/badge.svg)
+
 AI-powered multi-agent security incident response platform that converts raw security logs into threat intelligence, MITRE ATT&CK mappings, risk assessments, remediation plans, and executive incident reports.
 
 ---
@@ -165,6 +167,62 @@ http://localhost:5173
 
 ---
 
+## Configuration
+
+Copy the example env files and fill them in:
+
+```bash
+cp backend/.env.example backend/.env      # OPENAI_API_KEY, ALLOWED_ORIGINS, RATE_LIMIT_PER_MINUTE
+cp frontend/.env.example frontend/.env    # VITE_API_URL
+```
+
+The API starts without an OpenAI key. `/analyze` then returns a clear `503` instead of crashing.
+
+---
+
+## Testing
+
+The backend has a pytest suite that runs offline. LLM calls are mocked, so no API key is needed.
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -v
+```
+
+It covers:
+
+- **Triage**: IP, user and timeline extraction
+- **MITRE mapping evaluation**: each scenario in `sample-data/` must map to exactly the techniques an analyst would expect, plus false-positive checks (a normal login is not "Valid Accounts")
+- **Risk scoring**: severity thresholds, score cap and confidence bounds
+- **Agent output parsing**: remediation bullets and executive/technical report split
+- **API**: end-to-end `/analyze`, input validation, missing-key handling and rate limiting
+
+GitHub Actions runs the tests, a frontend lint and build, and a Docker build on every push and pull request.
+
+---
+
+## Deployment
+
+### Render (one click)
+
+`render.yaml` defines both services:
+
+1. In Render, choose **New > Blueprint** and select this repository.
+2. Set `OPENAI_API_KEY` on `argos-api`.
+3. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and `VITE_API_URL` on `argos-web` to the backend URL. Then redeploy `argos-web`, since Vite bakes the URL in at build time.
+
+### Docker
+
+```bash
+docker build -t argos-api backend
+docker run -p 8000:8000 --env-file backend/.env argos-api
+```
+
+The public demo is protected by a per-IP rate limit (`RATE_LIMIT_PER_MINUTE`, default 10) and a 20,000-character input cap so it can't run up API costs.
+
+---
+
 ## Example Output
 
 Argos generates:
@@ -188,7 +246,6 @@ Argos generates:
 - Threat intelligence integrations
 - SIEM integrations
 - User authentication
-- Docker deployment
 
 ---
 

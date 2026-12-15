@@ -25,6 +25,9 @@ type ArgosResponse = {
   technical_report: string;
 };
 
+// Set VITE_API_URL at build time for deployment (e.g. https://argos-api.onrender.com).
+const API_URL = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+
 const samples = {
   bruteForce: `2026-06-28 02:14:22 FAILED_LOGIN user=admin ip=185.220.101.45 count=12
 2026-06-28 02:16:10 FIREWALL_BLOCK src=185.220.101.45 dst=10.0.0.12 port=22 protocol=SSH
@@ -74,19 +77,24 @@ function App() {
     setReportOpen(false);
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/analyze", {
+      const response = await fetch(`${API_URL}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ logs }),
       });
 
-      if (!response.ok) throw new Error(`Backend error: ${response.status}`);
+      if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        const detail = typeof body?.detail === "string" ? body.detail : `Backend error: ${response.status}`;
+        throw new Error(detail);
+      }
 
       const data = await response.json();
       setResult(data);
     } catch (error) {
       console.error(error);
-      alert("Argos could not analyze the incident. Check if the backend is running.");
+      const message = error instanceof Error ? error.message : "Unknown error";
+      alert(`Argos could not analyze the incident: ${message}`);
     } finally {
       setLoading(false);
     }

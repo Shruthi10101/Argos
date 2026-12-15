@@ -1,4 +1,24 @@
+import re
+
 from llm_client import call_llm
+
+
+MAX_ACTIONS = 6
+
+
+def parse_actions(text: str) -> list[str]:
+    """Turn the LLM's list into clean action strings.
+
+    Strips bullets and numbering and drops section headings
+    such as "Containment:".
+    """
+    actions = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*(?:[-•*]|\d+[.)])\s*", "", line).strip()
+        if not line or line.endswith(":"):
+            continue
+        actions.append(line)
+    return actions[:MAX_ACTIONS]
 
 
 def run_remediation_agent(
@@ -36,8 +56,4 @@ Threat findings:
         user_prompt
     )
 
-    return [
-        line.strip("-• ").strip()
-        for line in response.split("\n")
-        if line.strip()
-    ]
+    return parse_actions(response)

@@ -1,9 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
+
+MAX_LOG_CHARS = 20_000
 
 
 class LogRequest(BaseModel):
-    logs: str
+    logs: str = Field(min_length=1, max_length=MAX_LOG_CHARS)
 
 
 class Indicator(BaseModel):
