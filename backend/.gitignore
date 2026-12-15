@@ -13,3 +13,5 @@ frontend/dist/
 
 # OS
 .DS_Store
+# Tests
+.pytest_cache/

@@ -1,3 +1,5 @@
+import re
+
 from llm_client import call_llm
 
 
@@ -14,6 +16,29 @@ def clean_report_text(text: str) -> str:
     )
 
 
+def split_report(text: str) -> tuple[str, str]:
+    """Split the LLM output into (executive, technical) paragraphs.
+
+    Falls back to using the whole text for both when the model
+    doesn't label the sections.
+    """
+    match = re.search(r"technical summary\s*:?", text, flags=re.IGNORECASE)
+    if not match:
+        cleaned = text.strip()
+        return cleaned, cleaned
+
+    executive = text[:match.start()]
+    executive = re.sub(
+        r"^\s*executive summary\s*:?", "", executive, flags=re.IGNORECASE
+    ).strip()
+    technical = text[match.end():].strip()
+
+    if not executive or not technical:
+        cleaned = text.strip()
+        return cleaned, cleaned
+    return executive, technical
+
+
 def run_report_agent(
     triage,
     threat,
@@ -24,9 +49,11 @@ def run_report_agent(
     system_prompt = """
 You are a security incident report writer.
 
-Produce:
-- one executive summary paragraph
-- one technical summary paragraph
+Produce exactly two sections, each starting with its label on its own line:
+Executive Summary:
+<one paragraph for leadership>
+Technical Summary:
+<one paragraph for the security team>
 
 Rules:
 - Do not use markdown.
@@ -55,11 +82,11 @@ Remediation:
         user_prompt
     )
 
-    clean_report = clean_report_text(report)
+    executive, technical = split_report(clean_report_text(report))
 
     return {
         "incident_title": "AI Security Incident Analysis",
-        "executive_summary": clean_report,
-        "technical_report": clean_report
+        "executive_summary": executive,
+        "technical_report": technical
     }
 
