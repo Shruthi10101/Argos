@@ -39,3 +39,42 @@ correlation assumes chronological input and requires matching user and source
 IP fields. It does not establish that a login actually involved compromise.
 Future work should test independent, independently labeled log sets and evaluate
 the LLM-generated recommendations separately.
+
+## Processing throughput
+
+```sh
+python -m benchmarks.measure_throughput --iterations 250
+```
+
+The local reference run processed 90,000 generated events in 1,000 sequential
+payloads across the four sizes, after warmup. The timing window measures
+triage and candidate mapping only; it excludes HTTP, LLM calls, network,
+storage, and generation of the workload.
+
+| Events/payload | Runs | p50 (ms) | p95 (ms) | Events/sec |
+| ---: | ---: | ---: | ---: | ---: |
+| 10 | 250 | 0.0697 | 0.0980 | 133,844 |
+| 50 | 250 | 0.2906 | 0.4568 | 152,692 |
+| 100 | 250 | 0.5581 | 0.7738 | 167,739 |
+| 200 | 250 | 1.1312 | 1.3804 | 169,089 |
+
+Reference environment: Python 3.12.16, Linux x86-64. This is a local synthetic
+CPU benchmark, not a production service capacity or distributed load test.
+Rerun on the deployment host to obtain host-specific numbers.
+
+## Live pipeline metrics (opt-in)
+
+After installing the backend dependencies and configuring an OpenAI key:
+
+```sh
+python -m benchmarks.evaluate_pipeline --live --repetitions 3 --output live-metrics.json
+```
+
+This runs the original three synthetic fixtures through actual AI calls; it
+makes potentially billable API requests. It records validation success, exact
+candidate mapping, report completeness, successful-run p50/p95 latency, and
+p95 for each stage. No log content, generated reports, or provider error text
+is saved. Report completeness measures presence, not factual quality.
+
+Live numbers have not yet been measured; the reference throughput results
+above do not include LLM processing.
