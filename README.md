@@ -202,6 +202,25 @@ GitHub Actions runs the tests, a frontend lint and build, and a Docker build on 
 
 ---
 
+## Reproducible benchmarks
+
+See [evaluation methodology and reference measurements](backend/benchmarks/README.md).
+
+From the backend directory:
+
+```bash
+python -m benchmarks.evaluate_detection --strict
+python -m benchmarks.measure_throughput --iterations 250
+```
+
+The versioned synthetic detection regression suite measures candidate mapping
+precision, recall, F1, and exact match. The CPU benchmark measures triage and
+deterministic mapping latency and throughput, separately from the optional
+live AI pipeline evaluator. These measurements are not production traffic or
+independent real-world detection accuracy.
+
+---
+
 ## Deployment
 
 ### Render (one click)
