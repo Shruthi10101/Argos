@@ -349,28 +349,6 @@ pre {
   }
 }
 
-.confidence-card {
-  margin: 18px 0;
-  padding: 14px;
-  border: 1px solid #2563eb;
-  border-radius: 12px;
-  background: rgba(37, 99, 235, 0.08);
-
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.confidence-card span {
-  color: #94a3b8;
-}
-
-.confidence-card strong {
-  color: #60a5fa;
-  font-size: 22px;
-  font-weight: 700;
-}
-
 .footer {
   margin-top: 60px;
   padding-bottom: 30px;
@@ -385,12 +363,6 @@ pre {
 
   padding-top: 25px;
 }
-.confidence-card strong {
-  font-size: 32px;
-  font-weight: 700;
-  color: #60a5fa;
-}
-
 .summary-text {
   margin-top: 24px;
   line-height: 1.8;

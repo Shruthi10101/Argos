@@ -18,7 +18,12 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --locked --no-dev --no-install-project
 
-COPY . .
+# Copy only the application modules, never the whole build context, so that secrets, local
+# environments, caches and tests cannot enter the image even if .dockerignore is incomplete.
+# New runtime modules must be added here explicitly.
+COPY main.py orchestrator.py llm_client.py schemas.py ./
+COPY agents/ ./agents/
+COPY knowledge/ ./knowledge/
 
 RUN useradd --create-home argos
 USER argos

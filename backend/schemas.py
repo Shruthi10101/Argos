@@ -31,7 +31,15 @@ class RiskScore(BaseModel):
     impact: str
     severity: str
     score: float
-    confidence: int
+    # Legacy field kept only for API compatibility; the UI no longer displays it.
+    confidence: int = Field(
+        description=(
+            "Deprecated. Computed as min(95, score * 10 + 5) from the keyword-based risk "
+            "score; it is not a model or statistical confidence. Retained for backward "
+            "compatibility and scheduled for removal when the v1 pipeline is replaced."
+        ),
+        json_schema_extra={"deprecated": True},
+    )
     explanation: str
 
 

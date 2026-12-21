@@ -1,3 +1,35 @@
+"""Shared fixtures and the test-isolation setup.
+
+Isolation boundary: what this suite guarantees, and what it does not
+--------------------------------------------------------------------
+Guaranteed inside the pytest process:
+
+* ``.env`` files are never loaded. ``PYTHON_DOTENV_DISABLED=1`` is set below *before* any
+  application module is imported (``llm_client`` calls ``load_dotenv()`` at import time).
+* ``OPENAI_API_KEY`` is removed from the environment before application imports, re-checked
+  after collection (``pytest_collection_finish``, which fails the run if any import put it
+  back), and removed again around every test (``no_llm_credentials``).
+* While each test runs (setup, call, teardown), pytest-socket (``--disable-socket``) blocks
+  Python-level creation of non-Unix sockets and DNS lookups.
+
+Not guaranteed:
+
+* Network access during collection or import. pytest-socket only blocks per test, so
+  application modules must not do network I/O at import time (the OpenAI client is created
+  lazily, inside ``get_client()``).
+* Subprocesses started by a test, and native extensions that bypass Python's ``socket`` module.
+  Unix domain sockets are allowed, because asyncio needs them.
+* Credentials other than ``OPENAI_API_KEY`` (for example cloud credentials in the home directory)
+  are not removed.
+* Anything outside pytest. Running the API directly (``uvicorn``) loads ``backend/.env`` as normal.
+"""
+
+import os
+
+# --- Must run before any application import (see the docstring above). ---------------------
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+os.environ.pop("OPENAI_API_KEY", None)
+
 from pathlib import Path
 
 import pytest
@@ -5,6 +37,23 @@ from fastapi.testclient import TestClient
 
 import llm_client
 import main
+
+CREDENTIAL_VARS = ("OPENAI_API_KEY",)
+
+# Tests may monkeypatch llm_client.get_client; keep the real cached function for cache resets.
+_real_get_client = llm_client.get_client
+
+
+def pytest_collection_finish(session):
+    """Fail the run if any test module or application import re-introduced credentials."""
+    leaked = [name for name in CREDENTIAL_VARS if name in os.environ]
+    if leaked or os.environ.get("PYTHON_DOTENV_DISABLED") != "1":
+        raise pytest.UsageError(
+            f"Test isolation broken after collection: credentials present={leaked}, "
+            f"PYTHON_DOTENV_DISABLED={os.environ.get('PYTHON_DOTENV_DISABLED')!r}. "
+            "Something loaded a .env file or set a key at import time."
+        )
+
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "sample-data"
 
@@ -28,16 +77,12 @@ FAKE_REMEDIATION = (
 
 @pytest.fixture(autouse=True)
 def no_llm_credentials(monkeypatch):
-    """Tests never use a real LLM key, even if backend/.env defines one.
-
-    llm_client calls load_dotenv() at import time, so a developer's real key would
-    otherwise be in os.environ. Together with pytest-socket (--disable-socket) this
-    guarantees the suite cannot make paid API calls.
-    """
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    llm_client.get_client.cache_clear()
+    """Per-test layer: remove credentials even if an earlier test or fixture set them."""
+    for name in CREDENTIAL_VARS:
+        monkeypatch.delenv(name, raising=False)
+    _real_get_client.cache_clear()
     yield
-    llm_client.get_client.cache_clear()
+    _real_get_client.cache_clear()
 
 
 def load_sample(name: str) -> str:

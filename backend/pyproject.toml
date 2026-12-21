@@ -62,16 +62,22 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]  # assert is how pytest works
-# orchestrator.py is rewritten by open PR #2 (upgrade/detection-benchmark).
-# Leave its imports/EOF untouched to avoid merge conflicts; drop this after #2 merges.
+# orchestrator.py is also changed by open PR #2 (upgrade/detection-benchmark), which is to be
+# superseded in Phase 2. Leave its imports/EOF untouched while #2 is open; drop this once #2 is
+# closed or merged.
 "orchestrator.py" = ["I001", "W292"]
 
 [tool.ruff.format]
 # v1 modules are slated for replacement (see docs/ROADMAP.md). They are linted but not
 # reformatted, to keep review diffs meaningful and open PR #2 mergeable. All new code is formatted.
+# Explicit legacy paths only, no globs: any new file is formatted.
 exclude = [
-    "agents/*.py",
-    "knowledge/*.py",
+    "agents/remediation_agent.py",
+    "agents/report_agent.py",
+    "agents/risk_agent.py",
+    "agents/threat_agent.py",
+    "agents/triage_agent.py",
+    "knowledge/mitre.py",
     "llm_client.py",
     "main.py",
     "orchestrator.py",

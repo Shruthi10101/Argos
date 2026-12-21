@@ -63,4 +63,6 @@ def analyze(payload: LogRequest, request: Request):
     try:
         return analyze_incident(payload.logs)
     except LLMUnavailableError as exc:
+        # str(exc) is a fixed, client-safe message (see llm_client); provider details stay
+        # on exc.__cause__. Covered by tests/test_error_sanitization.py.
         raise HTTPException(status_code=503, detail=str(exc)) from exc

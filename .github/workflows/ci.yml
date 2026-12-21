@@ -63,8 +63,12 @@ jobs:
         run: npm audit --audit-level=high
 
   docker:
-    name: Backend Docker image builds
+    name: Backend Docker image build and smoke test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: docker build -t argos-api backend
+      # Builds the image after planting fake secrets and caches in backend/, then checks:
+      # non-root user, no credentials/secrets/caches/tests in the image, startup with no
+      # configuration, /health, no root processes, no caches written at runtime.
+      - name: Docker smoke test
+        run: scripts/ci/docker-smoke-test.sh --plant-canaries

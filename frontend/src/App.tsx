@@ -17,6 +17,7 @@ type ArgosResponse = {
   impact: string;
   severity: string;
   score: number;
+  /** Deprecated legacy API field (derived from score); intentionally not displayed. */
   confidence: number;
   explanation: string;
 };
@@ -206,12 +207,6 @@ ${result.technical_report}
                   <span className="tag" key={tag}>{tag}</span>
                 ))}
               </div>
-
-              <div className="confidence-card">
-  {/* Derived from the rule-based risk score (min(95, score*10+5)); not a model confidence. */}
-  <span title="Derived from the rule-based risk score; not an AI model confidence">Heuristic confidence</span>
-  <strong>{result.risk.confidence}%</strong>
-</div>
 
               <div className="mini-grid">
                 <div>
