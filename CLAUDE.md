@@ -62,6 +62,7 @@ Frontend (run from `frontend/`):
 ```bash
 npm ci && npm run lint && npm run build && npm audit --audit-level=high
 npm run dev
+npm run e2e   # browser regression test; needs the API, a served build and Google Chrome (README)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus the container

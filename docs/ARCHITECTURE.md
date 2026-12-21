@@ -402,6 +402,19 @@ the detection image, and the Neo4j driver only where it is used. The v1 modules 
   only routes to it.
 - The v1 modules and `main.py` remain at the backend root while PR #2 is open.
 - `evaluation/` does not exist yet (Phase 2).
+- After the independent review of PR #4:
+  - Correlation only groups detections; it is not evidence that one caused another. Hypothesis
+    predicates about follow-on activity are anchored to the incident's successful login and
+    count a detection only if it comes from that login's target machine (canonical identity:
+    hostname, else the IP resolved to its host, else the IP), starts after the login and within
+    120 minutes. Proposals derive only from the predicates the selected hypothesis passed.
+  - Verification has two levels: incident containment, and each action's own effect on its own
+    target (`verified`, `failed`, or `unverified`, in which case it stays `executed`).
+  - Analyst-proposed actions carry `basis=analyst` and cite only events involving their target,
+    possibly none; their graph edges are marked as analyst decisions.
+  - The single in-memory simulation has a `generation_id` per run; commands quote it and are
+    refused if the run was replaced. The API holds the platform lock across each command and the
+    construction of its response.
 
 ## 13. Frontend
 

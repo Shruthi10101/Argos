@@ -30,10 +30,10 @@ simulate → normalise → detect → correlate → evidence graph → competing
 | Simulator | Discrete-event simulation of a small enterprise (3 hosts, 4 users) with a simulated clock and per-actor seeded RNGs. Three YAML scenarios: an attack, a benign look-alike and background only. Ground-truth labels are kept apart from events. | `services/ingestion` |
 | Normaliser | v1 `TIMESTAMP TYPE key=value` lines → canonical `Event` (OCSF-inspired, schema v1, deterministic UUIDv5 IDs). Malformed lines are skipped with a reason. | `services/ingestion` |
 | Detection | Rules: failed logins followed by a success; first-seen external destination after a login. Statistical: beacon periodicity (coefficient of variation of inter-arrival times). Third-party `IDS_ALERT`s pass through as unconfirmed detections. | `services/detection` |
-| Correlation | Detections that share a user, host or IP within 120 minutes join one incident. | `services/detection` |
-| Investigation | Three competing hypotheses (credential compromise, user typo, stale service credentials). Each is scored on weighted evidence predicates, and every predicate cites the events it examined. | `services/investigation` |
+| Correlation | Detections that share a user, host or IP within 120 minutes (in either direction, so late-delivered old detections do not join newer incidents) join one incident. | `services/detection` |
+| Investigation | Three competing hypotheses (credential compromise, user typo, stale service credentials). Each is scored on weighted evidence predicates, and every predicate cites the events it examined. Follow-on activity counts only when it comes from the login's own target machine, after the login: sharing an incident is not enough. | `services/investigation` |
 | Response | `block_ip` and `disable_account` proposals. They execute (in the simulation) only after a named human approves. Explicit state machines and an append-only audit log. | `services/investigation` |
-| Verification | Advances simulated time by 30 minutes and checks that the C2 channel stopped, that the attacker cannot log in, and that no related detection reappeared. If verification fails, the incident reopens and is re-assessed. | `services/investigation` |
+| Verification | Advances simulated time by 30 minutes and checks that the C2 channel stopped, that the attacker cannot log in, and that no related detection reappeared. If verification fails, the incident reopens and is re-assessed. Separately, each executed action is judged on its own target: verified, failed, or unverified when nothing shows its effect. | `services/investigation` |
 | Evidence graph | Incident → detections → events → users, hosts and IPs; hypotheses → supporting events; actions → targets. Every edge carries the event IDs it came from. | `services/api` |
 | Dashboard | Scenario runner, incident list, ranked hypotheses with each predicate's events, React Flow evidence graph, approve/reject/custom actions, verification results, evidence table and audit trail. | `frontend/` |
 
@@ -48,14 +48,14 @@ as `uv run python scripts/scenario_sweep.py --seeds 1-50`). The detectors and hy
 built against these scenarios, so this shows the slice behaves as designed. **It is not a measure
 of detection quality**: held-out evaluation is Phase 2.
 
-| Scenario | Seeds 1–50 |
-| --- | --- |
-| `brute_force_c2` (attack) | 1 incident, verdict malicious, on 50/50 |
-| `admin_typo_lookalike` (benign look-alike) | 1 incident, verdict benign, no actions proposed, on 50/50 |
-| `background_only` | no incidents on 50/50 |
-| Attack response: block only the brute-force source | verification **failed** on 50/50 (the C2 beacon continues) |
-| Then also block the C2 destination | verification passed and the incident resolved on 50/50 |
-| Evidence validator problems (all runs) | 0 |
+| Scenario | Seeds 1–50 | Seeds 1001–1050 |
+| --- | --- | --- |
+| `brute_force_c2` (attack) | 1 incident, verdict malicious, on 50/50 | same, 50/50 |
+| `admin_typo_lookalike` (benign look-alike) | 1 incident, verdict benign, no actions proposed, on 50/50 | same, 50/50 |
+| `background_only` | no incidents on 50/50 | same, 50/50 |
+| Attack response: block only the brute-force source | incident verification **failed** on 50/50 (the C2 beacon continues); the block's own effect **unverified** on 50/50 (nobody retried from that address) | same |
+| Then also block the C2 destination | incident verification passed and resolved on 50/50; the C2 block's own effect **verified** on 50/50 (beacons refused) | same |
+| Evidence validator problems (all runs) | 0 | 0 |
 
 The command, git SHA and environment are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#phase-1-functional-vertical-slice-in-process).
 
@@ -80,8 +80,12 @@ fields are filled in as follows:
 
 - Without a key, `/analyze` returns `200` with deterministic results instead of `503`.
 - Results now reflect the evidence, not keywords. For `sample-data/brute_force_attack.txt` the
-  risk is 7.0 (High) rather than v1's keyword-based Critical, because its six lines contain no
-  beaconing evidence.
+  risk is 5.0 (Medium) rather than v1's keyword-based Critical. Its six lines show 12 failed
+  logins from a public address and then a success (5 of the 10 evidence weight), but the
+  `LOGIN_SUCCESS` line records no target host, so the later connection from 10.0.0.12 to
+  91.234.33.20 cannot be tied to that login. It is still reported as a detection, but it counts
+  neither for compromise nor for a benign explanation, and no block of 91.234.33.20 is proposed.
+  (Before the Phase 1 review fixes this sample scored 7.0 by counting that connection.)
 - No Phase 1 detector covers insider data exfiltration, so `insider_threat.txt` returns "No
   detections in the supplied logs". `malware_beacon.txt` has only three connections (too few for
   the periodicity detector) plus one sensor alert, so it is reported as inconclusive.
@@ -138,23 +142,41 @@ npm run dev                       # http://localhost:5173
 
 Open the dashboard, choose **Brute force, account compromise and C2 beaconing**, and run it.
 Enter your name as approver. Try approving only the source-IP block, then **Verify**: the check
-fails because the beacon continues, and the incident stays open. Then approve the C2 block and
-verify again: the incident resolves. The **Analyze pasted logs** tab is the `/analyze` view.
+fails because the beacon continues, and the incident stays open. The source block itself stays
+"executed · effect not observed", because nothing tried that address again. Then approve the C2
+block and verify again: the incident resolves and the C2 block is verified (its beacons were
+refused). Verification judges the incident's containment and each action's own effect
+separately, so an action is never credited with a resolution it did not produce. The **Analyze
+pasted logs** tab is the `/analyze` view.
 
 API walk-through with `curl`:
 
 ```bash
 curl -X POST localhost:8000/api/simulations -H 'Content-Type: application/json' \
-     -d '{"scenario_id": "brute_force_c2", "seed": 7}'
+     -d '{"scenario_id": "brute_force_c2", "seed": 7}'   # note generation_id in the response
 curl localhost:8000/api/incidents
 curl localhost:8000/api/incidents/<incident_id>            # detections, hypotheses, actions, events, audit
 curl localhost:8000/api/incidents/<incident_id>/graph
 curl -X POST localhost:8000/api/actions/<action_id>/approve -H 'Content-Type: application/json' \
-     -d '{"approver": "dana"}'
-curl -X POST localhost:8000/api/incidents/<incident_id>/verify
+     -d '{"approver": "dana", "generation_id": "<generation_id>"}'
+curl -X POST localhost:8000/api/incidents/<incident_id>/verify -H 'Content-Type: application/json' \
+     -d '{"generation_id": "<generation_id>"}'
 ```
 
-State is in memory and per process. Starting a simulation replaces the previous one.
+State is in memory and per process. Starting a simulation replaces the previous one and gets a
+new `generation_id`. Every command (approve, reject, propose, verify) must quote the generation it
+was prepared against, and is refused with `409` if the simulation has since been replaced, so an
+approval meant for one run can never execute in another (re-running a scenario with the same seed
+reproduces the same action IDs). The approver name is self-declared, not authenticated: this is a
+local, simulated demo, not an authorisation control.
+
+The dashboard has a browser regression test (`frontend/e2e/dashboard.e2e.mjs`, run in CI). Run it
+locally against a running API and a built UI with Google Chrome installed:
+
+```bash
+cd frontend && npm run build && npx vite preview --port 4173 --strictPort &
+npm run e2e        # ARGOS_API_URL / ARGOS_UI_URL override the defaults (:8000 / :4173)
+```
 
 ### macOS: `ModuleNotFoundError: No module named 'argos_core'`
 
