@@ -18,7 +18,9 @@ investigation platform. Read these before starting work:
    - creating cloud resources (`terraform apply`, AWS CLI writes);
    - downloading large datasets.
 
-   Tests run with the network blocked (`--disable-socket`) and no API key. Keep it that way.
+   Tests run with `.env` loading disabled, no API key and Python sockets blocked per test. The
+   exact isolation boundary, including its gaps, is documented at the top of
+   `backend/tests/conftest.py`. Keep it that way, and never weaken it to make a test pass.
 3. **No unsupported conclusions.**
    - Detections, hypotheses, verdicts and actions cite the event IDs that support them.
    - The LLM may propose; deterministic code decides. LLM claims are dropped unless their
@@ -55,8 +57,12 @@ npm ci && npm run lint && npm run build && npm audit --audit-level=high
 npm run dev
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus a Docker build.
-A change is not done until these pass locally.
+CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus the container
+smoke test `scripts/ci/docker-smoke-test.sh` (run it locally if Docker is available; CI passes
+`--plant-canaries`). A change is not done until these pass locally.
+
+When adding a runtime module to the backend, add it to the explicit `COPY` list in
+`backend/Dockerfile`. The image deliberately does not copy the whole directory.
 
 ## Python conventions
 
@@ -71,7 +77,9 @@ A change is not done until these pass locally.
   clock or unseeded randomness in domain logic.
 - **Idempotency.** Every consumer and command handler must be safe to run twice with the same input.
 - **Errors.** Fail closed. Raise specific exceptions; map them to HTTP status codes at the API
-  edge. Never swallow exceptions silently.
+  edge. Never swallow exceptions silently. Messages returned to API clients are fixed strings:
+  never echo provider or exception text, which can carry request IDs or partially masked keys.
+  Log the exception type and status, not its message.
 - **Logging.** Structured, with no secrets and no raw LLM keys. Log line content only at debug
   level.
 - **Security.** Treat log content as untrusted input everywhere, including in prompts. Validate
@@ -85,6 +93,9 @@ A change is not done until these pass locally.
   positive and one negative fixture. Bug fixes start with a failing test.
 - **Mocks.** LLM interactions use the fake provider or recorded responses. Mocking `call_llm` with
   `monkeypatch` is the v1 pattern.
+- **Isolation.** Application modules must not do network I/O or read credentials at import time:
+  pytest-socket only blocks sockets while a test runs. `conftest.py` disables dotenv and removes
+  credentials before importing the app; keep application imports below that block.
 - **Contract tests.** Adapters (in-memory, Kafka, Postgres, Neo4j) share one suite per port.
 - **Coverage.** It is reported, not gamed. A high percentage on keyword logic proves little.
   Behavioural assertions matter more.
@@ -107,8 +118,10 @@ A change is not done until these pass locally.
   2. Summarise the changed files.
   3. Stop for independent review.
 - **Secrets.** Never commit `.env` or any secret. `.env.example` documents the variables.
-- **PR #2** (`upgrade/detection-benchmark`) is open. Avoid gratuitous edits to
-  `backend/knowledge/mitre.py` and `backend/orchestrator.py` until it is merged or closed.
+- **PR #2** (`upgrade/detection-benchmark`) stays open, untouched, until Phase 2 supersedes it.
+  Phase 2 preserves its 22 development fixtures, negative cases, evaluation calculations and
+  benchmarking concepts (see ROADMAP, "PR #2 decision"). Until then, avoid edits to
+  `backend/knowledge/mitre.py` and `backend/orchestrator.py`.
 
 ## Repository map (current)
 
