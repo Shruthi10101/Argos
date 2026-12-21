@@ -1,0 +1,20 @@
+# Repository-wide secret protection. Applies to every directory, including ones that
+# have their own .gitignore (backend/, frontend/). Commit templates as *.env.example only.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials.json
+.aws/
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+
+# OS
+.DS_Store

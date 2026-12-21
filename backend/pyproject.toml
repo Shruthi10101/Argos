@@ -1,0 +1,103 @@
+[project]
+name = "argos-backend"
+version = "1.1.0"
+description = "Argos: evidence-driven security investigation platform (backend)"
+requires-python = ">=3.12,<3.14"
+# Direct runtime dependencies only. Exact versions live in uv.lock.
+dependencies = [
+    "fastapi>=0.138.1,<0.139",
+    "openai>=2.44.0,<3",
+    "pydantic>=2.13.4,<3",
+    "python-dotenv>=1.2.2,<2",
+    "uvicorn>=0.49.0,<0.50",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1,<0.29",       # required by fastapi.testclient
+    "mypy==2.5.0",
+    "pytest==8.4.2",
+    "pytest-cov>=7,<8",
+    "pytest-socket>=0.7,<1",
+    "ruff==0.17.8",
+]
+
+[tool.uv]
+# The backend is an application of top-level modules, not an installable package (yet).
+package = false
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+# --disable-socket: tests must never reach the network (no paid LLM calls, no external services).
+# --allow-unix-socket: asyncio/anyio need local socketpairs for the event loop.
+addopts = ["--disable-socket", "--allow-unix-socket", "--strict-markers", "-ra"]
+
+# ---------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/*", "venv/*", ".venv/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_empty = true
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # import sorting
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplifications
+    "S",        # bandit security checks
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # assert is how pytest works
+# orchestrator.py is also changed by open PR #2 (upgrade/detection-benchmark), which is to be
+# superseded in Phase 2. Leave its imports/EOF untouched while #2 is open; drop this once #2 is
+# closed or merged.
+"orchestrator.py" = ["I001", "W292"]
+
+[tool.ruff.format]
+# v1 modules are slated for replacement (see docs/ROADMAP.md). They are linted but not
+# reformatted, to keep review diffs meaningful and open PR #2 mergeable. All new code is formatted.
+# Explicit legacy paths only, no globs: any new file is formatted.
+exclude = [
+    "agents/remediation_agent.py",
+    "agents/report_agent.py",
+    "agents/risk_agent.py",
+    "agents/threat_agent.py",
+    "agents/triage_agent.py",
+    "knowledge/mitre.py",
+    "llm_client.py",
+    "main.py",
+    "orchestrator.py",
+    "schemas.py",
+    "tests/__init__.py",
+    "tests/conftest.py",
+    "tests/test_agents.py",
+    "tests/test_api.py",
+    "tests/test_llm_client.py",
+    "tests/test_mitre.py",
+    "tests/test_risk.py",
+    "tests/test_triage.py",
+]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+explicit_package_bases = true
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+plugins = ["pydantic.mypy"]
+exclude = ["^venv/", "^\\.venv/"]

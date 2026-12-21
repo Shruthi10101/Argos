@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
 
 MAX_LOG_CHARS = 20_000
 
@@ -11,7 +10,7 @@ class LogRequest(BaseModel):
 class Indicator(BaseModel):
     type: str
     value: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class TimelineEvent(BaseModel):
@@ -32,17 +31,25 @@ class RiskScore(BaseModel):
     impact: str
     severity: str
     score: float
-    confidence: int
+    # Legacy field kept only for API compatibility; the UI no longer displays it.
+    confidence: int = Field(
+        description=(
+            "Deprecated. Computed as min(95, score * 10 + 5) from the keyword-based risk "
+            "score; it is not a model or statistical confidence. Retained for backward "
+            "compatibility and scheduled for removal when the v1 pipeline is replaced."
+        ),
+        json_schema_extra={"deprecated": True},
+    )
     explanation: str
 
 
 class ArgosResponse(BaseModel):
     incident_title: str
     triage_summary: str
-    indicators: List[Indicator]
-    timeline: List[TimelineEvent]
-    mitre_mapping: List[MitreTechnique]
+    indicators: list[Indicator]
+    timeline: list[TimelineEvent]
+    mitre_mapping: list[MitreTechnique]
     risk: RiskScore
-    remediation_steps: List[str]
+    remediation_steps: list[str]
     executive_summary: str
     technical_report: str

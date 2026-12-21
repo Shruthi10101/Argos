@@ -1,7 +1,37 @@
+# The Dockerfile copies application files explicitly; this file is defence in depth so that
+# secrets, environments and caches never enter the build context at all.
+
+# Secrets (no .env file of any kind, including the example, belongs in an image)
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Python environments and caches
 venv/
 .venv/
 __pycache__/
 *.pyc
-.env
+*.pyo
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Development-only content
 tests/
+benchmarks/
+*.md
+.git/
+.gitignore
+.dockerignore
+Dockerfile
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
