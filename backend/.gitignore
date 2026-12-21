@@ -1,17 +1,21 @@
-# Python
-backend/venv/
+# Patterns are relative to backend/.
+
+# Python environments
+venv/
+.venv/
 __pycache__/
 *.pyc
 
-# Environment variables
+# Environment variables (never commit secrets; see .env.example)
 .env
-backend/.env
 
-# Node
-frontend/node_modules/
-frontend/dist/
+# Tool caches and reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 
 # OS
 .DS_Store
-# Tests
-.pytest_cache/

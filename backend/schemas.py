@@ -1,5 +1,4 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
 
 MAX_LOG_CHARS = 20_000
 
@@ -11,7 +10,7 @@ class LogRequest(BaseModel):
 class Indicator(BaseModel):
     type: str
     value: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class TimelineEvent(BaseModel):
@@ -39,10 +38,10 @@ class RiskScore(BaseModel):
 class ArgosResponse(BaseModel):
     incident_title: str
     triage_summary: str
-    indicators: List[Indicator]
-    timeline: List[TimelineEvent]
-    mitre_mapping: List[MitreTechnique]
+    indicators: list[Indicator]
+    timeline: list[TimelineEvent]
+    mitre_mapping: list[MitreTechnique]
     risk: RiskScore
-    remediation_steps: List[str]
+    remediation_steps: list[str]
     executive_summary: str
     technical_report: str

@@ -2,7 +2,6 @@ import re
 
 from llm_client import call_llm
 
-
 MAX_ACTIONS = 6
 
 
