@@ -28,7 +28,11 @@ export function Ledger({
     [events, compact, mobile, d.detections],
   );
   const scroll = useRef<HTMLDivElement>(null);
-  const shown = groups.slice(page * LIMIT, page * LIMIT + LIMIT);
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(groups.length / LIMIT) - 1));
+  const shown = groups.slice(currentPage * LIMIT, currentPage * LIMIT + LIMIT);
+  useEffect(() => {
+    scroll.current?.scrollTo({ left: 0, top: 0 });
+  }, [currentPage]);
   useEffect(() => {
     if (!focus) return;
     const pos = groups.findIndex((xs) => xs.some((e) => e.event_id === focus));
@@ -44,7 +48,8 @@ export function Ledger({
     points.push(points[i - 1] + Math.max(1, Math.min(5, Math.sqrt(gap / 1000) / 3)));
   }
   const x = (i: number) => (100 * (points[i] + 0.55)) / (points.at(-1)! + 1.1);
-  const visible = rows.filter((r) => shown.some((xs) => xs.some((e) => r.ids.has(e.event_id))));
+  const keys = new Set(shown.flatMap((xs) => [...(links.get(xs[0].event_id) ?? [])]));
+  const visible = rows.filter((r) => keys.has(r.node.node_id));
   const ticks: number[] = [];
   for (let k = 0; k < shown.length; k++)
     if (!ticks.length || points[k] - points[ticks.at(-1)!] >= 5) ticks.push(k);
@@ -64,7 +69,7 @@ export function Ledger({
               {compact ? "Ungroup" : "Group repeats"}
             </button>
           )}
-          <Pager page={page} count={Math.ceil(groups.length / LIMIT)} set={set} />
+          <Pager page={currentPage} count={Math.ceil(groups.length / LIMIT)} set={set} />
           {other > 0 && <span>{other} citations without entity edges · see List</span>}
         </div>
       )}
@@ -130,7 +135,13 @@ export function Ledger({
                   ids = xs.map((e) => e.event_id),
                   linked = visible.flatMap((r, k) => (links.get(e.event_id)?.has(r.node.node_id) ? [k] : []));
                 if (!linked.length) return null;
-                const label = clock(e.time) + " · " + eventTitle(e) + " · " + endpoints(e);
+                const label =
+                  clock(e.time) +
+                  " · " +
+                  eventTitle(e) +
+                  " · " +
+                  endpoints(e) +
+                  (xs.length > 1 ? " · " + xs.length + " events" : "");
                 return (
                   <button
                     key={e.event_id}

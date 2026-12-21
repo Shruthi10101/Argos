@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, ApiError, shortId, type Schemas } from "../api/client";
 import { Chips } from "./Evidence";
 import { clock, human } from "./format";
@@ -24,6 +24,10 @@ export function Response({
     [error, fail] = useState("");
   const { incident, generation_id } = d,
     id = incident.incident_id;
+  const report = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (d.verifications.length) report.current?.scrollTo({ top: 0 });
+  }, [d.verifications.length]);
   const canAct = ["awaiting_approval", "executing"].includes(incident.investigation_state);
   const outcomes = new Map(
     d.verifications.flatMap((v) => v.action_outcomes.map((o) => [o.action_id, o] as const)),
@@ -64,7 +68,7 @@ export function Response({
     else void run(() => api[decision.kind](decision.action.action_id, { approver, reason, generation_id }));
   }
   return (
-    <div className="response page">
+    <div className="response page" ref={report}>
       {[...d.verifications].reverse().map((v, i) => (
         <details key={v.window_end} open={i === 0} className={"result " + (v.passed ? "pass" : "fail")}>
           <summary>
@@ -238,7 +242,7 @@ export function Response({
             <div className="stamp">Simulated</div>
             <p>
               {decision.kind === "approve"
-                ? "Runs immediately in the simulator. Verify separately to observe its effect."
+                ? "Runs immediately in the simulator only. Verify afterward to advance the simulated clock by 30 minutes and check its effect."
                 : decision.kind === "reject"
                   ? "Records a rejection without execution."
                   : "No real system is affected."}
@@ -262,13 +266,26 @@ export function Response({
                 {error}
               </p>
             )}
-            <button className="primary" disabled={!name.trim() || busy}>
-              {decision.kind === "approve"
-                ? "Approve & run (simulated)"
-                : decision.kind === "reject"
-                  ? "Confirm rejection"
-                  : "Propose"}
-            </button>
+            <div className="decision-footer">
+              <button
+                type="button"
+                disabled={busy}
+                className="btn"
+                onClick={() => {
+                  choose(null);
+                  fail("");
+                }}
+              >
+                Cancel
+              </button>
+              <button className="primary" disabled={!name.trim() || busy}>
+                {decision.kind === "approve"
+                  ? "Approve & run (simulated)"
+                  : decision.kind === "reject"
+                    ? "Confirm rejection"
+                    : "Propose"}
+              </button>
+            </div>
           </form>
         </Modal>
       )}

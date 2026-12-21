@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, lazy, Suspense } from "react";
+import { useState, useRef, useEffect, lazy, Suspense, type ReactNode } from "react";
 import { Maximize, Minimize, PanelLeft, X } from "lucide-react";
 import { shortId } from "../api/client";
 import { Ledger } from "./Ledger";
@@ -9,6 +9,32 @@ import { Timeline } from "./Timeline";
 import { clock, human, jump, useMobile } from "./format";
 import { State, type Detail, type Graph } from "./shared";
 const Network = lazy(() => import("./EvidenceGraph").then((x) => ({ default: x.EvidenceGraph })));
+function InspectorPanel({
+  mobile,
+  wide,
+  close,
+  children,
+}: {
+  mobile: boolean;
+  wide: boolean;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!mobile || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [mobile]);
+  return mobile ? (
+    <dialog ref={ref} className="side" aria-label="Evidence" onCancel={close}>
+      {children}
+    </dialog>
+  ) : (
+    <div className={"side " + (wide ? "expanded" : "")}>{children}</div>
+  );
+}
 function Lifecycle({ d }: { d: Detail }) {
   const state = d.incident.investigation_state;
   const closed = ["closed_benign", "resolved"].includes(state);
@@ -206,7 +232,7 @@ export function IncidentView({
         {tab === "timeline" && <Timeline d={d} inspect={inspect} />}
         {tab === "audit" && <Audit records={d.audit} />}
         {focus && (
-          <div className={"side " + (wide ? "expanded" : "")}>
+          <InspectorPanel mobile={mobile} wide={wide} close={close}>
             {ids.length > 1 && (
               <div className="row groupstep">
                 <button disabled={!n} aria-label="Previous citation" onClick={() => index(n - 1)}>
@@ -234,7 +260,7 @@ export function IncidentView({
               wide={wide}
               expand={() => expand(!wide)}
             />
-          </div>
+          </InspectorPanel>
         )}
       </div>
     </section>

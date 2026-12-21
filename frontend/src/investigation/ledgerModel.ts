@@ -50,10 +50,15 @@ export function ledgerModel(d: Detail, g: Graph) {
   const links = new Map<string, Set<string>>();
   const lanes = new Map<string, Set<string>>();
   const targets = new Map<string, string>();
+  const roleOrder = ["SOURCE", "ACTOR", "DEVICE", "DESTINATION"];
+  const order = new Map<string, number>();
+  const positions = new Map(d.events.map((e, i) => [e.event_id, i]));
   for (const edge of g.edges) {
     if (edge.kind === "TARGETS") targets.set(edge.source, edge.target);
     if (!byId.has(edge.source) || !["host", "ip", "user"].includes(nodes.get(edge.target)?.kind ?? ""))
       continue;
+    const rank = positions.get(edge.source)! * 5 + roleOrder.indexOf(edge.kind);
+    order.set(edge.target, Math.min(rank, order.get(edge.target) ?? Infinity));
     if (!links.has(edge.source)) links.set(edge.source, new Set());
     links.get(edge.source)!.add(edge.target);
     if (!lanes.has(edge.target)) lanes.set(edge.target, new Set());
@@ -67,16 +72,6 @@ export function ledgerModel(d: Detail, g: Graph) {
     actions: d.actions.filter((a) => targets.get(a.action_id) === id),
   }));
   // Sort by first appearance, then by the role in that event.
-  const roleOrder = ["SOURCE", "ACTOR", "DEVICE", "DESTINATION"];
-  const order = new Map<string, number>();
-  for (const [index, event] of events.entries()) {
-    for (const key of links.get(event.event_id) ?? []) {
-      if (!order.has(key)) {
-        const role = g.edges.find((edge) => edge.source === event.event_id && edge.target === key)?.kind;
-        order.set(key, index * 5 + roleOrder.indexOf(role ?? ""));
-      }
-    }
-  }
   rows.sort((a, b) => order.get(a.node.node_id)! - order.get(b.node.node_id)!);
   return { events, links, rows };
 }
