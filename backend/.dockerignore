@@ -1,37 +1,41 @@
 # The Dockerfile copies application files explicitly; this file is defence in depth so that
 # secrets, environments and caches never enter the build context at all.
+# Docker matches a bare pattern only at the context root; "**/" makes it match at any depth
+# (for example inside packages/*/src and services/*/src, which the Dockerfile copies).
 
 # Secrets (no .env file of any kind, including the example, belongs in an image)
-.env
-.env.*
-*.pem
-*.key
-credentials.json
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/credentials.json
 
 # Python environments and caches
-venv/
-.venv/
-__pycache__/
-*.pyc
-*.pyo
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-coverage.xml
-htmlcov/
+**/venv/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/.coverage.*
+**/coverage.xml
+**/htmlcov/
 
-# Development-only content
-tests/
-benchmarks/
-*.md
+# Development-only content (build/ and dist/ hold locally built wheels)
+**/build/
+**/dist/
+**/tests/
+**/benchmarks/
+**/*.md
 .git/
 .gitignore
 .dockerignore
 Dockerfile
 
 # OS / editor
-.DS_Store
+**/.DS_Store
 .vscode/
 .idea/

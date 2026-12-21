@@ -13,15 +13,30 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install locked runtime dependencies first so this layer is cached across code changes.
+# Install locked third-party dependencies first so this layer is cached across code changes.
+# Workspace member manifests are needed to resolve the lock; their sources are not.
 # --locked fails the build if uv.lock is out of date with pyproject.toml.
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --locked --no-dev --no-install-project
+COPY packages/argos-core/pyproject.toml packages/argos-core/
+COPY services/ingestion/pyproject.toml services/ingestion/
+COPY services/detection/pyproject.toml services/detection/
+COPY services/investigation/pyproject.toml services/investigation/
+COPY services/api/pyproject.toml services/api/
+RUN uv sync --locked --no-dev --no-install-project --no-install-workspace
 
-# Copy only the application modules, never the whole build context, so that secrets, local
+# Copy only the application sources, never the whole build context, so that secrets, local
 # environments, caches and tests cannot enter the image even if .dockerignore is incomplete.
-# New runtime modules must be added here explicitly.
-COPY main.py orchestrator.py llm_client.py schemas.py ./
+# New runtime modules and workspace members must be added here explicitly.
+COPY packages/argos-core/src/ packages/argos-core/src/
+COPY services/ingestion/src/ services/ingestion/src/
+COPY services/detection/src/ services/detection/src/
+COPY services/investigation/src/ services/investigation/src/
+COPY services/api/src/ services/api/src/
+# Workspace members are installed as regular (non-editable) wheels into /opt/venv.
+RUN uv sync --locked --no-dev --no-editable
+
+# v1 entry point and the legacy modules it still uses (the opt-in LLM narrative).
+COPY main.py llm_client.py schemas.py ./
 COPY agents/ ./agents/
 COPY knowledge/ ./knowledge/
 
