@@ -1,0 +1,81 @@
+{
+  "scores": [
+    {
+      "title": "Credential compromise via brute force, followed by C2 activity",
+      "score": 1.0
+    },
+    {
+      "title": "Service account retrying stale credentials",
+      "score": 0.143
+    },
+    {
+      "title": "Legitimate user mistyped their password",
+      "score": 0.0
+    }
+  ],
+  "checks": [
+    {
+      "detail": "14 failed attempts before the success (threshold 10).",
+      "ids": [
+        "e3b994bc",
+        "a40ae523",
+        "7b8a0cc9",
+        "8034ee64",
+        "a9c83672",
+        "50e09195",
+        "bc57f0ed",
+        "83121330",
+        "fb4ecbaa",
+        "d1d430d4",
+        "2c975f89",
+        "67a21fb3",
+        "7c59fda2",
+        "ed00ad93"
+      ],
+      "passed": true
+    },
+    {
+      "detail": "Source 185.220.101.45 is public.",
+      "ids": ["fee5f8cf"],
+      "passed": true
+    },
+    {
+      "detail": "No earlier successful login by this user from this source.",
+      "ids": ["fee5f8cf"],
+      "passed": true
+    },
+    {
+      "detail": "First-seen external destination 91.234.33.20 from srv-web-01 after login (from srv-web-01 after the login).",
+      "ids": ["fee5f8cf", "d470e950"],
+      "passed": true
+    },
+    {
+      "detail": "Periodic beaconing from srv-web-01 to 91.234.33.20:4444 (from srv-web-01 after the login).",
+      "ids": [
+        "fee5f8cf",
+        "d470e950",
+        "3e69a3d9",
+        "8760b403",
+        "407a8b67",
+        "d5a03949",
+        "7cc4eb4f"
+      ],
+      "passed": true
+    }
+  ],
+  "progress": [
+    {
+      "time": "01:00:42",
+      "score": "0.50"
+    },
+    {
+      "time": "01:05:01",
+      "score": "0.70"
+    },
+    {
+      "time": "01:30:00",
+      "score": "1.00"
+    }
+  ],
+  "refused": 6
+}
