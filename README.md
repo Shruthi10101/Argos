@@ -2,215 +2,124 @@
 
 ![CI](https://github.com/Shruthi10101/Argos/actions/workflows/ci.yml/badge.svg)
 
-AI-powered multi-agent security incident response platform that converts raw security logs into threat intelligence, MITRE ATT&CK mappings, risk assessments, remediation plans, and executive incident reports.
+Argos is a security incident analysis project. It is being rebuilt from a log-to-report LLM
+pipeline (v1, described below) into an evidence-driven investigation platform (Argos 2.0).
+
+- **Target architecture and design decisions:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Phased roadmap, acceptance criteria and measured baselines:** [docs/ROADMAP.md](docs/ROADMAP.md)
+- **Contributor and agent conventions:** [CLAUDE.md](CLAUDE.md)
+
+> **Status:** Phase 0 (engineering foundations). Everything below describes what exists **today**.
+> Argos 2.0 capabilities (streaming ingestion, anomaly detection, correlation, evidence graphs,
+> hypothesis-driven investigation, approved simulated response) are planned, not implemented.
 
 ---
 
-## Overview
+## What v1 does today
 
-Argos is a full-stack cybersecurity analysis platform that simulates a modern Security Operations Center (SOC) workflow using multiple AI agents. Security logs are analyzed through a multi-agent pipeline that performs:
+You paste security log lines in a `TIMESTAMP EVENT_TYPE key=value ...` format, and `/analyze`
+runs a fixed five-step pipeline:
 
-- Incident triage
-- Threat analysis
-- MITRE ATT&CK mapping
-- Risk scoring
-- Remediation planning
-- Executive report generation
+| Step | How it works | Uses an LLM? |
+| --- | --- | --- |
+| Triage | Regex extraction of IPv4 strings, `user=` values and timestamped lines | No |
+| Threat | Keyword/rule-based MITRE ATT&CK candidate mapping (7 techniques), plus a free-text LLM analysis that is passed to the report step | Yes (1 call) |
+| Risk | Additive keyword score (0–10) mapped to a severity band | No |
+| Remediation | LLM-generated action list, parsed into at most 6 lines | Yes (1 call) |
+| Report | LLM-generated executive and technical summaries | Yes (1 call) |
 
-The system transforms raw authentication, endpoint, firewall, and network logs into actionable incident intelligence.
+Limitations you should know about:
 
----
+- **The risk score is keyword-based.** It counts substrings such as `download`, `finance` or
+  `beacon`, so benign text containing those words raises the score. It is not a learned or
+  calibrated model.
+- **"Heuristic confidence" is not a model confidence.** It is computed directly from the risk
+  score (`min(95, score * 10 + 5)`).
+- **MITRE mappings are candidates.** They indicate matching keywords, not confirmed techniques.
+- **The LLM output is not verified against the logs.** Raw log text is placed in prompts, so
+  crafted log content could influence the generated narrative.
+- **Nothing is persisted.** Each request is analysed independently; there are no incidents,
+  history or correlation across requests.
+- **The rate limit is per process.** It holds for a single API instance only.
 
-## Features
-
-- Multi-agent security analysis pipeline
-- MITRE ATT&CK technique mapping
-- AI-powered executive summaries
-- Risk scoring and severity classification
-- AI confidence scoring
-- Incident timeline reconstruction
-- Remediation recommendations
-- Exportable incident reports
-- Interactive React dashboard
-- Multiple attack scenarios
-
----
-
-## Agent Pipeline
-
-```text
-Triage Agent
-      ↓
-Threat Agent
-      ↓
-Risk Agent
-      ↓
-Remediation Agent
-      ↓
-Report Agent
-```
-
-Each agent performs a specialized task and contributes to the final incident analysis.
+The bundled scenarios in `sample-data/` (brute-force login followed by outbound traffic, an insider
+USB data transfer, and periodic outbound connections with a C2 IDS alert) are short synthetic
+examples.
 
 ---
 
-## Supported Incident Scenarios
-
-### Brute Force Compromise
-
-- Failed login attempts
-- Credential compromise
-- Suspicious outbound communication
-- Data exfiltration indicators
-
-### Insider Threat
-
-- Sensitive file access
-- USB device activity
-- Unauthorized data transfer
-- Credential misuse
-
-### Malware Beaconing
-
-- Suspicious process execution
-- DNS anomalies
-- Command-and-control activity
-- Repeated outbound connections
-
----
-
-## Technology Stack
-
-### Backend
-
-- Python
-- FastAPI
-- OpenAI API
-- Pydantic
-
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- CSS
-
-### Security Frameworks
-
-- MITRE ATT&CK
-
----
-
-## Project Architecture
+## Repository layout
 
 ```text
 Argos
-│
-├── backend/
-│   ├── agents/
-│   ├── knowledge/
-│   ├── llm_client.py
-│   ├── orchestrator.py
-│   ├── schemas.py
-│   └── main.py
-│
-├── frontend/
-│   ├── src/
-│   └── package.json
-│
-├── sample-data/
-│
-├── screenshots/
-│
-└── README.md
+├── backend/          FastAPI service (Python 3.12/3.13, managed with uv)
+│   ├── agents/       v1 pipeline steps
+│   ├── knowledge/    v1 MITRE candidate rules
+│   ├── tests/        pytest suite (offline; network is blocked)
+│   ├── main.py       API: /health, /analyze
+│   └── pyproject.toml, uv.lock
+├── frontend/         React + TypeScript + Vite dashboard
+├── sample-data/      Synthetic example logs
+├── docs/             Architecture and roadmap
+└── render.yaml       Render deployment blueprint
 ```
 
 ---
 
-## Running Locally
+## Running locally
+
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 22+.
 
 ### Backend
 
 ```bash
 cd backend
-source venv/bin/activate
-uvicorn main:app --reload
+cp .env.example .env              # set OPENAI_API_KEY to use the LLM steps
+uv sync                           # creates .venv from uv.lock (installs Python 3.13 if needed)
+uv run uvicorn main:app --reload  # http://127.0.0.1:8000, docs at /docs
 ```
 
-Backend runs at:
-
-```text
-http://127.0.0.1:8000
-```
-
-API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
----
+The API starts without an OpenAI key. `/analyze` then returns `503` with a clear message.
+**Every `/analyze` call makes 3 billable OpenAI requests when a key is configured.**
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install
-npm run dev
-```
-
-Frontend runs at:
-
-```text
-http://localhost:5173
+cp .env.example .env              # VITE_API_URL, defaults to http://127.0.0.1:8000
+npm ci
+npm run dev                       # http://localhost:5173
 ```
 
 ---
 
-## Configuration
+## Quality checks
 
-Copy the example env files and fill them in:
-
-```bash
-cp backend/.env.example backend/.env      # OPENAI_API_KEY, ALLOWED_ORIGINS, RATE_LIMIT_PER_MINUTE
-cp frontend/.env.example frontend/.env    # VITE_API_URL
-```
-
-The API starts without an OpenAI key. `/analyze` then returns a clear `503` instead of crashing.
-
----
-
-## Testing
-
-The backend has a pytest suite that runs offline. LLM calls are mocked, so no API key is needed.
+The backend suite runs fully offline: pytest is configured with `--disable-socket`, and an autouse
+fixture strips `OPENAI_API_KEY`. No key or network access is needed, and the tests cannot make
+paid API calls.
 
 ```bash
 cd backend
-pip install -r requirements-dev.txt
-pytest -v
+uv run ruff check .            # lint (incl. bandit security rules)
+uv run ruff format --check .   # formatting (new code; v1 modules are exempt, see pyproject.toml)
+uv run mypy .                  # type check
+uv run pytest --cov            # tests + coverage
+
+cd ../frontend
+npm run lint && npm run build && npm audit --audit-level=high
 ```
 
-It covers:
+The tests cover triage extraction, MITRE candidate mapping on the sample scenarios with
+false-positive cases, risk thresholds, LLM output parsing, the API (validation, 503 on a missing
+key, rate limiting) and the offline guardrails themselves.
 
-- **Triage**: IP, user and timeline extraction
-- **MITRE mapping evaluation**: each scenario in `sample-data/` must map to exactly the techniques an analyst would expect, plus false-positive checks (a normal login is not "Valid Accounts")
-- **Risk scoring**: severity thresholds, score cap and confidence bounds
-- **Agent output parsing**: remediation bullets and executive/technical report split
-- **API**: end-to-end `/analyze`, input validation, missing-key handling and rate limiting
-
-GitHub Actions runs the tests, a frontend lint and build, and a Docker build on every push and pull request.
+GitHub Actions runs all of the above on Python 3.12 and 3.13, plus a Docker image build, on every
+push to `main` and every pull request.
 
 ---
 
 ## Deployment
-
-### Render (one click)
-
-`render.yaml` defines both services:
-
-1. In Render, choose **New > Blueprint** and select this repository.
-2. Set `OPENAI_API_KEY` on `argos-api`.
-3. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and `VITE_API_URL` on `argos-web` to the backend URL. Then redeploy `argos-web`, since Vite bakes the URL in at build time.
 
 ### Docker
 
@@ -219,33 +128,18 @@ docker build -t argos-api backend
 docker run -p 8000:8000 --env-file backend/.env argos-api
 ```
 
-The public demo is protected by a per-IP rate limit (`RATE_LIMIT_PER_MINUTE`, default 10) and a 20,000-character input cap so it can't run up API costs.
+### Render
 
----
+`render.yaml` defines the API (Docker) and the static frontend:
 
-## Example Output
+1. In Render, choose **New > Blueprint** and select this repository.
+2. Set `OPENAI_API_KEY` on `argos-api`.
+3. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and
+   `VITE_API_URL` on `argos-web` to the backend URL. Redeploy `argos-web` afterwards, because Vite
+   bakes the URL in at build time.
 
-Argos generates:
-
-- Severity score
-- AI confidence score
-- Indicators of compromise
-- MITRE ATT&CK techniques
-- Risk assessment
-- Timeline reconstruction
-- Remediation actions
-- Executive incident reports
-
----
-
-## Future Improvements
-
-- Historical incident storage
-- PDF report generation
-- Real-time log ingestion
-- Threat intelligence integrations
-- SIEM integrations
-- User authentication
+A public deployment is protected by a per-IP, per-process rate limit (`RATE_LIMIT_PER_MINUTE`,
+default 10) and a 20,000-character input cap, to limit API costs.
 
 ---
 

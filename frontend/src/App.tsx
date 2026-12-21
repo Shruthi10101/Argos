@@ -208,7 +208,8 @@ ${result.technical_report}
               </div>
 
               <div className="confidence-card">
-  <span>AI Confidence</span>
+  {/* Derived from the rule-based risk score (min(95, score*10+5)); not a model confidence. */}
+  <span title="Derived from the rule-based risk score; not an AI model confidence">Heuristic confidence</span>
   <strong>{result.risk.confidence}%</strong>
 </div>
 

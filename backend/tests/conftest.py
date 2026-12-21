@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import llm_client
 import main
 
 SAMPLE_DIR = Path(__file__).resolve().parents[2] / "sample-data"
@@ -23,6 +24,20 @@ FAKE_REMEDIATION = (
     "• Enforce MFA on admin accounts\n"
     "* Rotate all exposed credentials\n"
 )
+
+
+@pytest.fixture(autouse=True)
+def no_llm_credentials(monkeypatch):
+    """Tests never use a real LLM key, even if backend/.env defines one.
+
+    llm_client calls load_dotenv() at import time, so a developer's real key would
+    otherwise be in os.environ. Together with pytest-socket (--disable-socket) this
+    guarantees the suite cannot make paid API calls.
+    """
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    llm_client.get_client.cache_clear()
+    yield
+    llm_client.get_client.cache_clear()
 
 
 def load_sample(name: str) -> str:

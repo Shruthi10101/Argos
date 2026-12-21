@@ -1,0 +1,122 @@
+# CLAUDE.md
+
+Guidance for AI coding agents (Claude, Codex) and human contributors working on Argos.
+
+Argos is being rebuilt from a v1 log-to-report LLM pipeline into an evidence-driven security
+investigation platform. Read these before starting work:
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the design, decisions and trade-offs.
+- [docs/ROADMAP.md](docs/ROADMAP.md): the phases, acceptance criteria and measured baselines.
+
+## Non-negotiables
+
+1. **Never invent metrics.** Every number in code comments, docs, the README, PRs or the UI must
+   come from a command in this repo that someone can re-run. Record the command, git SHA, dataset
+   or seed, and environment. Write "not measured" rather than estimate.
+2. **No paid or billable actions without the owner's explicit approval.** That covers:
+   - live LLM calls, including evaluations and "quick checks";
+   - creating cloud resources (`terraform apply`, AWS CLI writes);
+   - downloading large datasets.
+
+   Tests run with the network blocked (`--disable-socket`) and no API key. Keep it that way.
+3. **No unsupported conclusions.**
+   - Detections, hypotheses, verdicts and actions cite the event IDs that support them.
+   - The LLM may propose; deterministic code decides. LLM claims are dropped unless their
+     citations validate against evidence in the same incident.
+4. **No unproven claims about scale or production readiness.** Make them only with a linked
+   benchmark result.
+5. **No evaluation leakage.**
+   - Detection and investigation code must never import `evaluation`, read label files, or
+     branch on scenario or dataset IDs.
+   - Tune only on the development split. Touch held-out data only at phase gates.
+6. **Simulated response only.** Nothing in Argos acts on real systems.
+7. **Phase discipline.** Implement only the current, approved roadmap phase. Stop at the phase
+   gate for independent review. Note out-of-phase ideas in ROADMAP.md instead of building them.
+
+## Commands
+
+Backend (run from `backend/`; uv manages Python 3.13 and `.venv`):
+
+```bash
+uv sync --locked                 # install exactly what uv.lock pins
+uv run ruff check .              # lint (pycodestyle, pyflakes, isort, bugbear, pyupgrade, bandit)
+uv run ruff format .             # format (v1 modules are excluded; see pyproject.toml)
+uv run mypy .                    # type check
+uv run pytest                    # tests, offline
+uv run pytest --cov              # with coverage
+uv run uvicorn main:app --reload # dev server on :8000
+uv add <pkg> / uv add --dev <pkg>  # never edit uv.lock by hand
+```
+
+Frontend (run from `frontend/`):
+
+```bash
+npm ci && npm run lint && npm run build && npm audit --audit-level=high
+npm run dev
+```
+
+CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus a Docker build.
+A change is not done until these pass locally.
+
+## Python conventions
+
+- Target Python 3.12 syntax: `list[str]`, `X | None`, `match` where it clarifies.
+- **Type everything new.** New packages should pass `mypy --strict`; add per-module overrides in
+  `pyproject.toml` as they arrive. v1 modules only need `check_untyped_defs`.
+- **Pydantic models at every boundary** (API, Kafka messages, stored records, LLM output).
+  Prefer plain dataclasses or functions inside the domain.
+- **Keep the domain pure and injectable.** No hidden global state. Inject the clock, the RNG seed,
+  stores and the LLM provider through ports (Protocols). Domain logic must be testable without I/O.
+- **Determinism.** IDs derive from content or source position (UUIDv5 or hash). Never use wall
+  clock or unseeded randomness in domain logic.
+- **Idempotency.** Every consumer and command handler must be safe to run twice with the same input.
+- **Errors.** Fail closed. Raise specific exceptions; map them to HTTP status codes at the API
+  edge. Never swallow exceptions silently.
+- **Logging.** Structured, with no secrets and no raw LLM keys. Log line content only at debug
+  level.
+- **Security.** Treat log content as untrusted input everywhere, including in prompts. Validate
+  sizes and shapes at boundaries.
+
+## Testing conventions
+
+- **pytest.** Use fixtures over setup code. Tests live under `backend/tests/` and later under each
+  workspace package.
+- **Detectors and hypotheses.** Every detector, rule and hypothesis predicate has at least one
+  positive and one negative fixture. Bug fixes start with a failing test.
+- **Mocks.** LLM interactions use the fake provider or recorded responses. Mocking `call_llm` with
+  `monkeypatch` is the v1 pattern.
+- **Contract tests.** Adapters (in-memory, Kafka, Postgres, Neo4j) share one suite per port.
+- **Coverage.** It is reported, not gamed. A high percentage on keyword logic proves little.
+  Behavioural assertions matter more.
+
+## Frontend conventions
+
+- React and TypeScript, with oxlint. Turn on TypeScript `strict` in Phase 1.
+- API types are generated from the backend OpenAPI schema. Don't duplicate them by hand.
+- The UI shows what the backend concluded and why. It never computes verdicts, tags or scores.
+- Label honestly: rule-derived values are not "AI", and LLM-written text is marked as such.
+
+## Git and review workflow
+
+- **Branches.** One branch per phase or sub-step, named `phase-<n>-<topic>`. Never commit
+  directly to `main`.
+- **Commits.** Small and focused. Keep mechanical changes (formatting, lockfile) separate from
+  behaviour changes.
+- **End of a phase:**
+  1. Update ROADMAP.md, ticking acceptance criteria and adding measured results with provenance.
+  2. Summarise the changed files.
+  3. Stop for independent review.
+- **Secrets.** Never commit `.env` or any secret. `.env.example` documents the variables.
+- **PR #2** (`upgrade/detection-benchmark`) is open. Avoid gratuitous edits to
+  `backend/knowledge/mitre.py` and `backend/orchestrator.py` until it is merged or closed.
+
+## Repository map (current)
+
+```text
+backend/            FastAPI v1 (agents/, knowledge/, main.py, orchestrator.py), tests/, pyproject.toml
+frontend/           React + TypeScript + Vite
+sample-data/        synthetic v1 scenario logs
+docs/               ARCHITECTURE.md, ROADMAP.md
+.github/workflows/  CI
+render.yaml         Render blueprint (v1 demo)
+```
