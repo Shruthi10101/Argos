@@ -29,6 +29,12 @@ PLANT=false
 CANARY_FILES=(.env .env.local .env.production)
 CANARY_DIRS=(.venv venv __pycache__ .pytest_cache .mypy_cache .ruff_cache htmlcov)
 CANARY_EXTRA=(.coverage)
+# Nested inside workspace sources the Dockerfile copies; directories are created if missing.
+NESTED_CANARIES=(
+  packages/argos-core/src/argos_core/.env
+  services/api/src/argos_api/__pycache__/smoke_canary.cpython-313.pyc
+  services/ingestion/src/argos_ingestion/tests/smoke_canary.txt
+)
 created=()
 
 fail() { echo "SMOKE FAIL: $*" >&2; exit 1; }
@@ -43,7 +49,7 @@ trap cleanup EXIT
 [[ -f "$BACKEND/Dockerfile" ]] || fail "run from the repository root"
 
 if $PLANT; then
-  for path in "${CANARY_FILES[@]}" "${CANARY_DIRS[@]}" "${CANARY_EXTRA[@]}"; do
+  for path in "${CANARY_FILES[@]}" "${CANARY_DIRS[@]}" "${CANARY_EXTRA[@]}" "${NESTED_CANARIES[@]}"; do
     [[ -e "$BACKEND/$path" ]] && fail "--plant-canaries: $BACKEND/$path already exists; refusing to touch it"
   done
   for path in "${CANARY_FILES[@]}"; do
@@ -54,6 +60,10 @@ if $PLANT; then
   done
   for path in "${CANARY_EXTRA[@]}"; do
     printf '%s\n' "$CANARY" > "$BACKEND/$path"; created+=("$path")
+  done
+  for path in "${NESTED_CANARIES[@]}"; do
+    mkdir -p "$(dirname "$BACKEND/$path")"
+    printf 'OPENAI_API_KEY=sk-%s\n' "$CANARY" > "$BACKEND/$path"; created+=("$path")
   done
   pass "planted canary secrets and caches in $BACKEND/"
 fi
@@ -80,6 +90,8 @@ docker run --rm --user 0 --entrypoint sh -e CANARY="$CANARY" "$IMAGE" -c '
            .mypy_cache .ruff_cache .coverage htmlcov .git Dockerfile; do
     [ -e "/app/$p" ] && bad="$bad /app/$p"
   done
+  found_tests="$(find /app /opt/venv -type d -name tests -path "*argos*" | head -n 5)"
+  [ -n "$found_tests" ] && bad="$bad $found_tests"
   found_cache="$(find /app -name __pycache__ -o -name "*.pyc" | head -n 5)"
   [ -n "$found_cache" ] && bad="$bad $found_cache"
   env_files="$(find / -xdev \( -name ".env" -o -name ".env.*" \) -not -path "/proc/*" 2>/dev/null | head -n 5)"
@@ -105,6 +117,22 @@ fi
 [[ "$(docker inspect --format '{{.State.Running}}' "$CONTAINER")" == "true" ]] || fail "container exited"
 echo "$health" | grep -q '"status":"healthy"' || fail "unexpected /health body: $health"
 pass "container starts without configuration; /health -> $health"
+
+# 4b. The Phase 1 pipeline works in the image: bundled scenarios load, the simulation runs, and
+# /analyze answers deterministically with no API key.
+sim="$(curl -fsS -X POST -H 'Content-Type: application/json' \
+  -d '{"scenario_id":"brute_force_c2","seed":7}' "http://127.0.0.1:$PORT/api/simulations")" \
+  || fail "POST /api/simulations failed"
+echo "$sim" | grep -q '"event_count":300' || fail "unexpected simulation result: $sim"
+echo "$sim" | grep -q '"generation_id":"[0-9a-f]\{32\}"' || fail "simulation has no generation_id"
+curl -fsS "http://127.0.0.1:$PORT/api/incidents" | grep -q '"verdict":"malicious"' \
+  || fail "the simulated attack was not assessed as malicious"
+pass "scenario simulation and investigation run in the image"
+analyze="$(curl -fsS -X POST -H 'Content-Type: application/json' \
+  -d '{"logs":"2026-06-28 02:21:09 LOGIN_SUCCESS user=admin ip=185.220.101.45"}' \
+  "http://127.0.0.1:$PORT/analyze")" || fail "POST /analyze failed without an API key"
+echo "$analyze" | grep -q '"narrative_source":"template"' || fail "unexpected /analyze body"
+pass "/analyze works without an API key"
 
 # 5. Runtime: no process runs as root, and running wrote no caches into /app
 root_procs="$(docker exec "$CONTAINER" sh -c '

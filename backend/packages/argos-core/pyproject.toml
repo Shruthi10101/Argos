@@ -1,0 +1,10 @@
+[project]
+name = "argos-core"
+version = "0.1.0"
+description = "Argos shared event schema, domain models, ports and in-memory adapters"
+requires-python = ">=3.12,<3.14"
+dependencies = ["pydantic>=2.13.4,<3"]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"

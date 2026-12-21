@@ -7,9 +7,12 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:api": "openapi-typescript openapi.json -o src/api/schema.d.ts",
+    "e2e": "node e2e/dashboard.e2e.mjs"
   },
   "dependencies": {
+    "@xyflow/react": "^12.12.1",
     "lucide-react": "^1.22.0",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
@@ -19,8 +22,15 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
+    "openapi-typescript": "^7.13.0",
     "oxlint": "^1.69.0",
+    "playwright-core": "1.66.1",
     "typescript": "~6.0.2",
     "vite": "^8.1.0"
+  },
+  "overrides": {
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

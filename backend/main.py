@@ -2,17 +2,23 @@ import os
 import time
 from collections import defaultdict, deque
 
+from argos_api.analyze import run_batch, to_v1_response
+from argos_api.platform import Platform
+from argos_api.routes import create_router
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
+from agents.report_agent import run_report_agent
 from llm_client import LLMUnavailableError
-from orchestrator import analyze_incident
 from schemas import ArgosResponse, LogRequest
 
 app = FastAPI(
     title="Argos API",
-    description="Multi-agent AI incident response system",
-    version="1.1.0",
+    description=(
+        "Evidence-driven security investigation (Phase 1 vertical slice). "
+        "All response actions are simulated."
+    ),
+    version="2.0.0.dev1",
 )
 
 # Comma-separated list, e.g. "https://argos.onrender.com,http://localhost:5173".
@@ -30,7 +36,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Simple in-memory per-IP rate limit so a public demo can't run up the OpenAI bill.
+# One in-process platform with in-memory adapters (Phase 1). Tests replace app.state.platform.
+app.state.platform = Platform()
+app.include_router(create_router(lambda: app.state.platform))
+
+# Simple in-memory per-IP rate limit for /analyze (it can call a paid LLM when asked to).
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))
 _request_log: dict[str, deque] = defaultdict(deque)
 
@@ -57,12 +67,27 @@ def health():
 
 @app.post("/analyze", response_model=ArgosResponse)
 def analyze(payload: LogRequest, request: Request):
+    """Analyse pasted logs deterministically; the v1 response contract is unchanged.
+
+    No LLM is called unless the request sets ``llm_narrative``. Then only the executive summary
+    is LLM-written, from structured findings (not raw log lines), and is labelled as such.
+    """
     client_id = request.client.host if request.client else "unknown"
     check_rate_limit(client_id)
 
-    try:
-        return analyze_incident(payload.logs)
-    except LLMUnavailableError as exc:
-        # str(exc) is a fixed, client-safe message (see llm_client); provider details stay
-        # on exc.__cause__. Covered by tests/test_error_sanitization.py.
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    body = to_v1_response(run_batch(payload.logs))
+    if payload.llm_narrative:
+        try:
+            narrative = run_report_agent(
+                {"summary": body["triage_summary"], "indicators": body["indicators"]},
+                {"mitre_mapping": body["mitre_mapping"]},
+                body["risk"],
+                body["remediation_steps"],
+            )
+        except LLMUnavailableError as exc:
+            # str(exc) is a fixed, client-safe message (see llm_client); provider details stay
+            # on exc.__cause__. Covered by tests/test_error_sanitization.py.
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        body["executive_summary"] = narrative["executive_summary"]
+        body["narrative_source"] = "llm"
+    return body

@@ -48,21 +48,30 @@ uv run pytest                    # tests, offline
 uv run pytest --cov              # with coverage
 uv run uvicorn main:app --reload # dev server on :8000
 uv add <pkg> / uv add --dev <pkg>  # never edit uv.lock by hand
+uv add --package argos-detection <pkg>  # dependency of one workspace member
+uv run python scripts/export_openapi.py   # after API model changes; then `npm run gen:api`
+uv run python scripts/scenario_sweep.py   # development-scenario outcomes (not a benchmark)
 ```
+
+On macOS, if workspace packages fail to import outside pytest (`No module named 'argos_core'`),
+the OS has hidden the editable `.pth` files; set `UV_PROJECT_ENVIRONMENT` to a path outside
+`~/Documents` (README, "macOS").
 
 Frontend (run from `frontend/`):
 
 ```bash
 npm ci && npm run lint && npm run build && npm audit --audit-level=high
 npm run dev
+npm run e2e   # browser regression test; needs the API, a served build and Google Chrome (README)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus the container
 smoke test `scripts/ci/docker-smoke-test.sh` (run it locally if Docker is available; CI passes
 `--plant-canaries`). A change is not done until these pass locally.
 
-When adding a runtime module to the backend, add it to the explicit `COPY` list in
-`backend/Dockerfile`. The image deliberately does not copy the whole directory.
+When adding a runtime module or workspace member to the backend, add it to the explicit `COPY`
+lists in `backend/Dockerfile` (manifest and `src/`). The image deliberately does not copy the
+whole directory. `.dockerignore` patterns must start with `**/` to match below the root.
 
 ## Python conventions
 
@@ -103,7 +112,8 @@ When adding a runtime module to the backend, add it to the explicit `COPY` list 
 ## Frontend conventions
 
 - React and TypeScript, with oxlint. Turn on TypeScript `strict` in Phase 1.
-- API types are generated from the backend OpenAPI schema. Don't duplicate them by hand.
+- API types are generated from the backend OpenAPI schema (`frontend/openapi.json` →
+  `src/api/schema.d.ts` via `npm run gen:api`). Don't duplicate them by hand.
 - The UI shows what the backend concluded and why. It never computes verdicts, tags or scores.
 - Label honestly: rule-derived values are not "AI", and LLM-written text is marked as such.
 
@@ -126,10 +136,18 @@ When adding a runtime module to the backend, add it to the explicit `COPY` list 
 ## Repository map (current)
 
 ```text
-backend/            FastAPI v1 (agents/, knowledge/, main.py, orchestrator.py), tests/, pyproject.toml
-frontend/           React + TypeScript + Vite
-sample-data/        synthetic v1 scenario logs
-docs/               ARCHITECTURE.md, ROADMAP.md
-.github/workflows/  CI
-render.yaml         Render blueprint (v1 demo)
+backend/                      uv workspace root; main.py (FastAPI app), v1 modules (agents/, knowledge/, orchestrator.py)
+backend/packages/argos-core/  schema, records, state machines, ports + in-memory adapters, evidence validator
+backend/services/ingestion/   normaliser, scenarios (YAML), simulator (the only holder of ground truth)
+backend/services/detection/   detectors, correlation
+backend/services/investigation/ hypotheses, verdicts, proposals, verification, approval workflow
+backend/services/api/         composition root, graph projection, /api routes, /analyze mapping
+backend/scripts/              export_openapi.py, scenario_sweep.py
+backend/tests/                v1 tests; tests/phase1 for the slice
+frontend/                     React + TypeScript (strict) + Vite + React Flow; openapi.json, src/api/schema.d.ts (generated)
+sample-data/                  synthetic v1 scenario logs
+docs/                         ARCHITECTURE.md, ROADMAP.md
+scripts/ci/                   container smoke test
+.github/workflows/            CI
+render.yaml                   Render blueprint
 ```

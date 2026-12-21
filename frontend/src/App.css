@@ -20,43 +20,10 @@ body {
   padding: 40px;
 }
 
-.hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 40px;
-  gap: 30px;
-}
 
-.hero h1 {
-  font-size: 56px;
-  font-weight: 700;
-  margin-top: 10px;
-}
 
-.hero p {
-  margin-top: 12px;
-  color: #94a3b8;
-  max-width: 650px;
-  line-height: 1.6;
-}
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #60a5fa;
-  font-size: 14px;
-  font-weight: 600;
-}
 
-.hero-card {
-  min-width: 280px;
-  background: #111827;
-  border: 1px solid #1e293b;
-  padding: 24px;
-  border-radius: 18px;
-}
 
 .hero-card p {
   color: #94a3b8;
@@ -265,40 +232,9 @@ pre {
   border-radius: 10px;
   font-weight: 600;
 }
-.tag-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 18px 0;
-}
 
-.tag {
-  background: #0f172a;
-  border: 1px solid #2563eb;
-  color: #93c5fd;
-  padding: 7px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-}
 
-.agent-strip {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 12px;
-  margin-bottom: 22px;
-}
 
-.agent-badge {
-  background: #0f172a;
-  border: 1px solid #1e3a8a;
-  color: #bfdbfe;
-  padding: 12px;
-  border-radius: 12px;
-  text-align: center;
-  font-weight: 600;
-  font-size: 14px;
-}
 
 .timeline-compact {
   display: grid;
@@ -369,3 +305,8 @@ pre {
   color: #cbd5e1;
 }
   
+/* index.css (Vite template) colours headings for a light scheme; this app is always dark. */
+.page h2,
+.page h3 {
+  color: #f1f5f9;
+}

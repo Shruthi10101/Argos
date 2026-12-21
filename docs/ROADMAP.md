@@ -15,8 +15,8 @@ Acceptance criteria are written so a reviewer can check each one.
 
 | Phase | Theme | Status |
 | --- | --- | --- |
-| 0 | Engineering foundations | **Review findings remediated; awaiting focused re-review** |
-| 1 | Functional vertical slice (in-process) | Not started |
+| 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
+| 1 | Functional vertical slice (in-process) | **PR #4: review requested changes; remediation on `phase-1-vertical-slice`, awaiting focused re-review** |
 | 2 | Evaluation harness and data integrity | Not started |
 | 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
 | 4 | Detection depth (statistical and ML) | Not started |
@@ -117,10 +117,13 @@ Status as of this commit. "CI" means GitHub Actions on PR #3.
       `backend/.env.local`, and does not ignore the `.env.example` files (checked with
       `git check-ignore`).
 - [x] The README no longer claims AI confidence, multi-agent reasoning or capabilities v1 lacks.
-- [ ] **Container smoke test passes in CI.** Pending. Its first run is CI for this commit, because
-      Docker is not available locally.
-- [ ] **CI green on the remediation commits** (`505b5a6` and this commit). Pending; the result is
-      reported on PR #3.
+- [x] **Container smoke test passes in CI:** at `5f3880a` in
+      [run 50863225245](https://github.com/Shruthi10101/Argos/actions/runs/50863225245), with
+      `--plant-canaries`.
+- [x] **CI green on the remediation commits:** all four jobs (backend on 3.12 and 3.13, frontend,
+      Docker smoke test) passed at `5f3880a` in
+      [run 50863225245](https://github.com/Shruthi10101/Argos/actions/runs/50863225245). Codex
+      approved the phase, and it was merged as `7f6d1c0`.
 
 ### Measured baseline
 
@@ -306,6 +309,229 @@ action → human approval → simulated execution → verification → resolve.
 
 **Out of scope:** Kafka, PostgreSQL, Neo4j, ML detectors, the LLM beyond the optional narrative,
 and public datasets.
+
+### Status (review remediation awaiting focused re-review)
+
+Implemented on branch `phase-1-vertical-slice` (PR #4), based on `7f6d1c0`. Original code commits
+are `f20eaab` (workspace and domain), `78e46b0` (API and `/analyze`), `2fc7d9c` (dashboard) and
+`026cf0e` (image and CI). The independent review of `414689d` requested changes (findings H1–H4,
+M1–M4); the remediation is in `cac1c0b` (backend) and `12949e9` (dashboard, browser test, CI) and
+is described under "Review remediation" below. Every result below was produced at `12949e9`
+unless stated otherwise. Test names refer to `backend/tests/phase1/` unless stated otherwise.
+
+- [x] **Determinism.** `test_simulator.py::test_same_seed_gives_identical_event_stream`,
+      `::test_different_seed_gives_different_stream` and
+      `::test_seed_7_stream_matches_golden_digest` cover this. The golden SHA-256 digests below
+      are identical on Python 3.12.16 and 3.13.18, and with a different `PYTHONHASHSEED`.
+- [x] **Clean separation.**
+      - `test_simulator.py::test_ground_truth_is_kept_out_of_events`: no event serialisation
+        contains label, actor or scenario strings; positions use an opaque run ID.
+      - The `Event` model forbids extra fields.
+      - `test_boundaries.py`: `argos_core`, `argos_detection` and `argos_investigation` import
+        neither the simulator nor evaluation code, and contain no scenario IDs or label
+        identifiers.
+- [x] **Rules.** `test_detectors.py` has 16 tests, with positive and negative fixtures for all
+      four detectors.
+- [x] **Look-alike.**
+      - `test_hypotheses.py::test_benign_lookalike_ranks_user_typo_first`: `user_typo` scores
+        1.00, `credential_compromise` 0.00, and no actions are proposed.
+      - `test_lifecycle.py::test_benign_scenarios_propose_nothing` checks the same on the
+        scenario, across 5 seeds.
+- [x] **Attack.**
+      - The malicious hypothesis ranks first (`test_hypotheses.py`, `test_workflow.py`).
+      - Every predicate reports passed or failed together with its event IDs.
+      - The evidence validator finds 0 problems in detections, predicates, actions,
+        verification checks and graph edges (`test_lifecycle.py`,
+        `test_evidence_and_graph.py`, and the sweep below).
+      - A negative test shows that the validator flags an invented event ID.
+- [x] **Approval.**
+      - `test_transitions.py` checks every (current, target) pair for both state machines: 49
+        action pairs and 100 investigation pairs, valid and invalid.
+      - `test_workflow.py` covers the gate: an empty, automated (`argos*`) or repeated approval is
+        refused, a rejected action cannot be approved, verification needs an executed action,
+        and a benign-closed incident accepts no actions. Every state change is audited.
+- [x] **Verification.** The reviewer accepted the interpretation in "Deviations" item 1.
+      - Blocking only the brute-force source, disabling only the account, or blocking an
+        unrelated IP all fail incident verification and leave the incident open.
+      - Blocking the attacker's C2 address passes and resolves the incident
+        (`test_lifecycle.py`, `test_api_investigation.py::test_full_lifecycle_over_http`).
+      - Each executed action is also judged on its own target. An action is verified or failed
+        only on direct observations; otherwise it stays `executed` (unverified) and is not
+        credited with the incident's resolution
+        (`test_review_regressions.py::test_h3_*`).
+- [x] **`/analyze`.**
+      - `tests/test_api_contract.py` and `tests/test_api.py` validate the v1 shape.
+      - Without a key the response is `200` and deterministic: two identical requests give
+        identical bodies, and no LLM call is made.
+      - The 503 path now applies only to the opt-in `llm_narrative`.
+      - The behaviour change is documented in the README.
+- [x] **Demo.** `test_api_investigation.py::test_full_lifecycle_over_http` drives the loop over
+      HTTP: simulate, incident, hypotheses, graph, insufficient approval, failed verification,
+      correct approval, verified resolution, audit trail.
+      - The running application was also driven in headless Chrome against `uvicorn` and
+        `vite dev`: attack, approve source block, verify (fails), approve C2 block, verify
+        (resolves); the look-alike scenario; the Analyze tab.
+      - No console errors appeared beyond the expected 404 for "no simulation yet".
+      - After the remediation the same flow was driven again in headless Chrome (plus an
+        analyst block of an unrelated IP, which ends "executed · effect not observed"), and
+        `frontend/e2e/dashboard.e2e.mjs` (4 scenarios) passes; it runs in CI.
+- [x] **Frontend.**
+      - API types are generated from `frontend/openapi.json`.
+      - A backend test fails if that snapshot is stale, and CI fails if the generated types are
+        stale.
+      - TypeScript `strict` is on.
+      - The UI has an incident list, a React Flow evidence graph, hypotheses with met and unmet
+        predicates and their events, and approve/reject buttons.
+- [x] **Records:** the README and this file are updated with the results below.
+- [x] **CI on `414689d`.** All four jobs passed in run
+      [50886656873](https://github.com/Shruthi10101/Argos/actions/runs/50886656873) (independently
+      confirmed by the reviewer), including the Docker build and smoke test.
+- [ ] **CI on the remediation.** Pending; reported on PR #4. It adds a fifth job (browser
+      regression test). Docker is not installed on the development machine, so the image and smoke
+      test run only in CI.
+
+#### Measured results (development scenarios only)
+
+These scenarios were used to build the detectors and hypotheses. The results show that the slice
+behaves as designed; they are **not** evidence of detection quality, which Phase 2 measures on
+held-out data.
+
+| Measurement | Result |
+| --- | --- |
+| Backend tests | 381 passed, on Python 3.12.16 and on 3.13.18 (331 in `tests/phase1`, of which 25 in `test_review_regressions.py`; 50 in the rest of `tests/`). Before the remediation: 354 |
+| `ruff check`, `ruff format --check`, `mypy` (strict for workspace packages; 64 files) | clean on both versions |
+| Line coverage reported by `pytest --cov` (Python 3.13) | 97% (2287 statements, 64 missed) |
+| Concurrency and stale-generation tests (`-k h4`), repeated | 25/25 runs passed |
+| Frontend `npm ci` / `npm run lint` / `npm run build` / `npm audit --audit-level=high` | ok / clean / passes (JS 401.52 kB, 127.71 kB gzipped) / 0 vulnerabilities |
+| Browser regression test `npm run e2e` (local Chrome, API and built UI) | 4/4 scenarios pass |
+| Seed-7 events (malicious-labelled): `brute_force_c2`, `admin_typo_lookalike`, `background_only` | 300 (40), 264 (0), 260 (0) |
+| Seed-7 stream digest prefixes, same order | `89fb9d68cd068458`, `ee2693aa9a9e6b0f`, `bed172d94fceb9fc` |
+| `brute_force_c2`, seeds 1–50 and 1001–1050 | 1 incident, verdict malicious: 50/50 each; proposals exactly {block C2, block source, disable admin}: 50/50 each |
+| `admin_typo_lookalike`, seeds 1–50 and 1001–1050 | 1 incident, verdict benign, no actions: 50/50 each |
+| `background_only`, seeds 1–50 and 1001–1050 | no incidents: 50/50 each |
+| Attack: block brute-force source only, then verify | incident verification failed: 50/50 each; the source block's own outcome unverified: 50/50 each |
+| Then block the C2 address, then verify | passed, incident resolved: 50/50 each; the C2 block's own outcome verified: 50/50 each |
+| Evidence-validator problems across all sweep runs | 0 |
+| `/analyze` on `sample-data/brute_force_attack.txt` | risk 5.0 (Medium); candidate T1110, T1078, T1071, T1571; 2 proposed actions (disable admin, block 185.220.101.45). At `414689d`: 7.0 (High), 3 actions |
+
+How these were measured (from `backend/`, macOS 15 (Darwin 24.6.0) arm64, uv 0.14.0, Node
+v25.9.0; CI uses Node 22):
+
+```bash
+export UV_PROJECT_ENVIRONMENT=<a venv path outside ~/Documents>   # see README, macOS note
+uv sync --locked                                # and again with UV_PYTHON=3.12
+uv run ruff check . && uv run ruff format --check . && uv run mypy .
+uv run pytest --cov
+uv run python scripts/scenario_sweep.py --seeds 1-50
+uv run python scripts/scenario_sweep.py --seeds 1001-1050
+for i in $(seq 1 25); do uv run pytest -q tests/phase1/test_review_regressions.py -k h4; done
+cd ../frontend && npm ci && npm run gen:api && git diff --exit-code -- src/api/schema.d.ts
+npm run lint && npm run build && npm audit --audit-level=high
+# browser test: API on :8000 (PYTHON_DOTENV_DISABLED=1), `npx vite preview --port 4173` of a build
+npm run e2e
+```
+
+The action-set row was counted with a short loop over `Platform().run_scenario(...)` printing
+`sorted((a.action_type, a.target) for a in investigator.actions.values())` per seed.
+
+#### Deviations and decisions for the reviewer
+
+1. **"Block the attacker IP" was interpreted as the attacker's C2 address.** In this scenario
+   the C2 channel is already established when the incident is assessed, so blocking the
+   brute-force source alone does not stop it. Verification correctly fails on that, and the
+   tests use it as the "insufficient action" case, together with an unrelated IP and
+   disabling the account alone. If the owner wants "block the brute-force source" to resolve the
+   incident, the scenario, not the verifier, would need to change.
+2. **An extra pass-through detector**, `ext.sensor_alert`, turns `IDS_ALERT` lines into
+   unconfirmed detections. It cites the alert event and makes no judgement of its own.
+   Without it, two of the three v1 samples would produce nothing correlatable.
+3. **`/analyze` results change** (documented in the README):
+   - The brute-force sample scores 5.0 (Medium), not v1's keyword-based Critical. Its login
+     line records no target host, so the later C2 connection cannot be tied to the login (H1);
+     it is reported as a detection but supports no hypothesis, and no block of it is proposed.
+   - The insider sample produces no detection (no Phase 1 detector covers exfiltration).
+   - The beacon sample is reported as inconclusive (three connections are too few for the
+     periodicity detector).
+   - The optional LLM narrative replaces only the executive summary, from structured
+     findings.
+4. **Placement:**
+   - The approval workflow is domain logic in `services/investigation` (`workflow.py`); the
+     API only routes to it. ARCHITECTURE §12 had placed it in `services/api`.
+   - The v1 modules stay at the backend root rather than moving into `services/api`, to avoid
+     conflicts with PR #2.
+   - `orchestrator.py` is untouched, but it is no longer used at runtime and is no longer
+     copied into the image.
+5. **One simulation at a time.** The platform holds one in-memory simulation per process;
+   starting a new one replaces it. That is enough for the slice and is not a multi-user design.
+   Each run has a `generation_id`; commands must quote it, and responses are built under the
+   platform lock, so concurrent clients never receive another run's data or act on it.
+   Approver names are self-declared and not authenticated: acceptable for a local simulated
+   MVP, not an authorisation control.
+6. **Hand-set weights and thresholds:**
+   - Hypothesis weights, priors and the 0.5 decision threshold are set by hand.
+   - So are the detector thresholds: ≥3 failures in 15 minutes; a 30-minute learning period;
+     a 60-minute window after login; beacon CV ≤ 0.15 over ≥6 connections; a 120-minute
+     correlation window; a 30-minute verification window.
+   - None were tuned on held-out data. Phase 2 measures them.
+7. **`.dockerignore` fix:** bare patterns (`__pycache__/`, `.env`) only matched at the context
+   root. They now use `**/`, and the smoke test plants canaries inside the workspace sources.
+8. **macOS `.pth` issue:** on the development machine, files in `backend/.venv` acquire the
+   `hidden` flag, and Python 3.13 skips hidden `.pth` files, so the editable workspace installs
+   do not import.
+   - Tests are unaffected (pytest `pythonpath` lists the source directories).
+   - The README documents the workaround (`UV_PROJECT_ENVIRONMENT` outside the synced folder).
+   - Linux, CI and Docker are unaffected.
+9. **openapi-typescript peer range:** openapi-typescript 7.13.0 declares a
+   `typescript@^5` peer range. A scoped npm `overrides` entry lets it use the project's
+   TypeScript 6.0.3. Generation output was checked by the strict build.
+
+10. **API contract changes after review (the `/api` routes are new in this phase; `/analyze` is
+    unchanged apart from the result values above):**
+    - `generation_id` is required in approve, reject and propose bodies, and verify now takes a
+      body `{"generation_id": ...}`. It is returned by the simulation, incident detail, graph and
+      verify responses.
+    - Additive: `VerificationResult.action_outcomes`, `Action.basis`, `Action.supersedes`, and
+      `attributes.target` / `attributes.origin` on detections.
+    - `Action.evidence_event_ids` may be empty for analyst actions; graph edges may cite no
+      events only when marked `basis=analyst`, and the evidence validator enforces this.
+11. **Browser test tooling:** `playwright-core` 1.66.1 is a frontend dev dependency. It drives
+    the Google Chrome already present on GitHub's Ubuntu runners and downloads no browser. CI
+    gains a fifth job that starts the API (no `.env`, no key) and the built UI and runs it.
+
+#### Review remediation (PR #4 review of `414689d`)
+
+Every finding has a regression test in `backend/tests/phase1/test_review_regressions.py` (M1:
+`frontend/e2e/dashboard.e2e.mjs`). Each was checked against the reviewed code: 23 of the 25
+backend tests fail at `414689d` (the other two are positive controls). The H3, H4 (stale
+approval, verification race) and M4 tests use APIs added by the fix, so the defects were also
+reproduced with the old API in a scratch script: unrelated action `verified` with an unrelated
+login as evidence; stale approval `200`; verification response `404` after another client
+replaced the run; reconsideration refused. Against a build of the dashboard at `414689d`, the
+browser test fails on all four scenarios, the first two with the review's exact symptoms.
+
+| Finding | Fix | Tests |
+| --- | --- | --- |
+| H1: unrelated events made a benign incident malicious | Follow-on predicates anchored to the incident's successful login: same target machine (canonical identity), at or after the login, within 120 min. Untied (login has no target) supports neither side. Proposals only from passed predicates. | `test_h1_*` (5, incl. the review's sequence in both orders) |
+| H2: different unbound destination IPs merged | `HostDirectory.target_entity`: hostname, else IP resolved to host, else IP; missing target pairs only with missing | `test_h2_*` (5) |
+| H3: unrelated actions marked verified; anchor attached as evidence | Per-action outcomes (`verified` / `failed` / `unverified`), separate from incident containment; analyst actions `basis=analyst`, citing only events involving the target | `test_h3_*` (4), updated lifecycle and HTTP tests |
+| H4: concurrent requests returned another run's data; stale approvals accepted | Lock held across command and response, detached copies; `generation_id` per run, required by commands (409 when stale) | `test_h4_*` (4, two with a deterministic thread interleaving) |
+| M1: stale graph selection and metadata in the dashboard | Selection by ID resolved against the current graph; view keyed by generation and incident; Refresh reloads metadata; sequence numbers drop superseded responses | `dashboard.e2e.mjs` (4 scenarios) |
+| M2: out-of-order detections defeated the window | Window enforced in both directions | `test_m2_*` (2) |
+| M3: timestamp overflow gave HTTP 500 | UTC conversion in the parser; `OverflowError` skipped as "invalid timestamp" | `test_m3_*` (2) |
+| M4: no recovery after rejecting the right action | Implemented, because it needs no new state transition: an analyst may propose a rejected or failed action again; it becomes a new action (`supersedes` the old one) with its own approval. The old action and its audit records are unchanged; an active duplicate is still refused, and Argos never re-proposes decided actions itself. | `test_m4_*` (2) |
+
+Also fixed while re-driving the UI: the custom-action form overflowed its column, leaving the
+Propose button unclickable (pre-existing CSS issue).
+
+Remaining limitations (documented, not addressed in Phase 1): when an incident holds several
+login detections the earliest is the anchor; disabled-account verification treats failed logins
+by that account as evidence the disable took effect; streaming correlation has no event-time
+watermark (Phase 3); approver identity is self-declared.
+
+#### Open items for the owner
+
+1. The public Render demo would share one in-memory simulation between all visitors. If it is
+   redeployed before Phase 3, consider protecting or rate-limiting `/api/simulations`.
 
 ---
 
@@ -495,3 +721,6 @@ tests.
 | 2026-12-21 | Phase 0 leaves PR #2 unmerged and avoids conflicting edits; v1 files exempt from the formatter | Implementer; accepted after review |
 | 2026-12-21 | Codex review findings on Phase 0 accepted; remediation in `505b5a6` | Owner |
 | 2026-12-21 | PR #2 to be superseded in Phase 2, preserving its fixtures, calculations, negative cases and benchmarking concepts; left open until then | Owner |
+| 2026-12-21 | Phase 0 approved by Codex and merged (`7f6d1c0`); Phase 1 started on `phase-1-vertical-slice` | Owner |
+| 2026-12-21 | `/analyze` becomes deterministic (no key needed); the LLM narrative is opt-in (`llm_narrative`) and labelled | Owner (Phase 1 brief); implemented |
+| 2026-12-21 | Codex review of PR #4 (`414689d`) requested changes H1–H4, M1–M3; C2-block interpretation accepted; M4 reconsideration implemented as a new superseding action | Owner; remediation in `cac1c0b`, `12949e9` |

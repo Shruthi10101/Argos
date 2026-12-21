@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 MAX_LOG_CHARS = 20_000
@@ -5,6 +7,13 @@ MAX_LOG_CHARS = 20_000
 
 class LogRequest(BaseModel):
     logs: str = Field(min_length=1, max_length=MAX_LOG_CHARS)
+    llm_narrative: bool = Field(
+        default=False,
+        description=(
+            "Opt in to an LLM-written executive summary (requires OPENAI_API_KEY and may incur "
+            "provider cost). Detections, hypotheses, risk and remediation stay deterministic."
+        ),
+    )
 
 
 class Indicator(BaseModel):
@@ -53,3 +62,10 @@ class ArgosResponse(BaseModel):
     remediation_steps: list[str]
     executive_summary: str
     technical_report: str
+    narrative_source: Literal["template", "llm"] = Field(
+        default="template",
+        description=(
+            "Who wrote executive_summary: 'template' (deterministic, rule-derived) or 'llm' "
+            "(LLM-written from the structured findings; not evidence-validated)."
+        ),
+    )
