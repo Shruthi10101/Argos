@@ -15,8 +15,8 @@ Acceptance criteria are written so a reviewer can check each one.
 
 | Phase | Theme | Status |
 | --- | --- | --- |
-| 0 | Engineering foundations | **Review findings remediated; awaiting focused re-review** |
-| 1 | Functional vertical slice (in-process) | Not started |
+| 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
+| 1 | Functional vertical slice (in-process) | **Implemented on `phase-1-vertical-slice`; awaiting independent review** |
 | 2 | Evaluation harness and data integrity | Not started |
 | 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
 | 4 | Detection depth (statistical and ML) | Not started |
@@ -117,10 +117,13 @@ Status as of this commit. "CI" means GitHub Actions on PR #3.
       `backend/.env.local`, and does not ignore the `.env.example` files (checked with
       `git check-ignore`).
 - [x] The README no longer claims AI confidence, multi-agent reasoning or capabilities v1 lacks.
-- [ ] **Container smoke test passes in CI.** Pending. Its first run is CI for this commit, because
-      Docker is not available locally.
-- [ ] **CI green on the remediation commits** (`505b5a6` and this commit). Pending; the result is
-      reported on PR #3.
+- [x] **Container smoke test passes in CI:** at `5f3880a` in
+      [run 50863225245](https://github.com/Shruthi10101/Argos/actions/runs/50863225245), with
+      `--plant-canaries`.
+- [x] **CI green on the remediation commits:** all four jobs (backend on 3.12 and 3.13, frontend,
+      Docker smoke test) passed at `5f3880a` in
+      [run 50863225245](https://github.com/Shruthi10101/Argos/actions/runs/50863225245). Codex
+      approved the phase, and it was merged as `7f6d1c0`.
 
 ### Measured baseline
 
@@ -306,6 +309,160 @@ action → human approval → simulated execution → verification → resolve.
 
 **Out of scope:** Kafka, PostgreSQL, Neo4j, ML detectors, the LLM beyond the optional narrative,
 and public datasets.
+
+### Status (awaiting independent review)
+
+Implemented on branch `phase-1-vertical-slice`, based on `7f6d1c0`. Code commits are `f20eaab`
+(workspace and domain), `78e46b0` (API and `/analyze`), `2fc7d9c` (dashboard) and `026cf0e`
+(image and CI). Every result below was produced at `026cf0e`. Test names refer to
+`backend/tests/phase1/` unless stated otherwise.
+
+- [x] **Determinism.** `test_simulator.py::test_same_seed_gives_identical_event_stream`,
+      `::test_different_seed_gives_different_stream` and
+      `::test_seed_7_stream_matches_golden_digest` cover this. The golden SHA-256 digests below
+      are identical on Python 3.12.16 and 3.13.18, and with a different `PYTHONHASHSEED`.
+- [x] **Clean separation.**
+      - `test_simulator.py::test_ground_truth_is_kept_out_of_events`: no event serialisation
+        contains label, actor or scenario strings; positions use an opaque run ID.
+      - The `Event` model forbids extra fields.
+      - `test_boundaries.py`: `argos_core`, `argos_detection` and `argos_investigation` import
+        neither the simulator nor evaluation code, and contain no scenario IDs or label
+        identifiers.
+- [x] **Rules.** `test_detectors.py` has 16 tests, with positive and negative fixtures for all
+      four detectors.
+- [x] **Look-alike.**
+      - `test_hypotheses.py::test_benign_lookalike_ranks_user_typo_first`: `user_typo` scores
+        1.00, `credential_compromise` 0.00, and no actions are proposed.
+      - `test_lifecycle.py::test_benign_scenarios_propose_nothing` checks the same on the
+        scenario, across 5 seeds.
+- [x] **Attack.**
+      - The malicious hypothesis ranks first (`test_hypotheses.py`, `test_workflow.py`).
+      - Every predicate reports passed or failed together with its event IDs.
+      - The evidence validator finds 0 problems in detections, predicates, actions,
+        verification checks and graph edges (`test_lifecycle.py`,
+        `test_evidence_and_graph.py`, and the sweep below).
+      - A negative test shows that the validator flags an invented event ID.
+- [x] **Approval.**
+      - `test_transitions.py` checks every (current, target) pair for both state machines: 49
+        action pairs and 100 investigation pairs, valid and invalid.
+      - `test_workflow.py` covers the gate: an empty, automated (`argos*`) or repeated approval is
+        refused, a rejected action cannot be approved, verification needs an executed action,
+        and a benign-closed incident accepts no actions. Every state change is audited.
+- [x] **Verification**, with one interpretation to review (see "Deviations" item 1).
+      - Blocking only the brute-force source, disabling only the account, or blocking an
+        unrelated IP all fail verification and leave the incident open.
+      - Blocking the attacker's C2 address passes and resolves the incident
+        (`test_lifecycle.py`, `test_api_investigation.py::test_full_lifecycle_over_http`).
+- [x] **`/analyze`.**
+      - `tests/test_api_contract.py` and `tests/test_api.py` validate the v1 shape.
+      - Without a key the response is `200` and deterministic: two identical requests give
+        identical bodies, and no LLM call is made.
+      - The 503 path now applies only to the opt-in `llm_narrative`.
+      - The behaviour change is documented in the README.
+- [x] **Demo.** `test_api_investigation.py::test_full_lifecycle_over_http` drives the loop over
+      HTTP: simulate, incident, hypotheses, graph, insufficient approval, failed verification,
+      correct approval, verified resolution, audit trail.
+      - The running application was also driven in headless Chrome against `uvicorn` and
+        `vite dev`: attack, approve source block, verify (fails), approve C2 block, verify
+        (resolves); the look-alike scenario; the Analyze tab.
+      - No console errors appeared beyond the expected 404 for "no simulation yet".
+- [x] **Frontend.**
+      - API types are generated from `frontend/openapi.json`.
+      - A backend test fails if that snapshot is stale, and CI fails if the generated types are
+        stale.
+      - TypeScript `strict` is on.
+      - The UI has an incident list, a React Flow evidence graph, hypotheses with met and unmet
+        predicates and their events, and approve/reject buttons.
+- [x] **Records:** the README and this file are updated with the results below.
+- [ ] **CI on this branch.** Pending; reported on the pull request. The Docker smoke test has
+      **not** been run locally (Docker is not installed on the development machine). Its first
+      run will be in CI.
+
+#### Measured results (development scenarios only)
+
+These scenarios were used to build the detectors and hypotheses. The results show that the slice
+behaves as designed; they are **not** evidence of detection quality, which Phase 2 measures on
+held-out data.
+
+| Measurement | Result |
+| --- | --- |
+| Backend tests | 354 passed, on Python 3.12.16 and on 3.13.18 (304 in `tests/phase1`, 50 in the rest of `tests/`) |
+| `ruff check`, `ruff format --check`, `mypy` (strict for workspace packages) | clean on both versions |
+| Line coverage reported by `pytest --cov` | 97% (2101 statements, 59 missed) |
+| Frontend `npm run lint` / `npm run build` / `npm audit --audit-level=high` | clean / passes / 0 vulnerabilities |
+| Seed-7 events (malicious-labelled): `brute_force_c2`, `admin_typo_lookalike`, `background_only` | 300 (40), 264 (0), 260 (0) |
+| Seed-7 stream digest prefixes, same order | `89fb9d68cd068458`, `ee2693aa9a9e6b0f`, `bed172d94fceb9fc` |
+| `brute_force_c2`, seeds 1–50 | 1 incident, verdict malicious: 50/50 |
+| `admin_typo_lookalike`, seeds 1–50 | 1 incident, verdict benign, no actions: 50/50 |
+| `background_only`, seeds 1–50 | no incidents: 50/50 |
+| Attack: block brute-force source only, then verify | verification failed: 50/50 |
+| Then block the C2 address, then verify | passed, incident resolved: 50/50 |
+| Evidence-validator problems across all sweep runs | 0 |
+| `/analyze` on `sample-data/brute_force_attack.txt` | risk 7.0 (High); candidate T1110, T1078, T1071, T1571; 3 proposed actions |
+
+How these were measured (from `backend/`, macOS 15 (Darwin 24.6.0) arm64, uv 0.14.0, Node
+v25.9.0; CI uses Node 22):
+
+```bash
+export UV_PROJECT_ENVIRONMENT=<a venv path outside ~/Documents>   # see README, macOS note
+uv sync --locked                                # and again with UV_PYTHON=3.12
+uv run ruff check . && uv run ruff format --check . && uv run mypy .
+uv run pytest --cov
+uv run python scripts/scenario_sweep.py --seeds 1-50
+cd ../frontend && npm ci && npm run gen:api && git diff --exit-code -- src/api/schema.d.ts
+npm run lint && npm run build && npm audit --audit-level=high
+```
+
+#### Deviations and decisions for the reviewer
+
+1. **"Block the attacker IP" was interpreted as the attacker's C2 address.** In this scenario
+   the C2 channel is already established when the incident is assessed, so blocking the
+   brute-force source alone does not stop it. Verification correctly fails on that, and the
+   tests use it as the "insufficient action" case, together with an unrelated IP and
+   disabling the account alone. If the owner wants "block the brute-force source" to resolve the
+   incident, the scenario, not the verifier, would need to change.
+2. **An extra pass-through detector**, `ext.sensor_alert`, turns `IDS_ALERT` lines into
+   unconfirmed detections. It cites the alert event and makes no judgement of its own.
+   Without it, two of the three v1 samples would produce nothing correlatable.
+3. **`/analyze` results change** (documented in the README):
+   - The brute-force sample scores 7.0 (High), not v1's keyword-based Critical.
+   - The insider sample produces no detection (no Phase 1 detector covers exfiltration).
+   - The beacon sample is reported as inconclusive (three connections are too few for the
+     periodicity detector).
+   - The optional LLM narrative replaces only the executive summary, from structured
+     findings.
+4. **Placement:**
+   - The approval workflow is domain logic in `services/investigation` (`workflow.py`); the
+     API only routes to it. ARCHITECTURE §12 had placed it in `services/api`.
+   - The v1 modules stay at the backend root rather than moving into `services/api`, to avoid
+     conflicts with PR #2.
+   - `orchestrator.py` is untouched, but it is no longer used at runtime and is no longer
+     copied into the image.
+5. **One simulation at a time.** The platform holds one in-memory simulation per process;
+   starting a new one replaces it. That is enough for the slice and is not a multi-user design.
+6. **Hand-set weights and thresholds:**
+   - Hypothesis weights, priors and the 0.5 decision threshold are set by hand.
+   - So are the detector thresholds: ≥3 failures in 15 minutes; a 30-minute learning period;
+     a 60-minute window after login; beacon CV ≤ 0.15 over ≥6 connections; a 120-minute
+     correlation window; a 30-minute verification window.
+   - None were tuned on held-out data. Phase 2 measures them.
+7. **`.dockerignore` fix:** bare patterns (`__pycache__/`, `.env`) only matched at the context
+   root. They now use `**/`, and the smoke test plants canaries inside the workspace sources.
+8. **macOS `.pth` issue:** on the development machine, files in `backend/.venv` acquire the
+   `hidden` flag, and Python 3.13 skips hidden `.pth` files, so the editable workspace installs
+   do not import.
+   - Tests are unaffected (pytest `pythonpath` lists the source directories).
+   - The README documents the workaround (`UV_PROJECT_ENVIRONMENT` outside the synced folder).
+   - Linux, CI and Docker are unaffected.
+9. **openapi-typescript peer range:** openapi-typescript 7.13.0 declares a
+   `typescript@^5` peer range. A scoped npm `overrides` entry lets it use the project's
+   TypeScript 6.0.3. Generation output was checked by the strict build.
+
+#### Open items for the owner
+
+1. Decide on deviation 1 (what "blocking the attacker" should mean for the gate).
+2. The public Render demo would share one in-memory simulation between all visitors. If it is
+   redeployed before Phase 3, consider protecting or rate-limiting `/api/simulations`.
 
 ---
 
@@ -495,3 +652,5 @@ tests.
 | 2026-12-21 | Phase 0 leaves PR #2 unmerged and avoids conflicting edits; v1 files exempt from the formatter | Implementer; accepted after review |
 | 2026-12-21 | Codex review findings on Phase 0 accepted; remediation in `505b5a6` | Owner |
 | 2026-12-21 | PR #2 to be superseded in Phase 2, preserving its fixtures, calculations, negative cases and benchmarking concepts; left open until then | Owner |
+| 2026-12-21 | Phase 0 approved by Codex and merged (`7f6d1c0`); Phase 1 started on `phase-1-vertical-slice` | Owner |
+| 2026-12-21 | `/analyze` becomes deterministic (no key needed); the LLM narrative is opt-in (`llm_narrative`) and labelled | Owner (Phase 1 brief); implemented |

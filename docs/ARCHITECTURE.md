@@ -396,6 +396,13 @@ A uv workspace gives one lockfile with per-service dependency sets. scikit-learn
 the detection image, and the Neo4j driver only where it is used. The v1 modules move into
 `services/api` when the slice replaces them.
 
+**As built in Phase 1:**
+
+- The approval workflow is domain logic, so it lives in `services/investigation`; `services/api`
+  only routes to it.
+- The v1 modules and `main.py` remain at the backend root while PR #2 is open.
+- `evaluation/` does not exist yet (Phase 2).
+
 ## 13. Frontend
 
 React + TypeScript. API types are generated from the backend's OpenAPI schema, not copied by hand.

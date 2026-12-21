@@ -2,50 +2,95 @@
 
 ![CI](https://github.com/Shruthi10101/Argos/actions/workflows/ci.yml/badge.svg)
 
-Argos is a security incident analysis project. It is being rebuilt from a log-to-report LLM
-pipeline (v1, described below) into an evidence-driven investigation platform (Argos 2.0).
+Argos is a security investigation project. It is being rebuilt from a log-to-report LLM pipeline
+(v1) into an evidence-driven investigation platform (Argos 2.0).
 
 - **Target architecture and design decisions:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Phased roadmap, acceptance criteria and measured baselines:** [docs/ROADMAP.md](docs/ROADMAP.md)
+- **Phased roadmap, acceptance criteria and measured results:** [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Contributor and agent conventions:** [CLAUDE.md](CLAUDE.md)
 
-> **Status:** Phase 0 (engineering foundations). Everything below describes what exists **today**.
-> Argos 2.0 capabilities (streaming ingestion, anomaly detection, correlation, evidence graphs,
-> hypothesis-driven investigation, approved simulated response) are planned, not implemented.
+> **Status:** Phase 1, a functional vertical slice running in one process with in-memory
+> storage. It is awaiting independent review. Kafka, PostgreSQL, Neo4j, ML detectors and public
+> datasets are later phases and are **not** implemented. Nothing here acts on real systems: every
+> response action changes only a simulated environment.
 
 ---
 
-## What v1 does today
+## What works today
 
-You paste security log lines in a `TIMESTAMP EVENT_TYPE key=value ...` format, and `/analyze`
-runs a fixed five-step pipeline:
+One complete investigation loop, end to end:
 
-| Step | How it works | Uses an LLM? |
+```text
+simulate → normalise → detect → correlate → evidence graph → competing hypotheses
+        → propose action → human approval → simulated execution → verify → resolve / reopen
+```
+
+| Stage | What it does | Where |
 | --- | --- | --- |
-| Triage | Regex extraction of IPv4 strings, `user=` values and timestamped lines | No |
-| Threat | Keyword/rule-based MITRE ATT&CK candidate mapping (7 techniques), plus a free-text LLM analysis that is passed to the report step | Yes (1 call) |
-| Risk | Additive keyword score (0–10) mapped to a severity band | No |
-| Remediation | LLM-generated action list, parsed into at most 6 lines | Yes (1 call) |
-| Report | LLM-generated executive and technical summaries | Yes (1 call) |
+| Simulator | Discrete-event simulation of a small enterprise (3 hosts, 4 users) with a simulated clock and per-actor seeded RNGs. Three YAML scenarios: an attack, a benign look-alike and background only. Ground-truth labels are kept apart from events. | `services/ingestion` |
+| Normaliser | v1 `TIMESTAMP TYPE key=value` lines → canonical `Event` (OCSF-inspired, schema v1, deterministic UUIDv5 IDs). Malformed lines are skipped with a reason. | `services/ingestion` |
+| Detection | Rules: failed logins followed by a success; first-seen external destination after a login. Statistical: beacon periodicity (coefficient of variation of inter-arrival times). Third-party `IDS_ALERT`s pass through as unconfirmed detections. | `services/detection` |
+| Correlation | Detections that share a user, host or IP within 120 minutes join one incident. | `services/detection` |
+| Investigation | Three competing hypotheses (credential compromise, user typo, stale service credentials). Each is scored on weighted evidence predicates, and every predicate cites the events it examined. | `services/investigation` |
+| Response | `block_ip` and `disable_account` proposals. They execute (in the simulation) only after a named human approves. Explicit state machines and an append-only audit log. | `services/investigation` |
+| Verification | Advances simulated time by 30 minutes and checks that the C2 channel stopped, that the attacker cannot log in, and that no related detection reappeared. If verification fails, the incident reopens and is re-assessed. | `services/investigation` |
+| Evidence graph | Incident → detections → events → users, hosts and IPs; hypotheses → supporting events; actions → targets. Every edge carries the event IDs it came from. | `services/api` |
+| Dashboard | Scenario runner, incident list, ranked hypotheses with each predicate's events, React Flow evidence graph, approve/reject/custom actions, verification results, evidence table and audit trail. | `frontend/` |
 
-Limitations you should know about:
+Every number the system shows is **rule-derived**: hypothesis scores are the share of
+expected-evidence weight met, not probabilities. No step uses an LLM unless you explicitly ask
+for one (see `/analyze`).
 
-- **The risk score is keyword-based.** It counts substrings such as `download`, `finance` or
-  `beacon`, so benign text containing those words raises the score. It is not a learned or
-  calibrated model.
-- **`risk.confidence` is a deprecated legacy field, not a model confidence.** It is computed
-  directly from the risk score (`min(95, score * 10 + 5)`). The UI no longer displays it. The API
-  still returns it for backward compatibility, and it is marked `deprecated` in the OpenAPI schema.
-- **MITRE mappings are candidates.** They indicate matching keywords, not confirmed techniques.
-- **The LLM output is not verified against the logs.** Raw log text is placed in prompts, so
-  crafted log content could influence the generated narrative.
-- **Nothing is persisted.** Each request is analysed independently; there are no incidents,
-  history or correlation across requests.
-- **The rate limit is per process.** It holds for a single API instance only.
+### Results on the development scenarios
 
-The bundled scenarios in `sample-data/` (brute-force login followed by outbound traffic, an insider
-USB data transfer, and periodic outbound connections with a C2 IDS alert) are short synthetic
-examples.
+Produced by `uv run python backend/scripts/scenario_sweep.py --seeds 1-50` (run from `backend/`
+as `uv run python scripts/scenario_sweep.py --seeds 1-50`). The detectors and hypotheses were
+built against these scenarios, so this shows the slice behaves as designed. **It is not a measure
+of detection quality**: held-out evaluation is Phase 2.
+
+| Scenario | Seeds 1–50 |
+| --- | --- |
+| `brute_force_c2` (attack) | 1 incident, verdict malicious, on 50/50 |
+| `admin_typo_lookalike` (benign look-alike) | 1 incident, verdict benign, no actions proposed, on 50/50 |
+| `background_only` | no incidents on 50/50 |
+| Attack response: block only the brute-force source | verification **failed** on 50/50 (the C2 beacon continues) |
+| Then also block the C2 destination | verification passed and the incident resolved on 50/50 |
+| Evidence validator problems (all runs) | 0 |
+
+The command, git SHA and environment are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#phase-1-functional-vertical-slice-in-process).
+
+### `/analyze` (pasted logs)
+
+`POST /analyze` keeps the v1 request and response contract, but **it is now deterministic and
+needs no API key**. Pasted lines go through the same normaliser, detectors, correlation and
+hypotheses (in batch mode: no history, so the first-seen rule has no learning period). The v1
+fields are filled in as follows:
+
+- `risk.score` = 10 × the score of the strongest malicious hypothesis. Severity, likelihood and
+  impact use the v1 bands (≥8 Critical, ≥6 High, ≥4 Medium).
+- `risk.confidence` keeps its deprecated v1 formula, `min(95, int(score × 10 + 5))`, for
+  compatibility only.
+- `mitre_mapping` lists the candidate techniques attached to detections, with the events behind
+  them.
+- `remediation_steps` lists the proposed simulated actions, which require approval.
+- `technical_report` lists every detection, hypothesis and predicate with its event IDs.
+- New field `narrative_source`: `"template"` by default.
+
+**Behaviour changes from v1, by design:**
+
+- Without a key, `/analyze` returns `200` with deterministic results instead of `503`.
+- Results now reflect the evidence, not keywords. For `sample-data/brute_force_attack.txt` the
+  risk is 7.0 (High) rather than v1's keyword-based Critical, because its six lines contain no
+  beaconing evidence.
+- No Phase 1 detector covers insider data exfiltration, so `insider_threat.txt` returns "No
+  detections in the supplied logs". `malware_beacon.txt` has only three connections (too few for
+  the periodicity detector) plus one sensor alert, so it is reported as inconclusive.
+
+Set `"llm_narrative": true` to have the legacy report agent rewrite the executive summary only,
+from the structured findings (not raw log lines). That makes one OpenAI request, which may be
+billable, and needs `OPENAI_API_KEY`. The result is labelled `narrative_source: "llm"`. The
+technical report stays deterministic. If no key is set, or the provider fails, it returns `503`
+with a fixed message.
 
 ---
 
@@ -53,47 +98,78 @@ examples.
 
 ```text
 Argos
-├── backend/          FastAPI service (Python 3.12/3.13, managed with uv)
-│   ├── agents/       v1 pipeline steps
-│   ├── knowledge/    v1 MITRE candidate rules
-│   ├── tests/        pytest suite (offline; network is blocked)
-│   ├── main.py       API: /health, /analyze
-│   └── pyproject.toml, uv.lock
-├── frontend/         React + TypeScript + Vite dashboard
-├── sample-data/      Synthetic example logs
-├── docs/             Architecture and roadmap
-└── render.yaml       Render deployment blueprint
+├── backend/                      uv workspace (Python 3.12/3.13)
+│   ├── packages/argos-core/      Event schema, entities, records, state machines, ports + in-memory adapters, evidence validator
+│   ├── services/ingestion/       normaliser, scenario specs (YAML), deterministic simulator
+│   ├── services/detection/       detectors, correlation
+│   ├── services/investigation/   hypotheses, verdicts, proposals, verification, approval workflow
+│   ├── services/api/             composition root, graph projection, /api routes, /analyze mapping
+│   ├── agents/, knowledge/       v1 modules (the opt-in LLM narrative still uses agents/report_agent)
+│   ├── scripts/                  export_openapi.py, scenario_sweep.py
+│   ├── tests/                    pytest (offline; tests/phase1 covers the slice)
+│   └── main.py                   FastAPI app: /health, /analyze, /api/*
+├── frontend/                     React + TypeScript (strict) + Vite + React Flow
+│   ├── openapi.json              committed API schema (source of generated types)
+│   └── src/api/schema.d.ts       generated by `npm run gen:api`; do not edit
+├── sample-data/                  v1 synthetic example logs
+├── docs/                         architecture and roadmap
+└── scripts/ci/                   container smoke test
 ```
+
+The services are separate packages with their own dependencies, but in Phase 1 they run in one
+process. Detection and investigation cannot import the simulator, labels or evaluation code; a
+test enforces this.
 
 ---
 
 ## Running locally
 
-Requires [uv](https://docs.astral.sh/uv/) and Node.js 22+.
-
-### Backend
+Requires [uv](https://docs.astral.sh/uv/) and Node.js 22+. No API key is needed.
 
 ```bash
 cd backend
-cp .env.example .env              # set OPENAI_API_KEY to use the LLM steps
-uv sync                           # creates .venv from uv.lock (installs Python 3.13 if needed)
-uv run uvicorn main:app --reload  # http://127.0.0.1:8000, docs at /docs
-```
+uv sync                           # creates .venv from uv.lock
+uv run uvicorn main:app --reload  # http://127.0.0.1:8000, OpenAPI docs at /docs
 
-The API starts without an OpenAI key. `/analyze` then returns `503` with a clear message.
-If the provider request fails, `/analyze` returns `503` with a fixed, generic message. Provider
-error text (which can include request IDs or partially masked keys) is never returned to clients
-or written to logs; only the error type and HTTP status are logged.
-**Every `/analyze` call makes 3 billable OpenAI requests when a key is configured.**
-
-### Frontend
-
-```bash
-cd frontend
-cp .env.example .env              # VITE_API_URL, defaults to http://127.0.0.1:8000
+cd ../frontend
 npm ci
 npm run dev                       # http://localhost:5173
 ```
+
+Open the dashboard, choose **Brute force, account compromise and C2 beaconing**, and run it.
+Enter your name as approver. Try approving only the source-IP block, then **Verify**: the check
+fails because the beacon continues, and the incident stays open. Then approve the C2 block and
+verify again: the incident resolves. The **Analyze pasted logs** tab is the `/analyze` view.
+
+API walk-through with `curl`:
+
+```bash
+curl -X POST localhost:8000/api/simulations -H 'Content-Type: application/json' \
+     -d '{"scenario_id": "brute_force_c2", "seed": 7}'
+curl localhost:8000/api/incidents
+curl localhost:8000/api/incidents/<incident_id>            # detections, hypotheses, actions, events, audit
+curl localhost:8000/api/incidents/<incident_id>/graph
+curl -X POST localhost:8000/api/actions/<action_id>/approve -H 'Content-Type: application/json' \
+     -d '{"approver": "dana"}'
+curl -X POST localhost:8000/api/incidents/<incident_id>/verify
+```
+
+State is in memory and per process. Starting a simulation replaces the previous one.
+
+### macOS: `ModuleNotFoundError: No module named 'argos_core'`
+
+uv installs workspace packages in editable mode via `.pth` files in `.venv`. On some macOS
+setups (notably repositories under `~/Documents`), files in `.venv` get the `hidden` file flag,
+and Python 3.13 skips hidden `.pth` files. The test suite is unaffected, because pytest's
+`pythonpath` lists the package source directories. For `uvicorn` or scripts, either keep the
+environment outside the synced folder:
+
+```bash
+export UV_PROJECT_ENVIRONMENT="$HOME/.venvs/argos"   # then uv sync / uv run as usual
+```
+
+or clear the flag after syncing with `chflags -R nohidden .venv` (it can come back). Linux,
+CI and the Docker image are not affected.
 
 ---
 
@@ -102,38 +178,53 @@ npm run dev                       # http://localhost:5173
 The backend suite needs no API key and no network access:
 
 - `tests/conftest.py` sets `PYTHON_DOTENV_DISABLED=1` and removes `OPENAI_API_KEY` *before*
-  importing the application, so `backend/.env` is never loaded into the test process.
-- After collection, a check fails the run if any import put a key back. Each test also runs
-  with the key removed.
-- While each test runs, `--disable-socket` (pytest-socket) blocks Python-level network sockets
-  and DNS lookups.
+  importing the application.
+- A post-collection check fails the run if any import put a key back.
+- `--disable-socket` (pytest-socket) blocks network sockets while each test runs.
 
-The isolation boundary, including what it does **not** cover (network at import time,
-subprocesses, Unix sockets, other credentials), is documented at the top of `tests/conftest.py`.
+The isolation boundary and its gaps are documented at the top of `tests/conftest.py`.
 
 ```bash
 cd backend
 uv run ruff check .            # lint (incl. bandit security rules)
-uv run ruff format --check .   # formatting (new code; v1 modules are exempt, see pyproject.toml)
-uv run mypy .                  # type check
+uv run ruff format --check .   # formatting (v1 modules are exempt, see pyproject.toml)
+uv run mypy .                  # type check (strict for the workspace packages)
 uv run pytest --cov            # tests + coverage
 
 cd ../frontend
 npm run lint && npm run build && npm audit --audit-level=high
 ```
 
-The tests cover triage extraction, MITRE candidate mapping on the sample scenarios with
-false-positive cases, risk thresholds, LLM output parsing, the API (validation, 503 on a missing
-key, rate limiting), sanitisation of provider errors, the legacy `risk.confidence` API contract,
-and the isolation guardrails themselves.
+Phase 1 tests (`backend/tests/phase1/`) cover:
 
-GitHub Actions runs all of the above on Python 3.12 and 3.13 on every push to `main` and every
-pull request. It also runs a container smoke test (`scripts/ci/docker-smoke-test.sh`), which:
+- determinism, including golden stream digests;
+- separation of labels from events;
+- import boundaries;
+- positive and negative fixtures for every detector;
+- correlation;
+- hypotheses on attacks, look-alikes and ambiguous cases;
+- every valid and invalid state transition;
+- the approval gate;
+- insufficient and correct responses;
+- reopening;
+- the evidence validator and the graph store contract;
+- API end to end;
+- the `/analyze` contract;
+- whether the OpenAPI snapshot is current.
 
-- plants fake secrets and caches in `backend/`, then builds the image;
-- checks that the image runs as a non-root user and contains no secrets, local environments,
-  caches or tests;
-- starts the container with no configuration and checks `/health`.
+When API models change, regenerate the frontend types:
+
+```bash
+cd backend && uv run python scripts/export_openapi.py && cd ../frontend && npm run gen:api
+```
+
+GitHub Actions runs all of this on Python 3.12 and 3.13, checks that the generated types are
+current, and runs a container smoke test (`scripts/ci/docker-smoke-test.sh`), which:
+
+- plants fake secrets and caches, including inside the workspace sources, then builds the image;
+- checks for a non-root user and for no secrets, environments, caches or tests in the image;
+- starts the container with no configuration;
+- checks `/health`, a scenario simulation and `/analyze` without a key.
 
 ---
 
@@ -143,25 +234,26 @@ pull request. It also runs a container smoke test (`scripts/ci/docker-smoke-test
 
 ```bash
 docker build -t argos-api backend
-docker run -p 8000:8000 --env-file backend/.env argos-api
-scripts/ci/docker-smoke-test.sh   # optional local check (requires Docker)
+docker run -p 8000:8000 argos-api            # add --env-file backend/.env only for llm_narrative
+scripts/ci/docker-smoke-test.sh              # optional local check (requires Docker)
 ```
 
-The image copies only the application modules (see `backend/Dockerfile`), never the whole
-directory. Secrets are passed at runtime (`--env-file`), not baked into the image.
+The image installs the workspace packages as wheels and copies only the listed application
+files (see `backend/Dockerfile`), never the whole directory.
 
 ### Render
 
 `render.yaml` defines the API (Docker) and the static frontend:
 
 1. In Render, choose **New > Blueprint** and select this repository.
-2. Set `OPENAI_API_KEY` on `argos-api`.
-3. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and
+2. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and
    `VITE_API_URL` on `argos-web` to the backend URL. Redeploy `argos-web` afterwards, because Vite
    bakes the URL in at build time.
+3. `OPENAI_API_KEY` is only needed if clients request `llm_narrative`.
 
-A public deployment is protected by a per-IP, per-process rate limit (`RATE_LIMIT_PER_MINUTE`,
-default 10) and a 20,000-character input cap, to limit API costs.
+`/analyze` has a per-IP, per-process rate limit (`RATE_LIMIT_PER_MINUTE`, default 10) and a
+20,000-character input cap. A public deployment shares one in-memory simulation between all
+visitors. Phase 1 is a demo, not a multi-user service.
 
 ---
 
