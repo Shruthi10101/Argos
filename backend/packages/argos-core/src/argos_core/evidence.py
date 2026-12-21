@@ -2,7 +2,9 @@
 
 Used by tests (as an invariant over whole pipeline runs) and available to services as a guard.
 An empty result means every detection, hypothesis predicate, action, verification check and
-graph edge references only stored events.
+graph edge references only stored events, and that every edge cites at least one event unless it
+records an analyst's decision (``properties["basis"] == "analyst"``), which is a judgement rather
+than a claim derived from events.
 """
 
 from __future__ import annotations
@@ -11,7 +13,9 @@ from collections.abc import Container, Iterable
 
 from argos_core.detections import Detection
 from argos_core.ports import GraphEdge
-from argos_core.records import Action, Hypothesis, VerificationResult
+from argos_core.records import Action, ActionBasis, Hypothesis, VerificationResult
+
+ANALYST_BASIS = ActionBasis.ANALYST.value
 
 
 def _missing(kind: str, subject: str, ids: Iterable[str], known: Container[str]) -> list[str]:
@@ -48,8 +52,12 @@ def validate_evidence(
             problems += _missing(
                 "verification check", check.check_id, check.event_ids, known_event_ids
             )
+        for outcome in result.action_outcomes:
+            problems += _missing(
+                "action outcome", outcome.action_id, outcome.event_ids, known_event_ids
+            )
     for edge in edges:
-        if not edge.event_ids:
+        if not edge.event_ids and edge.properties.get("basis") != ANALYST_BASIS:
             problems.append(f"edge {edge.edge_id} has no supporting events")
         problems += _missing("edge", edge.edge_id, edge.event_ids, known_event_ids)
     return problems

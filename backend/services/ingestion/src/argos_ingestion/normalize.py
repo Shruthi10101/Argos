@@ -54,8 +54,9 @@ class NormalizationResult:
 
 def _parse_time(raw: str) -> datetime:
     value = datetime.fromisoformat(raw.replace(" ", "T", 1).replace("Z", "+00:00"))
-    # v1 logs carry no zone; they are interpreted as UTC.
-    return value if value.tzinfo else value.replace(tzinfo=UTC)
+    # v1 logs carry no zone; they are interpreted as UTC. Converting here (rather than in the
+    # Event model) makes an offset that pushes the instant out of range a timestamp error.
+    return value.astimezone(UTC) if value.tzinfo else value.replace(tzinfo=UTC)
 
 
 def _endpoint(
@@ -191,7 +192,7 @@ def parse_line(
         return None, f"unsupported event type {kind}"
     try:
         time = _parse_time(match["ts"])
-    except ValueError:
+    except (ValueError, OverflowError):  # OverflowError: offset pushes UTC out of range
         return None, "invalid timestamp"
     fields = {k.lower(): v for k, v in _FIELD.findall(match["rest"])}
     try:
@@ -204,7 +205,7 @@ def parse_line(
             ),
             **attributes,
         )
-    except ValueError as exc:  # pydantic.ValidationError is a ValueError
+    except (ValueError, OverflowError) as exc:  # pydantic.ValidationError is a ValueError
         return None, f"invalid field values ({type(exc).__name__})"
     return event, None
 

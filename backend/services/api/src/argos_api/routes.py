@@ -1,7 +1,12 @@
 """HTTP routes for the investigation workflow.
 
 Domain exceptions map to fixed or client-safe messages: unknown IDs -> 404, lifecycle violations
--> 409, unacceptable approvals or analyst input -> 422.
+and commands for a replaced simulation -> 409, unacceptable approvals or analyst input -> 422.
+
+Consistency: every handler holds ``platform.lock`` across its command *and* the construction of
+its response, and returns a deep copy, because FastAPI serialises the returned model after the
+handler (and the lock) has finished, and incidents and actions are mutable domain objects. A
+response therefore always describes one simulation at one moment.
 """
 
 from __future__ import annotations
@@ -15,8 +20,9 @@ from argos_core.transitions import ActionStatus, InvalidTransitionError, Investi
 from argos_ingestion.scenario import BruteForceC2Actor
 from argos_investigation.workflow import ApprovalError, Investigator, UnknownRecordError
 from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
-from argos_api.platform import NoSimulationError, Platform
+from argos_api.platform import NoSimulationError, Platform, StaleSimulationError
 from argos_api.projection import SUBGRAPH_DEPTH
 from argos_api.schemas import (
     ActionCreateRequest,
@@ -29,6 +35,7 @@ from argos_api.schemas import (
     SimulationOut,
     SimulationRequest,
     VerifyOut,
+    VerifyRequest,
 )
 
 # States in which proposed actions can still be approved.
@@ -41,10 +48,21 @@ def _domain_errors() -> Iterator[None]:
         yield
     except (UnknownRecordError, NoSimulationError) as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except InvalidTransitionError as exc:
+    except (InvalidTransitionError, StaleSimulationError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ApprovalError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _detached[M: BaseModel](model: M) -> M:
+    """A deep copy, so the response cannot change after the lock is released."""
+    return model.model_copy(deep=True)
+
+
+def _generation(platform: Platform) -> str:
+    if platform.generation_id is None:
+        raise NoSimulationError("no simulation has been started")
+    return platform.generation_id
 
 
 def _summary(inv: Investigator, incident: Incident) -> IncidentSummary:
@@ -108,10 +126,9 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
     @router.post("/simulations", response_model=SimulationOut, status_code=201)
     def run_simulation(request: SimulationRequest) -> SimulationOut:
         platform = get_platform()
-        with _domain_errors():
+        with _domain_errors(), platform.lock:
             platform.run_scenario(request.scenario_id, request.seed)
-            with platform.lock:
-                return _simulation_out(platform)
+            return _simulation_out(platform)
 
     @router.get("/simulations/current", response_model=SimulationOut)
     def current_simulation() -> SimulationOut:
@@ -127,17 +144,14 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
             ordered = sorted(inv.incidents.values(), key=lambda i: (i.first_seen, i.incident_id))
             return [_summary(inv, i) for i in ordered]
 
-    @router.get("/incidents/{incident_id}", response_model=IncidentDetail)
-    def incident(incident_id: str) -> IncidentDetail:
-        platform = get_platform()
-        with _domain_errors(), platform.lock:
-            inv = platform.investigator
-            found = inv.incident(incident_id)
-            verdict = inv.verdicts.get(incident_id)
-            cited = [
-                platform.events.get(i) for i in _cited_events(inv, platform.events, incident_id)
-            ]
-            return IncidentDetail(
+    def _detail(platform: Platform, incident_id: str) -> IncidentDetail:
+        inv = platform.investigator
+        found = inv.incident(incident_id)
+        verdict = inv.verdicts.get(incident_id)
+        cited = [platform.events.get(i) for i in _cited_events(inv, platform.events, incident_id)]
+        return _detached(
+            IncidentDetail(
+                generation_id=_generation(platform),
                 incident=found,
                 verdict=verdict.value if verdict else None,
                 detections=inv.incident_detections(incident_id),
@@ -147,6 +161,13 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
                 events=sorted((e for e in cited if e is not None), key=lambda e: e.time),
                 audit=platform.audit.for_incident(incident_id),
             )
+        )
+
+    @router.get("/incidents/{incident_id}", response_model=IncidentDetail)
+    def incident(incident_id: str) -> IncidentDetail:
+        platform = get_platform()
+        with _domain_errors(), platform.lock:
+            return _detail(platform, incident_id)
 
     @router.get("/incidents/{incident_id}/graph", response_model=GraphOut)
     def incident_graph(incident_id: str) -> GraphOut:
@@ -155,6 +176,7 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
             platform.investigator.incident(incident_id)
             nodes, edges = platform.graph.subgraph(incident_id, SUBGRAPH_DEPTH)
             return GraphOut(
+                generation_id=_generation(platform),
                 root=incident_id,
                 nodes=sorted(nodes, key=lambda n: (n.kind.value, n.node_id)),
                 edges=[
@@ -173,36 +195,56 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
     @router.post("/incidents/{incident_id}/actions", response_model=Action, status_code=201)
     def create_action(incident_id: str, request: ActionCreateRequest) -> Action:
         platform = get_platform()
-        with _domain_errors():
-            return platform.create_action(
-                incident_id,
-                action_type=request.action_type,
-                target=request.target,
-                rationale=request.rationale,
-                analyst=request.analyst,
+        with _domain_errors(), platform.lock:
+            return _detached(
+                platform.create_action(
+                    incident_id,
+                    action_type=request.action_type,
+                    target=request.target,
+                    rationale=request.rationale,
+                    analyst=request.analyst,
+                    generation_id=request.generation_id,
+                )
             )
 
     @router.post("/actions/{action_id}/approve", response_model=Action)
     def approve(action_id: str, request: DecisionRequest) -> Action:
         platform = get_platform()
-        with _domain_errors():
-            return platform.approve(action_id, approver=request.approver, reason=request.reason)
+        with _domain_errors(), platform.lock:
+            return _detached(
+                platform.approve(
+                    action_id,
+                    approver=request.approver,
+                    reason=request.reason,
+                    generation_id=request.generation_id,
+                )
+            )
 
     @router.post("/actions/{action_id}/reject", response_model=Action)
     def reject(action_id: str, request: DecisionRequest) -> Action:
         platform = get_platform()
-        with _domain_errors():
-            return platform.reject(action_id, approver=request.approver, reason=request.reason)
+        with _domain_errors(), platform.lock:
+            return _detached(
+                platform.reject(
+                    action_id,
+                    approver=request.approver,
+                    reason=request.reason,
+                    generation_id=request.generation_id,
+                )
+            )
 
     @router.post("/incidents/{incident_id}/verify", response_model=VerifyOut)
-    def verify(incident_id: str) -> VerifyOut:
+    def verify(incident_id: str, request: VerifyRequest) -> VerifyOut:
         platform = get_platform()
-        with _domain_errors():
-            result = platform.verify(incident_id)
-            with platform.lock:
-                return VerifyOut(
-                    result=result, incident=platform.investigator.incident(incident_id)
+        with _domain_errors(), platform.lock:
+            result = platform.verify(incident_id, generation_id=request.generation_id)
+            return _detached(
+                VerifyOut(
+                    generation_id=_generation(platform),
+                    result=result,
+                    incident=platform.investigator.incident(incident_id),
                 )
+            )
 
     @router.get("/audit", response_model=list[AuditRecord])
     def audit() -> list[AuditRecord]:

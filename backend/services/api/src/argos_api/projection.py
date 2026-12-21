@@ -7,8 +7,11 @@ Reading outward from the incident node:
     incident -HAS_HYPOTHESIS-> hypothesis -SUPPORTED_BY-> event   (events behind passed predicates)
     incident -PROPOSED_ACTION-> action -TARGETS-> user | ip
 
-Every edge carries the event IDs it was derived from. Projection is idempotent, so it is simply
-re-run after every change to an incident.
+Every edge carries the event IDs it was derived from. Edges of an analyst-specified action carry
+``basis=analyst`` and cite only events that involve the action's target, possibly none: the
+analyst's judgement is shown as such, never dressed up with unrelated evidence.
+
+Projection is idempotent, so it is simply re-run after every change to an incident.
 """
 
 from __future__ import annotations
@@ -158,12 +161,13 @@ def project_incident(
             )
 
     for action in investigator.incident_actions(incident_id):
+        basis = {"basis": action.basis.value}
         graph.upsert_node(
             GraphNode(
                 node_id=action.action_id,
                 kind=NodeKind.ACTION,
                 label=f"{action.action_type.value} {action.target}",
-                properties={"status": action.status.value, "simulated": "true"},
+                properties={"status": action.status.value, "simulated": "true", **basis},
             )
         )
         graph.upsert_edge(
@@ -172,6 +176,7 @@ def project_incident(
                 target=action.action_id,
                 kind="PROPOSED_ACTION",
                 event_ids=action.evidence_event_ids,
+                properties=basis,
             )
         )
         entity = action.target_entity
@@ -188,5 +193,6 @@ def project_incident(
                 target=resolved.key,
                 kind="TARGETS",
                 event_ids=action.evidence_event_ids,
+                properties=basis,
             )
         )

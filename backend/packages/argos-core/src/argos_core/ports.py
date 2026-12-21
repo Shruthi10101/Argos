@@ -12,7 +12,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from argos_core.events import Event
 from argos_core.records import AuditRecord
@@ -90,7 +90,11 @@ class GraphNode(BaseModel):
 
 
 class GraphEdge(BaseModel):
-    """A typed relationship. Every edge records the events it was derived from."""
+    """A typed relationship. Every edge records the events it was derived from.
+
+    The one exception is an edge recording an analyst's decision (``properties["basis"] ==
+    "analyst"``): it may cite no events, because it asserts a judgement, not an observation.
+    """
 
     model_config = ConfigDict(
         frozen=True, extra="forbid", json_schema_serialization_defaults_required=True
@@ -99,8 +103,14 @@ class GraphEdge(BaseModel):
     source: str
     target: str
     kind: str
-    event_ids: tuple[str, ...] = Field(min_length=1)
+    event_ids: tuple[str, ...]
     properties: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _cites_events(self) -> GraphEdge:
+        if not self.event_ids and self.properties.get("basis") != "analyst":
+            raise ValueError("an edge must cite at least one event")
+        return self
 
     @property
     def edge_id(self) -> str:

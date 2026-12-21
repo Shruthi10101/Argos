@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from argos_core.detections import Detection
 from argos_core.events import Event
@@ -23,6 +24,20 @@ MAX_SEED = 2**31 - 1
 
 class _Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+def _generation_in() -> Any:
+    return Field(
+        min_length=1,
+        max_length=64,
+        description="The simulation generation this request was prepared against (generation_id "
+        "from the simulation, incident or graph response). A command for a replaced simulation "
+        "is refused with 409.",
+    )
+
+
+def _generation_out() -> Any:
+    return Field(description="Identifies the simulation run this response belongs to.")
 
 
 class ScenarioOut(BaseModel):
@@ -48,6 +63,7 @@ class SimulationOut(BaseModel):
     description: str
     seed: int
     run_id: str
+    generation_id: str = _generation_out()
     start: datetime
     now: datetime
     event_count: int
@@ -73,6 +89,7 @@ class IncidentSummary(BaseModel):
 
 
 class IncidentDetail(BaseModel):
+    generation_id: str = _generation_out()
     incident: Incident
     verdict: str | None
     detections: list[Detection]
@@ -93,14 +110,21 @@ class GraphEdgeOut(BaseModel):
 
 
 class GraphOut(BaseModel):
+    generation_id: str = _generation_out()
     root: str
     nodes: list[GraphNode]
     edges: list[GraphEdgeOut]
 
 
 class DecisionRequest(_Request):
-    approver: str = Field(min_length=1, max_length=100, description="Named human approver.")
+    approver: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Named human approver. Self-declared, not authenticated (local simulated "
+        "MVP); not a production authorisation control.",
+    )
     reason: str = Field(default="", max_length=500)
+    generation_id: str = _generation_in()
 
 
 class ActionCreateRequest(_Request):
@@ -108,8 +132,14 @@ class ActionCreateRequest(_Request):
     target: str = Field(min_length=1, max_length=200)
     rationale: str = Field(default="", max_length=500)
     analyst: str = Field(min_length=1, max_length=100)
+    generation_id: str = _generation_in()
+
+
+class VerifyRequest(_Request):
+    generation_id: str = _generation_in()
 
 
 class VerifyOut(BaseModel):
+    generation_id: str = _generation_out()
     result: VerificationResult
     incident: Incident

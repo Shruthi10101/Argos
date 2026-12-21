@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from argos_core.entities import EntityKind, EntityRef
 from argos_core.transitions import ActionStatus, IncidentStatus, InvestigationState
@@ -85,8 +85,20 @@ class ActionType(StrEnum):
     DISABLE_ACCOUNT = "disable_account"
 
 
+class ActionBasis(StrEnum):
+    """Why an action exists: derived by Argos from evidence, or specified by an analyst."""
+
+    EVIDENCE = "evidence"
+    ANALYST = "analyst"
+
+
 class Action(BaseModel):
-    """A simulated response action. Status changes only via the approval workflow."""
+    """A simulated response action. Status changes only via the approval workflow.
+
+    ``evidence_event_ids``: for ``basis=evidence`` the events supporting the proposal (at least
+    one). For ``basis=analyst`` the rationale is the analyst's own; the field then lists only
+    incident events that involve the action's target, and may be empty.
+    """
 
     model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
@@ -96,11 +108,23 @@ class Action(BaseModel):
     target: str
     rationale: str
     proposed_by: str
-    evidence_event_ids: tuple[str, ...] = Field(min_length=1)
+    basis: ActionBasis = ActionBasis.EVIDENCE
+    evidence_event_ids: tuple[str, ...] = ()
+    supersedes: str | None = Field(
+        default=None,
+        description="A rejected or failed action for the same target that this new, separately "
+        "reviewed attempt reconsiders. The earlier action and its audit history are unchanged.",
+    )
     status: ActionStatus = ActionStatus.PROPOSED
     decided_by: str | None = None
     decision_reason: str | None = None
     executed_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def _evidence_backed(self) -> Action:
+        if self.basis is ActionBasis.EVIDENCE and not self.evidence_event_ids:
+            raise ValueError("an evidence-based action must cite at least one event")
+        return self
 
     @property
     def target_entity(self) -> EntityRef:
@@ -120,7 +144,41 @@ class VerificationCheck(BaseModel):
     event_ids: tuple[str, ...] = Field(min_length=1)
 
 
+class ActionOutcome(StrEnum):
+    VERIFIED = "verified"
+    FAILED = "failed"
+    UNVERIFIED = "unverified"
+
+
+class ActionVerification(BaseModel):
+    """Whether one executed action had its own expected effect, judged on its own target.
+
+    ``unverified`` means nothing in the window shows the effect either way; the action then stays
+    ``executed``. It says nothing about whether the incident is contained (that is ``checks``).
+    """
+
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", json_schema_serialization_defaults_required=True
+    )
+
+    action_id: str
+    outcome: ActionOutcome
+    detail: str
+    event_ids: tuple[str, ...] = Field(
+        description="Events showing the effect; empty when the outcome is unverified."
+    )
+
+    @model_validator(mode="after")
+    def _evidence_backed(self) -> ActionVerification:
+        if self.outcome is not ActionOutcome.UNVERIFIED and not self.event_ids:
+            raise ValueError("a verified or failed outcome must cite events")
+        return self
+
+
 class VerificationResult(BaseModel):
+    """``passed`` and ``checks`` are incident-level containment; ``action_outcomes`` judge each
+    executed action separately."""
+
     model_config = ConfigDict(
         frozen=True, extra="forbid", json_schema_serialization_defaults_required=True
     )
@@ -131,6 +189,7 @@ class VerificationResult(BaseModel):
     window_end: datetime
     action_ids: tuple[str, ...]
     checks: tuple[VerificationCheck, ...] = Field(min_length=1)
+    action_outcomes: tuple[ActionVerification, ...] = ()
 
 
 class AuditRecord(BaseModel):

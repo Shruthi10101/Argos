@@ -124,6 +124,7 @@ sim="$(curl -fsS -X POST -H 'Content-Type: application/json' \
   -d '{"scenario_id":"brute_force_c2","seed":7}' "http://127.0.0.1:$PORT/api/simulations")" \
   || fail "POST /api/simulations failed"
 echo "$sim" | grep -q '"event_count":300' || fail "unexpected simulation result: $sim"
+echo "$sim" | grep -q '"generation_id":"[0-9a-f]\{32\}"' || fail "simulation has no generation_id"
 curl -fsS "http://127.0.0.1:$PORT/api/incidents" | grep -q '"verdict":"malicious"' \
   || fail "the simulated attack was not assessed as malicious"
 pass "scenario simulation and investigation run in the image"

@@ -41,9 +41,11 @@ def _evidence_problems(platform: Platform) -> int:
     )
 
 
-def _response_path(seed: int, targets: list[str]) -> list[bool]:
+def _response_path(seed: int, targets: list[str]) -> list[tuple[bool, str]]:
+    """Approve and verify each target in turn: (incident verification passed, that action's own
+    outcome) per step."""
     platform = Platform()
-    platform.run_scenario("brute_force_c2", seed)
+    info = platform.run_scenario("brute_force_c2", seed)
     results = []
     for target in targets:
         incident = next(iter(platform.investigator.incidents.values()))
@@ -51,10 +53,13 @@ def _response_path(seed: int, targets: list[str]) -> list[bool]:
             a.target: a for a in platform.investigator.incident_actions(incident.incident_id)
         }
         if target not in actions:
-            results.append(False)
+            results.append((False, "not proposed"))
             continue
-        platform.approve(actions[target].action_id, approver="sweep", reason="")
-        results.append(platform.verify(incident.incident_id).passed)
+        action_id = actions[target].action_id
+        platform.approve(action_id, approver="sweep", reason="", generation_id=info.generation_id)
+        result = platform.verify(incident.incident_id, generation_id=info.generation_id)
+        outcome = next(o.outcome.value for o in result.action_outcomes if o.action_id == action_id)
+        results.append((result.passed, outcome))
     return results
 
 
@@ -80,13 +85,17 @@ def main() -> None:
             print(f"{scenario:22} {outcome:40} {count:5}  {problems}")
 
     paths = [_response_path(seed, [SOURCE, C2]) for seed in seeds]
-    first_failed = sum(not p[0] for p in paths)
-    then_resolved = sum(p[1] for p in paths)
+    first_failed = sum(not p[0][0] for p in paths)
+    then_resolved = sum(p[1][0] for p in paths)
+    source_outcomes = Counter(p[0][1] for p in paths)
+    c2_outcomes = Counter(p[1][1] for p in paths)
     print(
         f"\nbrute_force_c2 response: block {SOURCE} only -> verification failed on "
         f"{first_failed}/{len(paths)} seeds; then block {C2} -> resolved on "
         f"{then_resolved}/{len(paths)} seeds"
     )
+    print(f"  own outcome of the {SOURCE} block: {dict(sorted(source_outcomes.items()))}")
+    print(f"  own outcome of the {C2} block:     {dict(sorted(c2_outcomes.items()))}")
 
 
 if __name__ == "__main__":

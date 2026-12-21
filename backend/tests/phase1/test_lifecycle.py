@@ -30,28 +30,42 @@ def test_insufficient_response_then_correct_response(attack):
     incident, actions = _incident(attack)
 
     # 1. Block only the brute-force source: the C2 channel keeps beaconing.
-    attack.approve(actions[SOURCE].action_id, approver="dana", reason="block attacker")
-    first = attack.verify(incident.incident_id)
+    attack.approve(
+        actions[SOURCE].action_id,
+        approver="dana",
+        reason="block attacker",
+        generation_id=attack.generation_id,
+    )
+    first = attack.verify(incident.incident_id, generation_id=attack.generation_id)
 
     assert not first.passed
     failed = {c.check_id: c for c in first.checks if not c.passed}
     assert set(failed) == {f"channel_stopped:{C2}"}
     beacon_events = [attack.events.get(i) for i in failed[f"channel_stopped:{C2}"].event_ids]
     assert all(e.dst_endpoint.ip == C2 and e.status.value == "success" for e in beacon_events)
-    assert actions[SOURCE].status is ActionStatus.FAILED
+    # The incident is not contained, but that says nothing about the source block itself:
+    # nobody retried from that address, so its effect is unverified and it stays executed.
+    assert actions[SOURCE].status is ActionStatus.EXECUTED
+    assert [o.outcome.value for o in first.action_outcomes] == ["unverified"]
     assert incident.status is IncidentStatus.OPEN
     assert incident.investigation_state is InvestigationState.AWAITING_APPROVAL
     assert actions[C2].status is ActionStatus.PROPOSED  # untried proposals stay available
 
     # 2. Block the C2 destination: verification passes and the incident resolves.
-    attack.approve(actions[C2].action_id, approver="dana", reason="contain C2")
-    second = attack.verify(incident.incident_id)
+    attack.approve(
+        actions[C2].action_id,
+        approver="dana",
+        reason="contain C2",
+        generation_id=attack.generation_id,
+    )
+    second = attack.verify(incident.incident_id, generation_id=attack.generation_id)
 
     assert second.passed
     assert second.window_start > first.window_start
     refused = next(c for c in second.checks if c.check_id == f"channel_stopped:{C2}")
     assert all(attack.events.get(i).status.value == "failure" for i in refused.event_ids)
     assert actions[C2].status is ActionStatus.VERIFIED
+    assert actions[SOURCE].status is ActionStatus.EXECUTED  # not credited with the resolution
     assert incident.status is IncidentStatus.RESOLVED
     assert incident.investigation_state is InvestigationState.RESOLVED
     assert actions["admin"].status is ActionStatus.PROPOSED  # never approved, never run
@@ -60,8 +74,10 @@ def test_insufficient_response_then_correct_response(attack):
 
 def test_disabling_the_account_alone_is_insufficient(attack):
     incident, actions = _incident(attack)
-    attack.approve(actions["admin"].action_id, approver="dana", reason="")
-    result = attack.verify(incident.incident_id)
+    attack.approve(
+        actions["admin"].action_id, approver="dana", reason="", generation_id=attack.generation_id
+    )
+    result = attack.verify(incident.incident_id, generation_id=attack.generation_id)
 
     assert not result.passed
     assert incident.status is IncidentStatus.OPEN
@@ -77,18 +93,21 @@ def test_blocking_an_unrelated_ip_is_insufficient(attack):
         target="198.51.100.1",
         rationale="",
         analyst="dana",
+        generation_id=attack.generation_id,
     )
-    attack.approve(wrong.action_id, approver="dana", reason="")
-    assert not attack.verify(incident.incident_id).passed
+    attack.approve(wrong.action_id, approver="dana", reason="", generation_id=attack.generation_id)
+    assert not attack.verify(incident.incident_id, generation_id=attack.generation_id).passed
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3, 7, 11])
 def test_blocking_c2_resolves_across_seeds(platform, seed):
     platform.run_scenario("brute_force_c2", seed=seed)
     incident, actions = _incident(platform)
-    platform.approve(actions[C2].action_id, approver="dana", reason="")
+    platform.approve(
+        actions[C2].action_id, approver="dana", reason="", generation_id=platform.generation_id
+    )
 
-    assert platform.verify(incident.incident_id).passed
+    assert platform.verify(incident.incident_id, generation_id=platform.generation_id).passed
     assert incident.status is IncidentStatus.RESOLVED
     _assert_all_evidence_valid(platform)
 

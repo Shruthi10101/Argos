@@ -3,7 +3,7 @@
     "schemas": {
       "Action": {
         "additionalProperties": false,
-        "description": "A simulated response action. Status changes only via the approval workflow.",
+        "description": "A simulated response action. Status changes only via the approval workflow.\n\n``evidence_event_ids``: for ``basis=evidence`` the events supporting the proposal (at least\none). For ``basis=analyst`` the rationale is the analyst's own; the field then lists only\nincident events that involve the action's target, and may be empty.",
         "properties": {
           "action_id": {
             "title": "Action Id",
@@ -11,6 +11,10 @@
           },
           "action_type": {
             "$ref": "#/components/schemas/ActionType"
+          },
+          "basis": {
+            "$ref": "#/components/schemas/ActionBasis",
+            "default": "evidence"
           },
           "decided_by": {
             "anyOf": [
@@ -35,10 +39,10 @@
             "title": "Decision Reason"
           },
           "evidence_event_ids": {
+            "default": [],
             "items": {
               "type": "string"
             },
-            "minItems": 1,
             "title": "Evidence Event Ids",
             "type": "array"
           },
@@ -70,6 +74,18 @@
             "$ref": "#/components/schemas/ActionStatus",
             "default": "proposed"
           },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A rejected or failed action for the same target that this new, separately reviewed attempt reconsiders. The earlier action and its audit history are unchanged.",
+            "title": "Supersedes"
+          },
           "target": {
             "title": "Target",
             "type": "string"
@@ -82,7 +98,9 @@
           "target",
           "rationale",
           "proposed_by",
+          "basis",
           "evidence_event_ids",
+          "supersedes",
           "status",
           "decided_by",
           "decision_reason",
@@ -90,6 +108,15 @@
         ],
         "title": "Action",
         "type": "object"
+      },
+      "ActionBasis": {
+        "description": "Why an action exists: derived by Argos from evidence, or specified by an analyst.",
+        "enum": [
+          "evidence",
+          "analyst"
+        ],
+        "title": "ActionBasis",
+        "type": "string"
       },
       "ActionCreateRequest": {
         "additionalProperties": false,
@@ -101,6 +128,13 @@
             "maxLength": 100,
             "minLength": 1,
             "title": "Analyst",
+            "type": "string"
+          },
+          "generation_id": {
+            "description": "The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Generation Id",
             "type": "string"
           },
           "rationale": {
@@ -119,10 +153,20 @@
         "required": [
           "action_type",
           "target",
-          "analyst"
+          "analyst",
+          "generation_id"
         ],
         "title": "ActionCreateRequest",
         "type": "object"
+      },
+      "ActionOutcome": {
+        "enum": [
+          "verified",
+          "failed",
+          "unverified"
+        ],
+        "title": "ActionOutcome",
+        "type": "string"
       },
       "ActionStatus": {
         "enum": [
@@ -144,6 +188,39 @@
         ],
         "title": "ActionType",
         "type": "string"
+      },
+      "ActionVerification": {
+        "additionalProperties": false,
+        "description": "Whether one executed action had its own expected effect, judged on its own target.\n\n``unverified`` means nothing in the window shows the effect either way; the action then stays\n``executed``. It says nothing about whether the incident is contained (that is ``checks``).",
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "event_ids": {
+            "description": "Events showing the effect; empty when the outcome is unverified.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Event Ids",
+            "type": "array"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/ActionOutcome"
+          }
+        },
+        "required": [
+          "action_id",
+          "outcome",
+          "detail",
+          "event_ids"
+        ],
+        "title": "ActionVerification",
+        "type": "object"
       },
       "Actor": {
         "additionalProperties": false,
@@ -320,10 +397,17 @@
         "additionalProperties": false,
         "properties": {
           "approver": {
-            "description": "Named human approver.",
+            "description": "Named human approver. Self-declared, not authenticated (local simulated MVP); not a production authorisation control.",
             "maxLength": 100,
             "minLength": 1,
             "title": "Approver",
+            "type": "string"
+          },
+          "generation_id": {
+            "description": "The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Generation Id",
             "type": "string"
           },
           "reason": {
@@ -334,7 +418,8 @@
           }
         },
         "required": [
-          "approver"
+          "approver",
+          "generation_id"
         ],
         "title": "DecisionRequest",
         "type": "object"
@@ -829,6 +914,11 @@
             "title": "Edges",
             "type": "array"
           },
+          "generation_id": {
+            "description": "Identifies the simulation run this response belongs to.",
+            "title": "Generation Id",
+            "type": "string"
+          },
           "nodes": {
             "items": {
               "$ref": "#/components/schemas/GraphNode"
@@ -842,6 +932,7 @@
           }
         },
         "required": [
+          "generation_id",
           "root",
           "nodes",
           "edges"
@@ -1028,6 +1119,11 @@
             "title": "Events",
             "type": "array"
           },
+          "generation_id": {
+            "description": "Identifies the simulation run this response belongs to.",
+            "title": "Generation Id",
+            "type": "string"
+          },
           "hypotheses": {
             "items": {
               "$ref": "#/components/schemas/Hypothesis"
@@ -1058,6 +1154,7 @@
           }
         },
         "required": [
+          "generation_id",
           "incident",
           "verdict",
           "detections",
@@ -1479,6 +1576,11 @@
             "title": "Event Count",
             "type": "integer"
           },
+          "generation_id": {
+            "description": "Identifies the simulation run this response belongs to.",
+            "title": "Generation Id",
+            "type": "string"
+          },
           "incident_ids": {
             "items": {
               "type": "string"
@@ -1519,6 +1621,7 @@
           "description",
           "seed",
           "run_id",
+          "generation_id",
           "start",
           "now",
           "event_count",
@@ -1693,12 +1796,21 @@
       },
       "VerificationResult": {
         "additionalProperties": false,
+        "description": "``passed`` and ``checks`` are incident-level containment; ``action_outcomes`` judge each\nexecuted action separately.",
         "properties": {
           "action_ids": {
             "items": {
               "type": "string"
             },
             "title": "Action Ids",
+            "type": "array"
+          },
+          "action_outcomes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ActionVerification"
+            },
+            "title": "Action Outcomes",
             "type": "array"
           },
           "checks": {
@@ -1734,13 +1846,19 @@
           "window_start",
           "window_end",
           "action_ids",
-          "checks"
+          "checks",
+          "action_outcomes"
         ],
         "title": "VerificationResult",
         "type": "object"
       },
       "VerifyOut": {
         "properties": {
+          "generation_id": {
+            "description": "Identifies the simulation run this response belongs to.",
+            "title": "Generation Id",
+            "type": "string"
+          },
           "incident": {
             "$ref": "#/components/schemas/Incident"
           },
@@ -1749,10 +1867,28 @@
           }
         },
         "required": [
+          "generation_id",
           "result",
           "incident"
         ],
         "title": "VerifyOut",
+        "type": "object"
+      },
+      "VerifyRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "generation_id": {
+            "description": "The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Generation Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generation_id"
+        ],
+        "title": "VerifyRequest",
         "type": "object"
       }
     }
@@ -2107,6 +2243,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {

@@ -69,8 +69,12 @@ def _total(events: list[Event]) -> int:
 
 class FailedThenSuccessfulLogin:
     """Rule: at least ``min_failures`` failed logins for one user from one source to one target
-    host within ``window``, followed by a successful login with the same user, source and target.
-    (A success on a different host does not answer failures on this one.)
+    within ``window``, followed by a successful login with the same user, source and target.
+    (A success on a different target does not answer failures on this one.)
+
+    Target identity is canonical (``HostDirectory.target_entity``): a hostname, else the
+    destination IP resolved to its host where known, else the IP itself. Logins that record no
+    target at all only pair with other logins that record none.
 
     Deliberately sensitive (a few typos trigger it). Deciding whether it was an attack is the
     investigation's job, which is why benign look-alikes reach the hypothesis stage.
@@ -95,7 +99,8 @@ class FailedThenSuccessfulLogin:
         if not user or not src:
             return []
         host = self.directory.target_host(event)
-        key = (user, src, host or "")
+        target = self.directory.target_entity(event)
+        key = (user, src, target.key if target else "")
         failures = self._failures[key]
         while failures and event.time - failures[0].time > self.window:
             failures.popleft()
@@ -109,8 +114,9 @@ class FailedThenSuccessfulLogin:
         count = _total(list(failures))
         failures.clear()
         entities = [EntityRef(kind=EntityKind.USER, value=user), self.directory.resolve_ip(src)]
-        if host:
-            entities.append(EntityRef(kind=EntityKind.HOST, value=host))
+        if target:
+            entities.append(target)
+        where = f" to {target.value}" if target else " (target not recorded)"
         return [
             _detection(
                 self,
@@ -118,7 +124,7 @@ class FailedThenSuccessfulLogin:
                 description=(
                     f"{count} failed logins for {user} from {src} within "
                     f"{int(self.window.total_seconds() // 60)} minutes, followed by a successful "
-                    f"login{f' to {host}' if host else ' (target host not recorded)'}."
+                    f"login{where}."
                 ),
                 events=evidence,
                 entities=entities,
@@ -128,6 +134,7 @@ class FailedThenSuccessfulLogin:
                     "user": user,
                     "source_ip": src,
                     "target_host": host or "",
+                    "target": target.key if target else "",
                     "failed_count": str(count),
                     "success_event_id": event.event_id,
                 },
@@ -144,8 +151,12 @@ class FirstSeenDestinationAfterLogin:
     "first-seen" is meaningless without history. Batch analysis of pasted logs has no history,
     so it runs with ``learning_minutes=0`` and the detection says no baseline was available.
 
-    If a login's target host is not recorded (common in pasted v1 logs), the login is treated as
-    possibly concerning any host, and the detection says so.
+    Hosts are compared by canonical identity (``HostDirectory.target_entity`` for the login,
+    ``origin_entity`` for the connection), so an unbound internal IP still identifies its machine.
+    If a login records no target at all (common in pasted v1 logs), the login is treated as
+    possibly concerning any host, and the detection says so. This detector is deliberately
+    sensitive; the investigation only counts the connection as follow-on activity when the login
+    and the connection are tied to the same machine (argos_investigation.hypotheses).
     """
 
     detector_id = "net.first_seen_destination_after_login"
@@ -164,7 +175,8 @@ class FirstSeenDestinationAfterLogin:
     def process(self, event: Event) -> list[Detection]:
         if event.class_name is EventClass.AUTHENTICATION and event.status is Status.SUCCESS:
             if event.activity == "logon":
-                self._logins.append((event, self.directory.target_host(event)))
+                login_target = self.directory.target_entity(event)
+                self._logins.append((event, login_target.key if login_target else None))
             return []
         if (
             event.class_name is not EventClass.NETWORK_ACTIVITY
@@ -176,8 +188,9 @@ class FirstSeenDestinationAfterLogin:
             return []
         host = self.directory.event_host(event)
         source_key = host or (event.src_endpoint.ip if event.src_endpoint else None)
+        origin = self.directory.origin_entity(event)
         dst = event.dst_endpoint.ip
-        if not source_key:
+        if not source_key or origin is None:
             return []
         observed_since = self._first_observed.setdefault(source_key, event.time)
         first_seen = dst not in self._baseline[source_key]
@@ -191,7 +204,7 @@ class FirstSeenDestinationAfterLogin:
         related = [
             (login, target)
             for login, target in self._logins
-            if login.time <= event.time and (target is None or target == host)
+            if login.time <= event.time and (target is None or target == origin.key)
         ]
         if not related:
             return []
@@ -225,6 +238,7 @@ class FirstSeenDestinationAfterLogin:
                 techniques=techniques,
                 attributes={
                     "host": host or "",
+                    "origin": origin.key,
                     "destination_ip": dst,
                     "destination_port": str(port or ""),
                     "login_event_id": login.event_id,
@@ -300,6 +314,7 @@ class BeaconPeriodicity:
         if mean < self.min_mean_seconds or cv > self.max_cv:
             return []
         series.alerted = True
+        origin = self.directory.origin_entity(event)
         dst, port = key[1], key[2]
         techniques = (T1071, T1571) if port and port not in STANDARD_PORTS else (T1071,)
         return [
@@ -322,6 +337,7 @@ class BeaconPeriodicity:
                 techniques=techniques,
                 attributes={
                     "host": host,
+                    "origin": origin.key if origin else f"ip:{host}",
                     "destination_ip": dst,
                     "destination_port": str(port),
                     "mean_interval_seconds": f"{mean:.1f}",

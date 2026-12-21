@@ -24,13 +24,18 @@ def test_analyze_end_to_end_is_deterministic_without_llm(client, fake_llm, brute
     assert fake_llm == []  # no LLM call unless llm_narrative is requested
     body = first.json()
     assert body["narrative_source"] == "template"
-    # credential_compromise: 7 of 10 evidence weight (no beaconing in 6 lines) -> 7.0, High
-    assert body["risk"]["score"] == 7.0
-    assert body["risk"]["severity"] == "High"
+    # credential_compromise: 5 of 10 evidence weight -> 5.0, Medium. The LOGIN_SUCCESS line
+    # records no target host, so the later connection to 91.234.33.20 cannot be tied to that
+    # login: it is reported as a detection but does not count as follow-on evidence, and no block
+    # of it is proposed (review finding H1; was 7.0, High).
+    assert body["risk"]["score"] == 5.0
+    assert body["risk"]["severity"] == "Medium"
     assert {t["technique_id"] for t in body["mitre_mapping"]} >= {"T1110", "T1078", "T1071"}
     remediation = " ".join(body["remediation_steps"])
-    for target in ("91.234.33.20", "185.220.101.45", "admin"):
+    for target in ("185.220.101.45", "admin"):
         assert target in remediation
+    assert "block_ip 91.234.33.20" not in remediation
+    assert "91.234.33.20" in body["technical_report"]
     steps = body["remediation_steps"]
     assert all(step.startswith("[Simulated, requires approval]") for step in steps)
     assert body["executive_summary"] != body["technical_report"]

@@ -6,13 +6,23 @@
 The simulator is the only component that sees ground-truth labels; they stay on the simulator
 object and are never passed to detection or investigation (tests/phase1/test_boundaries.py).
 
-One simulation is active at a time; starting a new one replaces all state. A lock serialises
-requests because FastAPI runs synchronous handlers in a thread pool.
+One simulation is active at a time; starting a new one replaces all state. FastAPI runs synchronous
+handlers in a thread pool, so ``lock`` serialises requests, and callers (the routes) hold it across
+a command *and* the construction of its response, then hand out detached copies. Otherwise another
+request could replace the simulation in between, and a client would receive another run's data.
+
+Each run gets a fresh ``generation_id``. Every command must quote the generation it was issued
+against; a mismatch raises ``StaleSimulationError``. Action IDs are deterministic (re-running the
+same scenario and seed reproduces them), so without this check an approval prepared for one run
+could execute against its replacement. The generation ID is the only non-deterministic value here:
+it identifies a run instance, never feeds detection or investigation, and is injectable for tests.
 """
 
 from __future__ import annotations
 
 import threading
+import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -36,6 +46,10 @@ class NoSimulationError(LookupError):
     """No simulation has been started. Its message is client-safe."""
 
 
+class StaleSimulationError(RuntimeError):
+    """A command quoted a generation that is no longer active. Its message is client-safe."""
+
+
 @dataclass(frozen=True)
 class SimulationInfo:
     scenario_id: str
@@ -43,15 +57,27 @@ class SimulationInfo:
     description: str
     seed: int
     run_id: str
+    generation_id: str
     start: datetime
     now: datetime
     event_count: int
 
 
+def _new_generation_id() -> str:
+    return uuid.uuid4().hex
+
+
 class Platform:
-    def __init__(self, *, verification_minutes: int = VERIFICATION_WINDOW_MINUTES) -> None:
+    def __init__(
+        self,
+        *,
+        verification_minutes: int = VERIFICATION_WINDOW_MINUTES,
+        generation_ids: Callable[[], str] = _new_generation_id,
+    ) -> None:
         self.lock = threading.RLock()
         self.verification_window = timedelta(minutes=verification_minutes)
+        self._generation_ids = generation_ids
+        self.generation_id: str | None = None
         self._reset()
 
     def _reset(self) -> None:
@@ -78,14 +104,15 @@ class Platform:
             raise UnknownRecordError("scenario not found")
         with self.lock:
             self._reset()
+            self.generation_id = self._generation_ids()
             self.spec = load_scenario(scenario_id)
             self.simulator = Simulator(self.spec, seed=seed)
             self._ingest(self.simulator.run_script())
             return self.info()
 
     def info(self) -> SimulationInfo:
-        sim, spec = self.simulator, self.spec
-        if sim is None or spec is None:
+        sim, spec, generation = self.simulator, self.spec, self.generation_id
+        if sim is None or spec is None or generation is None:
             raise NoSimulationError("no simulation has been started")
         return SimulationInfo(
             scenario_id=spec.scenario_id,
@@ -93,14 +120,20 @@ class Platform:
             description=spec.description,
             seed=sim.seed,
             run_id=sim.run_id,
+            generation_id=generation,
             start=spec.start,
             now=sim.now,
             event_count=len(self.events),
         )
 
-    def _require_simulator(self) -> Simulator:
+    def _require_simulator(self, generation_id: str) -> Simulator:
+        """The active simulator, provided the caller's generation is still the active one."""
         if self.simulator is None:
             raise NoSimulationError("no simulation has been started")
+        if generation_id != self.generation_id:
+            raise StaleSimulationError(
+                "the simulation has been replaced since this request was prepared; reload"
+            )
         return self.simulator
 
     def _ingest(self, events: list[Event]) -> None:
@@ -133,9 +166,9 @@ class Platform:
 
     # ------------------------------------------------------------------ analyst commands
 
-    def approve(self, action_id: str, *, approver: str, reason: str) -> Action:
+    def approve(self, action_id: str, *, approver: str, reason: str, generation_id: str) -> Action:
         with self.lock:
-            sim = self._require_simulator()
+            sim = self._require_simulator(generation_id)
             action = self.investigator.approve(
                 action_id,
                 approver=approver,
@@ -146,9 +179,9 @@ class Platform:
             self._project(action.incident_id)
             return action
 
-    def reject(self, action_id: str, *, approver: str, reason: str) -> Action:
+    def reject(self, action_id: str, *, approver: str, reason: str, generation_id: str) -> Action:
         with self.lock:
-            sim = self._require_simulator()
+            sim = self._require_simulator(generation_id)
             action = self.investigator.reject(
                 action_id, approver=approver, reason=reason, now=sim.now
             )
@@ -163,9 +196,10 @@ class Platform:
         target: str,
         rationale: str,
         analyst: str,
+        generation_id: str,
     ) -> Action:
         with self.lock:
-            sim = self._require_simulator()
+            sim = self._require_simulator(generation_id)
             action = self.investigator.create_action(
                 incident_id,
                 action_type=action_type,
@@ -177,10 +211,10 @@ class Platform:
             self._project(incident_id)
             return action
 
-    def verify(self, incident_id: str) -> VerificationResult:
+    def verify(self, incident_id: str, *, generation_id: str) -> VerificationResult:
         """Advance simulated time past the response and check that the threat stopped."""
         with self.lock:
-            sim = self._require_simulator()
+            sim = self._require_simulator(generation_id)
             executed = self.investigator.start_verification(incident_id, now=sim.now)
             window_start = max(a.executed_at or sim.now for a in executed)
             window_end = sim.now + self.verification_window

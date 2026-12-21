@@ -1,9 +1,13 @@
 """Temporal, entity-based correlation of detections into incidents.
 
 A detection joins an existing incident when it shares at least one entity (user, host or IP) with
-it and starts within ``window`` of the incident's last activity. Otherwise it opens a new
-incident. Resolved or benign-closed incidents can receive new detections; the investigation then
-reopens them, which is how verification notices a threat reappearing.
+it and lies within ``window`` of the incident's activity in either direction: it starts no more
+than ``window`` after the incident's last activity and ends no more than ``window`` before the
+incident's first. The second bound matters for out-of-order delivery; without it an arbitrarily
+old detection would join a newer incident. Otherwise it opens a new incident.
+
+Resolved or benign-closed incidents can receive new detections; the investigation then reopens
+them, which is how verification notices a threat reappearing.
 
 Limitation (Phase 1): if a detection matches several incidents it joins the earliest one; the
 incidents are not merged.
@@ -36,6 +40,7 @@ class Correlator:
             for incident in self.incidents.values()
             if keys & set(incident.entity_keys)
             and detection.first_time - incident.last_seen <= self.window
+            and incident.first_seen - detection.time <= self.window
         ]
         if not candidates:
             incident = Incident(

@@ -7,6 +7,23 @@ examines specific events and reports passed or failed, together with the event I
 Score = (sum of weights of passed predicates) / (sum of all weights), in [0, 1]. Ties are broken
 by the template's prior. Weights and priors are fixed by hand for Phase 1; they are not tuned on
 held-out data (docs/ROADMAP.md, Phase 2).
+
+Follow-on evidence is tied to one login. Correlation groups detections that merely share an entity
+within a time window, which is not enough to say that a connection *followed from* a login. So
+every predicate about follow-on activity is anchored to the incident's login detection (its
+successful authentication) and classifies each follow-on detection as:
+
+* related: its connections come from the login's target machine (canonical identity, see
+  ``HostDirectory.target_entity`` / ``origin_entity``), start at or after the successful login,
+  and start within ``FOLLOW_ON_WINDOW`` of it;
+* untied: the login records no target, so the relationship can be neither shown nor ruled out;
+* unrelated: a different machine, or activity that began before the login or long after it.
+
+Only related detections support the malicious hypothesis. Related *and* untied detections make
+"no follow-on activity" fail, because absence cannot be shown either. Unrelated detections count
+for neither side.
+
+Limitation (Phase 1): when an incident holds several login detections, the earliest is the anchor.
 """
 
 from __future__ import annotations
@@ -14,6 +31,8 @@ from __future__ import annotations
 import statistics
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
+from enum import StrEnum
 
 from argos_core.detections import Detection
 from argos_core.entities import HostDirectory, is_public_ip
@@ -31,6 +50,23 @@ LOGIN_RULE = "auth.failed_then_successful_login"
 FIRST_SEEN_RULE = "net.first_seen_destination_after_login"
 BEACON_DETECTOR = "net.beacon_periodicity"
 FOLLOW_ON = frozenset({FIRST_SEEN_RULE, BEACON_DETECTOR})
+FOLLOW_ON_WINDOW = timedelta(minutes=120)
+
+
+class Relation(StrEnum):
+    RELATED = "related"
+    UNTIED = "untied"
+    UNRELATED = "unrelated"
+
+
+@dataclass(frozen=True)
+class FollowOn:
+    """A follow-on detection classified against the incident's anchoring login."""
+
+    detection: Detection
+    relation: Relation
+    reason: str
+    network_event_ids: tuple[str, ...]
 
 
 @dataclass
@@ -45,12 +81,50 @@ class InvestigationContext:
 
     @property
     def login_detection(self) -> Detection | None:
+        """The anchoring login detection: the earliest successful login of the incident."""
         found = self.by_detector(LOGIN_RULE)
-        return found[0] if found else None
+        return min(found, key=lambda d: (d.time, d.detection_id)) if found else None
 
-    @property
-    def follow_on(self) -> list[Detection]:
-        return [d for d in self.detections if d.detector_id in FOLLOW_ON]
+    def follow_on(self, *relations: Relation) -> list[FollowOn]:
+        """Follow-on detections classified against the anchoring login, filtered by relation."""
+        classified = [self.classify(d) for d in self.detections if d.detector_id in FOLLOW_ON]
+        return [f for f in classified if not relations or f.relation in relations]
+
+    def classify(self, detection: Detection) -> FollowOn:
+        network = sorted(
+            (
+                self.event(i)
+                for i in detection.event_ids
+                if self.event(i).class_name is EventClass.NETWORK_ACTIVITY
+            ),
+            key=lambda e: e.time,
+        )
+        ids = tuple(e.event_id for e in network) or detection.event_ids
+        login = self.login_detection
+        if login is None or not network:
+            return FollowOn(detection, Relation.UNRELATED, "no login to relate it to", ids)
+        success = self.event(login.attributes["success_event_id"])
+        first = network[0]
+        if first.time < success.time:
+            return FollowOn(detection, Relation.UNRELATED, "began before the login", ids)
+        if first.time - success.time > FOLLOW_ON_WINDOW:
+            minutes = int(FOLLOW_ON_WINDOW.total_seconds() // 60)
+            return FollowOn(
+                detection, Relation.UNRELATED, f"began over {minutes} min after the login", ids
+            )
+        target = self.directory.target_entity(success)
+        if target is None:
+            return FollowOn(detection, Relation.UNTIED, "the login records no target", ids)
+        origin = self.directory.origin_entity(first)
+        if origin is None or origin.key != target.key:
+            where = origin.value if origin else "an unknown machine"
+            return FollowOn(
+                detection,
+                Relation.UNRELATED,
+                f"on {where}, not the login's target {target.value}",
+                ids,
+            )
+        return FollowOn(detection, Relation.RELATED, f"from {target.value} after the login", ids)
 
     @property
     def anchor(self) -> tuple[str, ...]:
@@ -172,13 +246,28 @@ def known_source_for_user(ctx: InvestigationContext) -> tuple[bool, str, tuple[s
     return not passed, detail, ids
 
 
-def _detector_present(detector_id: str, label: str) -> Check:
+def _excluded(found: list[FollowOn]) -> str:
+    if not found:
+        return ""
+    reasons = "; ".join(f"{f.detection.title} ({f.reason})" for f in found)
+    return f" Not counted: {reasons}."
+
+
+def _follow_on_after_login(detector_id: str, label: str) -> Check:
+    """Passes only for detections of ``detector_id`` related to the anchoring login."""
+
     def check(ctx: InvestigationContext) -> tuple[bool, str, tuple[str, ...]]:
-        found = ctx.by_detector(detector_id)
-        if not found:
-            return False, f"No {label} detected in this incident.", ctx.anchor
-        ids = tuple(i for d in found for i in d.event_ids)
-        return True, "; ".join(d.title for d in found), ids
+        if not ctx.login_detection:
+            return _no_login(ctx)
+        found = [f for f in ctx.follow_on() if f.detection.detector_id == detector_id]
+        related = [f for f in found if f.relation is Relation.RELATED]
+        others = [f for f in found if f.relation is not Relation.RELATED]
+        if not related:
+            ids = ctx.anchor + tuple(i for f in others for i in f.network_event_ids)
+            return False, f"No {label} tied to the login.{_excluded(others)}", ids
+        ids = ctx.anchor + tuple(i for f in related for i in f.network_event_ids)
+        detail = "; ".join(f"{f.detection.title} ({f.reason})" for f in related)
+        return True, detail + "." + _excluded(others), ids
 
     return check
 
@@ -186,11 +275,18 @@ def _detector_present(detector_id: str, label: str) -> Check:
 def no_follow_on(ctx: InvestigationContext) -> tuple[bool, str, tuple[str, ...]]:
     if not ctx.login_detection:
         return False, "No login activity to explain.", ctx.anchor
-    follow = ctx.follow_on
-    if follow:
-        ids = tuple(i for d in follow for i in d.event_ids)
-        return False, f"{len(follow)} suspicious follow-on detection(s).", ids
-    return True, "No new destinations or beaconing after the login.", ctx.anchor
+    blocking = ctx.follow_on(Relation.RELATED, Relation.UNTIED)
+    unrelated = ctx.follow_on(Relation.UNRELATED)
+    if blocking:
+        ids = ctx.anchor + tuple(i for f in blocking for i in f.network_event_ids)
+        detail = "; ".join(f"{f.detection.title} ({f.reason})" for f in blocking)
+        return False, f"{len(blocking)} follow-on detection(s) not ruled out: {detail}.", ids
+    return (
+        True,
+        "No new destinations or beaconing from the login's target after the login."
+        + _excluded(unrelated),
+        ctx.anchor,
+    )
 
 
 def service_account(ctx: InvestigationContext) -> tuple[bool, str, tuple[str, ...]]:
@@ -233,13 +329,13 @@ TEMPLATES: tuple[HypothesisTemplate, ...] = (
                 "new_destination",
                 "Target host contacts a new external destination after the login",
                 2,
-                _detector_present(FIRST_SEEN_RULE, "first-seen destination"),
+                _follow_on_after_login(FIRST_SEEN_RULE, "first-seen destination"),
             ),
             PredicateSpec(
                 "beaconing",
                 "Periodic beaconing from the host",
                 3,
-                _detector_present(BEACON_DETECTOR, "periodic beaconing"),
+                _follow_on_after_login(BEACON_DETECTOR, "periodic beaconing"),
             ),
         ),
     ),

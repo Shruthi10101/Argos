@@ -12,6 +12,15 @@ Lifecycle used here (states from ``argos_core.transitions``):
   investigation to executing
 * verify -> verifying -> resolved (all checks pass) | reopened -> re-assessed (any check fails)
 * new detections on a resolved or benign-closed incident reopen it
+
+Each executed action is judged on its own target, separately from the incident: it becomes
+``verified`` or ``failed`` only when the verification window shows its effect, and otherwise stays
+``executed`` (unverified). A resolved incident does not make an unrelated action verified.
+
+Reconsideration: a rejected or failed action is never re-approved. An analyst may propose the same
+type and target again; that creates a *new* action (``supersedes`` the old one, its own ID and
+approval), and the earlier action and its audit records stay as they were. Argos's own proposals
+never re-propose a decided action.
 """
 
 from __future__ import annotations
@@ -26,6 +35,8 @@ from argos_core.events import Event
 from argos_core.ports import EventStore, InMemoryAuditLog
 from argos_core.records import (
     Action,
+    ActionBasis,
+    ActionOutcome,
     ActionType,
     Hypothesis,
     Incident,
@@ -214,7 +225,7 @@ class Investigator:
             self._move(incident, _I.CLOSED_BENIGN, now, f"benign explanation: {top.title}")
             self._set_status(incident, IncidentStatus.CLOSED_BENIGN, now)
         elif verdict is response.Verdict.MALICIOUS:
-            for proposal in response.propose_actions(ctx):
+            for proposal in response.propose_actions(ctx, top):
                 if proposal.action_id in self.actions:
                     continue  # already proposed, decided or tried: never re-proposed
                 self.actions[proposal.action_id] = proposal
@@ -243,7 +254,12 @@ class Investigator:
         analyst: str,
         now: datetime,
     ) -> Action:
-        """An analyst-specified action. It still needs an approval before it runs."""
+        """An analyst-specified action. It still needs an approval before it runs.
+
+        Its rationale is the analyst's; it cites only incident events that involve the target
+        (possibly none), never unrelated evidence. Proposing the type and target of a rejected or
+        failed action again creates a new attempt that supersedes it.
+        """
         analyst = _human(analyst)
         incident = self.incident(incident_id)
         if incident.investigation_state not in (_I.ASSESSED, _I.AWAITING_APPROVAL, _I.EXECUTING):
@@ -258,9 +274,17 @@ class Investigator:
                 raise ApprovalError("block_ip target must be an IP address") from None
         elif not target:
             raise ApprovalError("a target is required")
-        action_id = response.action_id_for(incident_id, action_type, target)
-        if action_id in self.actions:
+        attempt, previous = 1, None
+        while (
+            existing := self.actions.get(
+                response.action_id_for(incident_id, action_type, target, attempt)
+            )
+        ) is not None:
+            previous = existing
+            attempt += 1
+        if previous is not None and previous.status not in (_A.REJECTED, _A.FAILED):
             raise ApprovalError("an action of this type for this target already exists")
+        action_id = response.action_id_for(incident_id, action_type, target, attempt)
         action = Action(
             action_id=action_id,
             incident_id=incident_id,
@@ -268,9 +292,16 @@ class Investigator:
             target=target,
             rationale=rationale or "Analyst-specified action.",
             proposed_by=analyst,
-            evidence_event_ids=self.context(incident_id).anchor,
+            basis=ActionBasis.ANALYST,
+            evidence_event_ids=tuple(
+                response.events_involving(self.context(incident_id), action_type, target)
+            ),
+            supersedes=previous.action_id if previous else None,
         )
         self.actions[action_id] = action
+        detail = f"{action_type.value} {target}"
+        if previous is not None:
+            detail += f"; reconsiders {previous.status.value} action {previous.action_id}"
         self.audit.append(
             time=now,
             actor=analyst,
@@ -279,7 +310,7 @@ class Investigator:
             incident_id=incident_id,
             before=None,
             after=_A.PROPOSED.value,
-            detail=f"{action_type.value} {target}",
+            detail=detail,
         )
         if incident.investigation_state is _I.ASSESSED:
             self._move(incident, _I.AWAITING_APPROVAL, now, "analyst proposed an action")
@@ -364,9 +395,23 @@ class Investigator:
             after="passed" if result.passed else "failed",
             detail="all checks passed" if result.passed else f"failed: {', '.join(failed)}",
         )
+        outcomes = {o.action_id: o for o in result.action_outcomes}
         for action in executed:
-            target = _A.VERIFIED if result.passed else _A.FAILED
-            self._move_action(action, target, window_end, SYSTEM_ACTOR, "verification result")
+            outcome = outcomes[action.action_id]
+            if outcome.outcome is ActionOutcome.UNVERIFIED:
+                self.audit.append(
+                    time=window_end,
+                    actor=SYSTEM_ACTOR,
+                    operation="action.unverified",
+                    subject_id=action.action_id,
+                    incident_id=incident_id,
+                    before=action.status.value,
+                    after=action.status.value,
+                    detail=outcome.detail,
+                )
+                continue
+            target = _A.VERIFIED if outcome.outcome is ActionOutcome.VERIFIED else _A.FAILED
+            self._move_action(action, target, window_end, SYSTEM_ACTOR, outcome.detail)
         if result.passed:
             self._move(incident, _I.RESOLVED, window_end, "verification passed")
             self._set_status(incident, IncidentStatus.RESOLVED, window_end)

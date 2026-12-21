@@ -77,12 +77,36 @@ class HostDirectory:
         return None
 
     def target_host(self, event: Event) -> str | None:
-        """Host targeted by an event (for logins: the destination host), if known."""
+        """Hostname targeted by an event (for logins: the destination host), if known.
+
+        Returns ``None`` both when no target was recorded and when only an unbound IP was. Use
+        ``target_entity`` wherever target identity matters: it keeps those two cases apart.
+        """
         dst = event.dst_endpoint
         if dst and dst.hostname:
             return dst.hostname
         if dst and dst.ip:
             return self.host_for_ip(dst.ip)
+        return None
+
+    def target_entity(self, event: Event) -> EntityRef | None:
+        """Canonical identity of the event's target: the hostname, else the destination IP
+        resolved to its host where a binding is known, else the IP itself. ``None`` only when
+        the event records no target at all."""
+        dst = event.dst_endpoint
+        if dst and dst.hostname:
+            return EntityRef(kind=EntityKind.HOST, value=dst.hostname)
+        if dst and dst.ip:
+            return self.resolve_ip(dst.ip)
+        return None
+
+    def origin_entity(self, event: Event) -> EntityRef | None:
+        """Canonical identity of the machine an event came from: the device hostname, else the
+        source IP resolved to its host where a binding is known, else the IP itself."""
+        if event.host:
+            return EntityRef(kind=EntityKind.HOST, value=event.host)
+        if event.src_endpoint and event.src_endpoint.ip:
+            return self.resolve_ip(event.src_endpoint.ip)
         return None
 
 
