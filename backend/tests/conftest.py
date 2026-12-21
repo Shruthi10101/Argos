@@ -33,6 +33,7 @@ os.environ.pop("OPENAI_API_KEY", None)
 from pathlib import Path
 
 import pytest
+from argos_api.platform import Platform
 from fastapi.testclient import TestClient
 
 import llm_client
@@ -114,5 +115,7 @@ def fake_llm(monkeypatch):
 
 @pytest.fixture
 def client():
+    """API client with a fresh rate-limit window and a fresh in-memory platform."""
     main._request_log.clear()
+    main.app.state.platform = Platform()
     return TestClient(main.app)

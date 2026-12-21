@@ -67,7 +67,7 @@ def test_analyze_returns_generic_503_for_provider_errors(
     monkeypatch.setattr(llm_client, "get_client", lambda: _failing_client(make_error()))
 
     with caplog.at_level(logging.DEBUG):
-        response = client.post("/analyze", json={"logs": brute_force_logs})
+        response = client.post("/analyze", json={"logs": brute_force_logs, "llm_narrative": True})
 
     assert response.status_code == 503
     assert response.json() == {"detail": llm_client.REQUEST_FAILED_MESSAGE}
@@ -76,7 +76,7 @@ def test_analyze_returns_generic_503_for_provider_errors(
 
 
 def test_analyze_missing_key_message_is_fixed(client, brute_force_logs):
-    response = client.post("/analyze", json={"logs": brute_force_logs})
+    response = client.post("/analyze", json={"logs": brute_force_logs, "llm_narrative": True})
 
     assert response.status_code == 503
     assert response.json() == {"detail": llm_client.NOT_CONFIGURED_MESSAGE}
@@ -86,10 +86,10 @@ def test_unexpected_errors_return_opaque_500(monkeypatch, brute_force_logs):
     def explode(*_args):
         raise RuntimeError(f"internal detail {CANARY}")
 
-    monkeypatch.setattr("agents.threat_agent.call_llm", explode)
+    monkeypatch.setattr("agents.report_agent.call_llm", explode)
     main._request_log.clear()
     response = TestClient(main.app, raise_server_exceptions=False).post(
-        "/analyze", json={"logs": brute_force_logs}
+        "/analyze", json={"logs": brute_force_logs, "llm_narrative": True}
     )
 
     assert response.status_code == 500
