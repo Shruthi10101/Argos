@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Play, RefreshCw } from "lucide-react";
 import { api, ApiError, type Schemas } from "../api/client";
 import { IncidentView } from "./IncidentView";
 import "./dashboard.css";
 
+type Loaded = { detail: Schemas["IncidentDetail"]; graph: Schemas["GraphOut"] };
+
+// Everything shown for an incident must come from one simulation run (generation) and one
+// incident. Each load gets a sequence number; a response that arrives after a newer load started
+// is dropped, so a slow reply can never overwrite what the analyst is now looking at.
 export function Dashboard() {
   const [scenarios, setScenarios] = useState<Schemas["ScenarioOut"][]>([]);
   const [scenarioId, setScenarioId] = useState("brute_force_c2");
@@ -11,32 +16,53 @@ export function Dashboard() {
   const [simulation, setSimulation] = useState<Schemas["SimulationOut"] | null>(null);
   const [incidents, setIncidents] = useState<Schemas["IncidentSummary"][]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [detail, setDetail] = useState<Schemas["IncidentDetail"] | null>(null);
-  const [graph, setGraph] = useState<Schemas["GraphOut"] | null>(null);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [approver, setApprover] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  const sequence = useRef(0);
 
-  const loadIncident = useCallback(async (incidentId: string) => {
-    const [nextDetail, nextGraph] = await Promise.all([api.incident(incidentId), api.graph(incidentId)]);
-    setDetail(nextDetail);
-    setGraph(nextGraph);
+  // Reload the simulation metadata, the incident list and the selected incident together.
+  const reload = useCallback(async (keep: string | null): Promise<void> => {
+    const token = ++sequence.current;
+    const current = () => token === sequence.current;
+    let sim: Schemas["SimulationOut"] | null;
+    try {
+      sim = await api.currentSimulation();
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) throw err;
+      sim = null; // no simulation started yet
+    }
+    const list = sim ? await api.incidents() : [];
+    if (!current()) return;
+    setSimulation(sim);
+    setIncidents(list);
+    const target = keep && list.some((i) => i.incident_id === keep) ? keep : (list[0]?.incident_id ?? null);
+    setSelected(target);
+    if (!sim || !target) {
+      setLoaded(null);
+      return;
+    }
+    const [detail, graph] = await Promise.all([api.incident(target), api.graph(target)]);
+    if (!current()) return;
+    // A different run replaced the simulation between our requests: show nothing stale, retry.
+    if (detail.generation_id !== sim.generation_id || graph.generation_id !== sim.generation_id) {
+      setLoaded(null);
+      void reload(null);
+      return;
+    }
+    setLoaded({ detail, graph });
   }, []);
 
-  const refresh = useCallback(
-    async (keep: string | null) => {
-      const list = await api.incidents();
-      setIncidents(list);
-      const target = keep && list.some((i) => i.incident_id === keep) ? keep : (list[0]?.incident_id ?? null);
-      setSelected(target);
-      if (target) await loadIncident(target);
-      else {
-        setDetail(null);
-        setGraph(null);
-      }
+  const selectIncident = useCallback(
+    (incidentId: string) => {
+      setSelected(incidentId);
+      setMessage(null);
+      setLoaded((prev) => (prev?.detail.incident.incident_id === incidentId ? prev : null));
+      void reload(incidentId).catch(() => setError("Cannot load the incident"));
     },
-    [loadIncident],
+    [reload],
   );
 
   useEffect(() => {
@@ -44,14 +70,8 @@ export function Dashboard() {
       .scenarios()
       .then(setScenarios)
       .catch(() => setError("Cannot reach the Argos API. Is the backend running?"));
-    api
-      .currentSimulation()
-      .then(async (sim) => {
-        setSimulation(sim);
-        await refresh(null);
-      })
-      .catch(() => undefined); // 404 until a simulation is started
-  }, [refresh]);
+    void reload(null).catch(() => undefined);
+  }, [reload]);
 
   const runScenario = async () => {
     setRunning(true);
@@ -60,9 +80,11 @@ export function Dashboard() {
     try {
       const parsed = seed.trim() === "" ? null : Number(seed);
       if (parsed !== null && (!Number.isInteger(parsed) || parsed < 0)) throw new ApiError(422, "Seed must be a non-negative integer");
-      const sim = await api.runSimulation({ scenario_id: scenarioId, seed: parsed });
-      setSimulation(sim);
-      await refresh(null);
+      sequence.current++; // invalidate loads still in flight for the previous run
+      setLoaded(null);
+      setSelected(null);
+      await api.runSimulation({ scenario_id: scenarioId, seed: parsed });
+      await reload(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Simulation failed");
     } finally {
@@ -72,11 +94,11 @@ export function Dashboard() {
 
   const onChanged = async (text: string | null) => {
     setMessage(text);
-    await refresh(selected);
-    setSimulation(await api.currentSimulation());
+    await reload(selected).catch(() => setError("Cannot refresh the investigation"));
   };
 
   const scenario = scenarios.find((s) => s.scenario_id === scenarioId);
+  const detail = loaded?.detail ?? null;
 
   return (
     <div className="dashboard">
@@ -101,7 +123,10 @@ export function Dashboard() {
             <Play size={16} /> {running ? "Simulating…" : "Run scenario"}
           </button>
           {simulation && (
-            <div className="sim-info small">
+            <div className="sim-info small" data-testid="sim-info">
+              <div>
+                <span>scenario</span> {simulation.scenario_id}
+              </div>
               <div>
                 <span>run</span> {simulation.run_id} (seed {simulation.seed})
               </div>
@@ -118,7 +143,11 @@ export function Dashboard() {
         <div className="panel-block">
           <div className="row-between">
             <h3>Incidents ({incidents.length})</h3>
-            <button className="icon-button" title="Refresh" onClick={() => void refresh(selected)}>
+            <button
+              className="icon-button"
+              title="Refresh"
+              onClick={() => void reload(selected).catch(() => setError("Cannot refresh"))}
+            >
               <RefreshCw size={14} />
             </button>
           </div>
@@ -127,11 +156,7 @@ export function Dashboard() {
             <button
               key={i.incident_id}
               className={`incident-item ${i.incident_id === selected ? "selected" : ""}`}
-              onClick={() => {
-                setSelected(i.incident_id);
-                setMessage(null);
-                void loadIncident(i.incident_id);
-              }}
+              onClick={() => selectIncident(i.incident_id)}
             >
               <strong>{i.title}</strong>
               <span className="small muted">{i.top_hypothesis}</span>
@@ -164,7 +189,16 @@ export function Dashboard() {
             </p>
           </div>
         )}
-        {detail && <IncidentView detail={detail} graph={graph} approver={approver} onChanged={onChanged} />}
+        {loaded && detail && (
+          // Keyed by run and incident: switching either discards selection and focus state.
+          <IncidentView
+            key={`${detail.generation_id}:${detail.incident.incident_id}`}
+            detail={detail}
+            graph={loaded.graph}
+            approver={approver}
+            onChanged={onChanged}
+          />
+        )}
       </section>
     </div>
   );

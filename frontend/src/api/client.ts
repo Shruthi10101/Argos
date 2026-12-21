@@ -59,8 +59,8 @@ export const api = {
     request<Schemas["Action"]>(`/api/actions/${id(actionId)}/reject`, post(body)),
   createAction: (incidentId: string, body: Schemas["ActionCreateRequest"]) =>
     request<Schemas["Action"]>(`/api/incidents/${id(incidentId)}/actions`, post(body)),
-  verify: (incidentId: string) =>
-    request<Schemas["VerifyOut"]>(`/api/incidents/${id(incidentId)}/verify`, post()),
+  verify: (incidentId: string, body: Schemas["VerifyRequest"]) =>
+    request<Schemas["VerifyOut"]>(`/api/incidents/${id(incidentId)}/verify`, post(body)),
   analyze: (body: Schemas["LogRequest"]) => request<Schemas["ArgosResponse"]>("/analyze", post(body)),
 };
 

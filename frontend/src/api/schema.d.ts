@@ -238,16 +238,25 @@ export interface components {
         /**
          * Action
          * @description A simulated response action. Status changes only via the approval workflow.
+         *
+         *     ``evidence_event_ids``: for ``basis=evidence`` the events supporting the proposal (at least
+         *     one). For ``basis=analyst`` the rationale is the analyst's own; the field then lists only
+         *     incident events that involve the action's target, and may be empty.
          */
         Action: {
             /** Action Id */
             action_id: string;
             action_type: components["schemas"]["ActionType"];
+            /** @default evidence */
+            basis: components["schemas"]["ActionBasis"];
             /** Decided By */
             decided_by: string | null;
             /** Decision Reason */
             decision_reason: string | null;
-            /** Evidence Event Ids */
+            /**
+             * Evidence Event Ids
+             * @default []
+             */
             evidence_event_ids: string[];
             /** Executed At */
             executed_at: string | null;
@@ -259,14 +268,30 @@ export interface components {
             rationale: string;
             /** @default proposed */
             status: components["schemas"]["ActionStatus"];
+            /**
+             * Supersedes
+             * @description A rejected or failed action for the same target that this new, separately reviewed attempt reconsiders. The earlier action and its audit history are unchanged.
+             */
+            supersedes: string | null;
             /** Target */
             target: string;
         };
+        /**
+         * ActionBasis
+         * @description Why an action exists: derived by Argos from evidence, or specified by an analyst.
+         * @enum {string}
+         */
+        ActionBasis: "evidence" | "analyst";
         /** ActionCreateRequest */
         ActionCreateRequest: {
             action_type: components["schemas"]["ActionType"];
             /** Analyst */
             analyst: string;
+            /**
+             * Generation Id
+             * @description The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.
+             */
+            generation_id: string;
             /**
              * Rationale
              * @default
@@ -275,6 +300,11 @@ export interface components {
             /** Target */
             target: string;
         };
+        /**
+         * ActionOutcome
+         * @enum {string}
+         */
+        ActionOutcome: "verified" | "failed" | "unverified";
         /**
          * ActionStatus
          * @enum {string}
@@ -285,6 +315,25 @@ export interface components {
          * @enum {string}
          */
         ActionType: "block_ip" | "disable_account";
+        /**
+         * ActionVerification
+         * @description Whether one executed action had its own expected effect, judged on its own target.
+         *
+         *     ``unverified`` means nothing in the window shows the effect either way; the action then stays
+         *     ``executed``. It says nothing about whether the incident is contained (that is ``checks``).
+         */
+        ActionVerification: {
+            /** Action Id */
+            action_id: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Event Ids
+             * @description Events showing the effect; empty when the outcome is unverified.
+             */
+            event_ids: string[];
+            outcome: components["schemas"]["ActionOutcome"];
+        };
         /** Actor */
         Actor: {
             /** User */
@@ -345,9 +394,14 @@ export interface components {
         DecisionRequest: {
             /**
              * Approver
-             * @description Named human approver.
+             * @description Named human approver. Self-declared, not authenticated (local simulated MVP); not a production authorisation control.
              */
             approver: string;
+            /**
+             * Generation Id
+             * @description The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.
+             */
+            generation_id: string;
             /**
              * Reason
              * @default
@@ -518,6 +572,11 @@ export interface components {
         GraphOut: {
             /** Edges */
             edges: components["schemas"]["GraphEdgeOut"][];
+            /**
+             * Generation Id
+             * @description Identifies the simulation run this response belongs to.
+             */
+            generation_id: string;
             /** Nodes */
             nodes: components["schemas"]["GraphNode"][];
             /** Root */
@@ -593,6 +652,11 @@ export interface components {
              * @description Every event cited by this incident, in time order.
              */
             events: components["schemas"]["Event"][];
+            /**
+             * Generation Id
+             * @description Identifies the simulation run this response belongs to.
+             */
+            generation_id: string;
             /** Hypotheses */
             hypotheses: components["schemas"]["Hypothesis"][];
             incident: components["schemas"]["Incident"];
@@ -762,6 +826,11 @@ export interface components {
             description: string;
             /** Event Count */
             event_count: number;
+            /**
+             * Generation Id
+             * @description Identifies the simulation run this response belongs to.
+             */
+            generation_id: string;
             /** Incident Ids */
             incident_ids: string[];
             /**
@@ -842,10 +911,19 @@ export interface components {
             /** Passed */
             passed: boolean;
         };
-        /** VerificationResult */
+        /**
+         * VerificationResult
+         * @description ``passed`` and ``checks`` are incident-level containment; ``action_outcomes`` judge each
+         *     executed action separately.
+         */
         VerificationResult: {
             /** Action Ids */
             action_ids: string[];
+            /**
+             * Action Outcomes
+             * @default []
+             */
+            action_outcomes: components["schemas"]["ActionVerification"][];
             /** Checks */
             checks: components["schemas"]["VerificationCheck"][];
             /** Incident Id */
@@ -865,8 +943,21 @@ export interface components {
         };
         /** VerifyOut */
         VerifyOut: {
+            /**
+             * Generation Id
+             * @description Identifies the simulation run this response belongs to.
+             */
+            generation_id: string;
             incident: components["schemas"]["Incident"];
             result: components["schemas"]["VerificationResult"];
+        };
+        /** VerifyRequest */
+        VerifyRequest: {
+            /**
+             * Generation Id
+             * @description The simulation generation this request was prepared against (generation_id from the simulation, incident or graph response). A command for a replaced simulation is refused with 409.
+             */
+            generation_id: string;
         };
     };
     responses: never;
@@ -1126,7 +1217,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

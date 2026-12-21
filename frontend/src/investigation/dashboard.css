@@ -395,6 +395,13 @@
   background: #1d4ed8;
   color: white;
 }
+/* Inputs keep an intrinsic minimum width; without this the grid overflowed its column and the
+   Propose button ended up underneath the neighbouring column, unclickable. */
+.custom-action input,
+.custom-action select {
+  min-width: 0;
+  width: 100%;
+}
 .verify {
   display: flex;
   align-items: center;

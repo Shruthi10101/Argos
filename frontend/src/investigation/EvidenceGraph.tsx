@@ -52,7 +52,22 @@ function nodeLabel(node: GraphNode): string {
   return node.label;
 }
 
+// The selection is stored as IDs and resolved against the graph being shown, so it can never
+// display a node or edge that is not in the current graph (for example after a new simulation).
+type SelectionRef = { type: "node" | "edge"; id: string } | null;
 type Selection = { type: "node"; node: GraphNode } | { type: "edge"; edge: GraphEdge } | null;
+
+function resolve(ref: SelectionRef, byId: Map<string, GraphNode>, edges: GraphEdge[]): Selection {
+  if (ref?.type === "node") {
+    const node = byId.get(ref.id);
+    return node ? { type: "node", node } : null;
+  }
+  if (ref?.type === "edge") {
+    const edge = edges.find((e) => e.id === ref.id);
+    return edge && byId.has(edge.source) && byId.has(edge.target) ? { type: "edge", edge } : null;
+  }
+  return null;
+}
 
 export function EvidenceGraph({
   graph,
@@ -64,8 +79,9 @@ export function EvidenceGraph({
   onFocusEvent: (eventId: string) => void;
 }) {
   const [showEvents, setShowEvents] = useState(true);
-  const [selection, setSelection] = useState<Selection>(null);
+  const [selectionRef, setSelectionRef] = useState<SelectionRef>(null);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.node_id, n])), [graph]);
+  const selection = resolve(selectionRef, byId, graph.edges);
 
   const { nodes, edges } = useMemo(() => {
     const visible = graph.nodes.filter((n) => showEvents || n.kind !== "event");
@@ -145,13 +161,10 @@ export function EvidenceGraph({
           onNodeClick={(_, node) => {
             const found = byId.get(node.id);
             if (!found) return;
-            setSelection({ type: "node", node: found });
+            setSelectionRef({ type: "node", id: found.node_id });
             if (found.kind === "event") onFocusEvent(found.node_id);
           }}
-          onEdgeClick={(_, edge) => {
-            const found = graph.edges.find((e) => e.id === edge.id);
-            if (found) setSelection({ type: "edge", edge: found });
-          }}
+          onEdgeClick={(_, edge) => setSelectionRef({ type: "edge", id: edge.id })}
           proOptions={{ hideAttribution: true }}
           colorMode="dark"
         >
@@ -159,7 +172,7 @@ export function EvidenceGraph({
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>
-      <div className="graph-detail">
+      <div className="graph-detail" data-testid="graph-detail">
         {!selection && <span className="muted">Click a node or edge to see what it is and which events support it.</span>}
         {selection?.type === "node" && (
           <>
@@ -175,8 +188,14 @@ export function EvidenceGraph({
           <>
             <strong>{selection.edge.kind}</strong> {byId.get(selection.edge.source)?.label} →{" "}
             {byId.get(selection.edge.target)?.label}
+            {selection.edge.properties.basis === "analyst" && (
+              <div className="prop">
+                <span>basis</span> analyst decision, not derived from events
+              </div>
+            )}
             <div className="prop">
               <span>supporting events</span>
+              {selection.edge.event_ids.length === 0 && <span className="muted"> none</span>}
               {selection.edge.event_ids.map((eventId) => (
                 <button key={eventId} className="event-chip" onClick={() => onFocusEvent(eventId)}>
                   {shortId(eventId)}
