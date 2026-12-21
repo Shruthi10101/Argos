@@ -1,0 +1,385 @@
+"""The investigation workflow: lifecycle, approval gate and audit trail.
+
+Every status change goes through ``require_transition`` and is written to the audit log with the
+simulated time supplied by the caller (no wall clock in the domain).
+
+Lifecycle used here (states from ``argos_core.transitions``):
+
+* a detection reaches an incident -> hypothesizing -> collecting_evidence -> assessed
+* assessed -> awaiting_approval (malicious verdict, actions proposed)
+  | closed_benign (benign verdict) | stays assessed (undetermined; analyst decides)
+* an action executes only after a named human approves it; the first execution moves the
+  investigation to executing
+* verify -> verifying -> resolved (all checks pass) | reopened -> re-assessed (any check fails)
+* new detections on a resolved or benign-closed incident reopen it
+"""
+
+from __future__ import annotations
+
+import ipaddress
+from collections.abc import Callable
+from datetime import datetime
+
+from argos_core.detections import Detection
+from argos_core.entities import HostDirectory
+from argos_core.events import Event
+from argos_core.ports import EventStore, InMemoryAuditLog
+from argos_core.records import (
+    Action,
+    ActionType,
+    Hypothesis,
+    Incident,
+    VerificationResult,
+)
+from argos_core.transitions import (
+    ACTION_TRANSITIONS,
+    INVESTIGATION_TRANSITIONS,
+    ActionStatus,
+    IncidentStatus,
+    InvalidTransitionError,
+    InvestigationState,
+    require_transition,
+)
+
+from argos_investigation import response
+from argos_investigation.hypotheses import InvestigationContext, evaluate
+
+SYSTEM_ACTOR = "argos"
+_I = InvestigationState
+_A = ActionStatus
+
+# Called with an approved action; applies it to the (simulated) environment and returns a
+# description of what changed. Raising aborts the execution before the action is marked executed.
+Executor = Callable[[Action], str]
+
+
+class UnknownRecordError(LookupError):
+    """An incident or action ID that does not exist. Its message is client-safe."""
+
+
+class ApprovalError(ValueError):
+    """An approval or analyst request that is not acceptable. Its message is client-safe."""
+
+
+class Investigator:
+    def __init__(
+        self, *, events: EventStore, directory: HostDirectory, audit: InMemoryAuditLog
+    ) -> None:
+        self.events = events
+        self.directory = directory
+        self.audit = audit
+        self.incidents: dict[str, Incident] = {}
+        self.detections: dict[str, Detection] = {}
+        self.hypotheses: dict[str, list[Hypothesis]] = {}
+        self.actions: dict[str, Action] = {}
+        self.verifications: dict[str, list[VerificationResult]] = {}
+        self.verdicts: dict[str, response.Verdict] = {}
+        # Detections that joined an incident while its response was executing or verifying.
+        self._pending_review: dict[str, list[Detection]] = {}
+
+    # ------------------------------------------------------------------ queries
+
+    def incident(self, incident_id: str) -> Incident:
+        try:
+            return self.incidents[incident_id]
+        except KeyError:
+            raise UnknownRecordError("incident not found") from None
+
+    def action(self, action_id: str) -> Action:
+        try:
+            return self.actions[action_id]
+        except KeyError:
+            raise UnknownRecordError("action not found") from None
+
+    def incident_detections(self, incident_id: str) -> list[Detection]:
+        return [self.detections[d] for d in self.incident(incident_id).detection_ids]
+
+    def incident_actions(self, incident_id: str) -> list[Action]:
+        return [a for a in self.actions.values() if a.incident_id == incident_id]
+
+    def context(self, incident_id: str) -> InvestigationContext:
+        return InvestigationContext(
+            incident=self.incident(incident_id),
+            detections=self.incident_detections(incident_id),
+            events=self.events,
+            directory=self.directory,
+        )
+
+    # ------------------------------------------------------------------ transitions
+
+    def _move(
+        self, incident: Incident, target: InvestigationState, now: datetime, why: str
+    ) -> None:
+        before = incident.investigation_state
+        require_transition(INVESTIGATION_TRANSITIONS, before, target, "investigation")
+        incident.investigation_state = target
+        self.audit.append(
+            time=now,
+            actor=SYSTEM_ACTOR,
+            operation="investigation.transition",
+            subject_id=incident.incident_id,
+            incident_id=incident.incident_id,
+            before=before.value,
+            after=target.value,
+            detail=why,
+        )
+
+    def _set_status(self, incident: Incident, status: IncidentStatus, now: datetime) -> None:
+        if incident.status is status:
+            return
+        before = incident.status
+        incident.status = status
+        self.audit.append(
+            time=now,
+            actor=SYSTEM_ACTOR,
+            operation="incident.status",
+            subject_id=incident.incident_id,
+            incident_id=incident.incident_id,
+            before=before.value,
+            after=status.value,
+            detail=f"incident {status.value}",
+        )
+
+    def _move_action(
+        self, action: Action, target: ActionStatus, now: datetime, actor: str, why: str
+    ) -> None:
+        before = action.status
+        require_transition(ACTION_TRANSITIONS, before, target, "action")
+        action.status = target
+        self.audit.append(
+            time=now,
+            actor=actor,
+            operation="action.transition",
+            subject_id=action.action_id,
+            incident_id=action.incident_id,
+            before=before.value,
+            after=target.value,
+            detail=why,
+        )
+
+    # ------------------------------------------------------------------ detections
+
+    def on_detection(
+        self, incident: Incident, detection: Detection, *, created: bool, now: datetime
+    ) -> None:
+        """Record a detection the correlator attached to ``incident`` and react to it."""
+        self.detections[detection.detection_id] = detection
+        self.incidents[incident.incident_id] = incident
+        self.audit.append(
+            time=now,
+            actor=SYSTEM_ACTOR,
+            operation="incident.created" if created else "incident.detection_added",
+            subject_id=detection.detection_id,
+            incident_id=incident.incident_id,
+            before=None,
+            after=None,
+            detail=detection.title,
+        )
+        state = incident.investigation_state
+        if state in (_I.EXECUTING, _I.VERIFYING):
+            # Judged by verification, which looks at what happened after the response.
+            self._pending_review.setdefault(incident.incident_id, []).append(detection)
+            return
+        if state in (_I.RESOLVED, _I.CLOSED_BENIGN):
+            self._move(incident, _I.REOPENED, now, f"new detection: {detection.title}")
+            self._set_status(incident, IncidentStatus.OPEN, now)
+        self.assess(incident.incident_id, now=now)
+
+    # ------------------------------------------------------------------ assessment
+
+    def assess(self, incident_id: str, *, now: datetime) -> response.Verdict:
+        incident = self.incident(incident_id)
+        if incident.investigation_state is not _I.HYPOTHESIZING:
+            self._move(incident, _I.HYPOTHESIZING, now, "scoring competing hypotheses")
+        ctx = self.context(incident_id)
+        hypotheses = evaluate(ctx)
+        self.hypotheses[incident_id] = hypotheses
+        self._move(
+            incident,
+            _I.COLLECTING_EVIDENCE,
+            now,
+            f"evaluated {sum(len(h.predicates) for h in hypotheses)} evidence predicates",
+        )
+        verdict = response.verdict(hypotheses)
+        self.verdicts[incident_id] = verdict
+        top = hypotheses[0]
+        self._move(
+            incident,
+            _I.ASSESSED,
+            now,
+            f"top hypothesis {top.template_id} ({top.kind.value}) score {top.score:.2f}; "
+            f"verdict {verdict.value}",
+        )
+        if verdict is response.Verdict.BENIGN:
+            self._move(incident, _I.CLOSED_BENIGN, now, f"benign explanation: {top.title}")
+            self._set_status(incident, IncidentStatus.CLOSED_BENIGN, now)
+        elif verdict is response.Verdict.MALICIOUS:
+            for proposal in response.propose_actions(ctx):
+                if proposal.action_id in self.actions:
+                    continue  # already proposed, decided or tried: never re-proposed
+                self.actions[proposal.action_id] = proposal
+                self.audit.append(
+                    time=now,
+                    actor=SYSTEM_ACTOR,
+                    operation="action.proposed",
+                    subject_id=proposal.action_id,
+                    incident_id=incident_id,
+                    before=None,
+                    after=_A.PROPOSED.value,
+                    detail=f"{proposal.action_type.value} {proposal.target}",
+                )
+            self._move(incident, _I.AWAITING_APPROVAL, now, "response actions need approval")
+        return verdict
+
+    # ------------------------------------------------------------------ actions
+
+    def create_action(
+        self,
+        incident_id: str,
+        *,
+        action_type: ActionType,
+        target: str,
+        rationale: str,
+        analyst: str,
+        now: datetime,
+    ) -> Action:
+        """An analyst-specified action. It still needs an approval before it runs."""
+        analyst = _human(analyst)
+        incident = self.incident(incident_id)
+        if incident.investigation_state not in (_I.ASSESSED, _I.AWAITING_APPROVAL, _I.EXECUTING):
+            raise InvalidTransitionError(
+                f"investigation: cannot add actions while {incident.investigation_state.value}"
+            )
+        target = target.strip()
+        if action_type is ActionType.BLOCK_IP:
+            try:
+                target = str(ipaddress.ip_address(target))
+            except ValueError:
+                raise ApprovalError("block_ip target must be an IP address") from None
+        elif not target:
+            raise ApprovalError("a target is required")
+        action_id = response.action_id_for(incident_id, action_type, target)
+        if action_id in self.actions:
+            raise ApprovalError("an action of this type for this target already exists")
+        action = Action(
+            action_id=action_id,
+            incident_id=incident_id,
+            action_type=action_type,
+            target=target,
+            rationale=rationale or "Analyst-specified action.",
+            proposed_by=analyst,
+            evidence_event_ids=self.context(incident_id).anchor,
+        )
+        self.actions[action_id] = action
+        self.audit.append(
+            time=now,
+            actor=analyst,
+            operation="action.proposed",
+            subject_id=action_id,
+            incident_id=incident_id,
+            before=None,
+            after=_A.PROPOSED.value,
+            detail=f"{action_type.value} {target}",
+        )
+        if incident.investigation_state is _I.ASSESSED:
+            self._move(incident, _I.AWAITING_APPROVAL, now, "analyst proposed an action")
+        return action
+
+    def reject(self, action_id: str, *, approver: str, reason: str, now: datetime) -> Action:
+        approver = _human(approver)
+        action = self.action(action_id)
+        self._move_action(action, _A.REJECTED, now, approver, reason or "rejected")
+        action.decided_by, action.decision_reason = approver, reason or None
+        return action
+
+    def approve(
+        self,
+        action_id: str,
+        *,
+        approver: str,
+        reason: str,
+        now: datetime,
+        executor: Executor,
+    ) -> Action:
+        """Approve an action and execute it (simulated). No other path executes an action."""
+        approver = _human(approver)
+        action = self.action(action_id)
+        incident = self.incident(action.incident_id)
+        if incident.investigation_state not in (_I.AWAITING_APPROVAL, _I.EXECUTING):
+            raise InvalidTransitionError(
+                f"investigation: cannot approve actions while {incident.investigation_state.value}"
+            )
+        self._move_action(action, _A.APPROVED, now, approver, reason or "approved")
+        action.decided_by, action.decision_reason = approver, reason or None
+        if incident.investigation_state is _I.AWAITING_APPROVAL:
+            self._move(incident, _I.EXECUTING, now, f"executing approved action {action_id}")
+        self._move_action(action, _A.EXECUTING, now, SYSTEM_ACTOR, "executing (simulated)")
+        effect = executor(action)
+        self._move_action(action, _A.EXECUTED, now, SYSTEM_ACTOR, effect)
+        action.executed_at = now
+        return action
+
+    # ------------------------------------------------------------------ verification
+
+    def start_verification(self, incident_id: str, *, now: datetime) -> list[Action]:
+        incident = self.incident(incident_id)
+        executed = [a for a in self.incident_actions(incident_id) if a.status is _A.EXECUTED]
+        if incident.investigation_state is not _I.EXECUTING or not executed:
+            raise InvalidTransitionError(
+                "investigation: verification needs at least one executed action"
+            )
+        self._move(incident, _I.VERIFYING, now, f"verifying {len(executed)} executed action(s)")
+        return executed
+
+    def complete_verification(
+        self,
+        incident_id: str,
+        *,
+        window_start: datetime,
+        window_end: datetime,
+        window_events: list[Event],
+    ) -> VerificationResult:
+        incident = self.incident(incident_id)
+        if incident.investigation_state is not _I.VERIFYING:
+            raise InvalidTransitionError("investigation: not verifying")
+        executed = [a for a in self.incident_actions(incident_id) if a.status is _A.EXECUTED]
+        new_detections = self._pending_review.pop(incident_id, [])
+        result = response.verify(
+            self.context(incident_id),
+            actions=executed,
+            window_start=window_start,
+            window_end=window_end,
+            window_events=window_events,
+            new_detections=new_detections,
+        )
+        self.verifications.setdefault(incident_id, []).append(result)
+        failed = [c.check_id for c in result.checks if not c.passed]
+        self.audit.append(
+            time=window_end,
+            actor=SYSTEM_ACTOR,
+            operation="verification.completed",
+            subject_id=incident_id,
+            incident_id=incident_id,
+            before=None,
+            after="passed" if result.passed else "failed",
+            detail="all checks passed" if result.passed else f"failed: {', '.join(failed)}",
+        )
+        for action in executed:
+            target = _A.VERIFIED if result.passed else _A.FAILED
+            self._move_action(action, target, window_end, SYSTEM_ACTOR, "verification result")
+        if result.passed:
+            self._move(incident, _I.RESOLVED, window_end, "verification passed")
+            self._set_status(incident, IncidentStatus.RESOLVED, window_end)
+        else:
+            self._move(incident, _I.REOPENED, window_end, "verification failed")
+            self.assess(incident_id, now=window_end)
+        return result
+
+
+def _human(name: str) -> str:
+    cleaned = name.strip()
+    if not cleaned:
+        raise ApprovalError("a named human approver is required")
+    if cleaned.lower() == SYSTEM_ACTOR or cleaned.lower().startswith(f"{SYSTEM_ACTOR}-"):
+        raise ApprovalError("automated components cannot approve actions")
+    return cleaned

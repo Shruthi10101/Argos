@@ -5,6 +5,7 @@ description = "Argos: evidence-driven security investigation platform (backend)"
 requires-python = ">=3.12,<3.14"
 # Direct runtime dependencies only. Exact versions live in uv.lock.
 dependencies = [
+    "argos-api",
     "fastapi>=0.138.1,<0.139",
     "openai>=2.44.0,<3",
     "pydantic>=2.13.4,<3",
@@ -20,15 +21,32 @@ dev = [
     "pytest-cov>=7,<8",
     "pytest-socket>=0.7,<1",
     "ruff==0.17.8",
+    "types-pyyaml>=6.0.12,<7",
 ]
 
 [tool.uv]
-# The backend is an application of top-level modules, not an installable package (yet).
+# The root holds the v1 modules and the uvicorn entry point (main.py); it is not a package.
+# Argos 2.0 code lives in the workspace members below (see docs/ARCHITECTURE.md §12).
 package = false
+
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[tool.uv.sources]
+argos-api = { workspace = true }
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
-pythonpath = ["."]
+# Workspace src dirs are listed explicitly so tests never depend on editable-install .pth files
+# (on some macOS setups Python ignores .pth files that the OS has flagged as hidden).
+pythonpath = [
+    ".",
+    "packages/argos-core/src",
+    "services/ingestion/src",
+    "services/detection/src",
+    "services/investigation/src",
+    "services/api/src",
+]
 testpaths = ["tests"]
 # --disable-socket: tests must never reach the network (no paid LLM calls, no external services).
 # --allow-unix-socket: asyncio/anyio need local socketpairs for the event loop.
@@ -37,7 +55,7 @@ addopts = ["--disable-socket", "--allow-unix-socket", "--strict-markers", "-ra"]
 # ---------------------------------------------------------------- coverage
 [tool.coverage.run]
 source = ["."]
-omit = ["tests/*", "venv/*", ".venv/*"]
+omit = ["tests/*", "venv/*", ".venv/*", "scripts/*"]
 
 [tool.coverage.report]
 show_missing = true
@@ -100,4 +118,24 @@ check_untyped_defs = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 plugins = ["pydantic.mypy"]
-exclude = ["^venv/", "^\\.venv/"]
+exclude = ["^venv/", "^\\.venv/", "/build/"]
+mypy_path = [
+    "packages/argos-core/src",
+    "services/ingestion/src",
+    "services/detection/src",
+    "services/investigation/src",
+    "services/api/src",
+]
+
+# Argos 2.0 packages are held to strict typing (v1 modules only need check_untyped_defs).
+[[tool.mypy.overrides]]
+module = ["argos_core.*", "argos_ingestion.*", "argos_detection.*", "argos_investigation.*", "argos_api.*"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+disallow_untyped_decorators = true
+warn_return_any = true
+no_implicit_reexport = true
+strict_equality = true
+extra_checks = true
