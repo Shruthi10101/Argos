@@ -32,9 +32,9 @@ const KIND_ORDER: GraphNode["kind"][] = [
 
 const KIND_COLOR: Record<GraphNode["kind"], string> = {
   incident: "#f97316",
-  hypothesis: "#a78bfa",
-  detection: "#f43f5e",
-  action: "#22c55e",
+  hypothesis: "#99afff",
+  detection: "#ef7864",
+  action: "#78c6a0",
   event: "#64748b",
   technique: "#eab308",
   user: "#38bdf8",
@@ -111,11 +111,11 @@ export function EvidenceGraph({
             width: 240,
             fontSize: 11,
             padding: "6px 8px",
-            background: "#0b1220",
-            color: "#e2e8f0",
+            background: "#1a1d20",
+            color: "#eeece7",
             border: `${focused ? 3 : 1.5}px solid ${KIND_COLOR[node.kind]}`,
             boxShadow: focused ? `0 0 12px ${KIND_COLOR[node.kind]}` : undefined,
-            borderRadius: 8,
+            borderRadius: 4,
             textAlign: "left",
             whiteSpace: "nowrap",
             overflow: "hidden",
@@ -130,7 +130,7 @@ export function EvidenceGraph({
         id: e.id,
         source: e.source,
         target: e.target,
-        style: { stroke: e.kind === "SUPPORTED_BY" ? "#a78bfa" : "#475569", strokeWidth: 1 },
+        style: { stroke: e.kind === "SUPPORTED_BY" ? "#99afff" : "#475569", strokeWidth: 1 },
         markerEnd: { type: MarkerType.ArrowClosed, width: 12, height: 12 },
       }));
     return { nodes: flowNodes, edges: flowEdges };
@@ -165,7 +165,6 @@ export function EvidenceGraph({
             if (found.kind === "event") onFocusEvent(found.node_id);
           }}
           onEdgeClick={(_, edge) => setSelectionRef({ type: "edge", id: edge.id })}
-          proOptions={{ hideAttribution: true }}
           colorMode="dark"
         >
           <Background gap={24} color="#1e293b" />
@@ -173,7 +172,9 @@ export function EvidenceGraph({
         </ReactFlow>
       </div>
       <div className="graph-detail" data-testid="graph-detail">
-        {!selection && <span className="muted">Click a node or edge to see what it is and which events support it.</span>}
+        {!selection && (
+          <span className="muted">Click a node or edge to see what it is and which events support it.</span>
+        )}
         {selection?.type === "node" && (
           <>
             <strong>{selection.node.kind}</strong> {selection.node.label}

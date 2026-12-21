@@ -45,6 +45,7 @@ const post = (body?: unknown) => ({ method: "POST" as const, body });
 const id = (value: string) => encodeURIComponent(value);
 
 export const api = {
+  audit: () => request<Schemas["AuditRecord"][]>("/api/audit"),
   scenarios: () => request<Schemas["ScenarioOut"][]>("/api/scenarios"),
   runSimulation: (body: Schemas["SimulationRequest"]) =>
     request<Schemas["SimulationOut"]>("/api/simulations", post(body)),

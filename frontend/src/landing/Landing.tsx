@@ -111,7 +111,7 @@ export default function Landing() {
           <a href="#/incidents" className="preview">
             <img
               alt="Open workspace. Prerecorded seed 7 investigation showing event connections and competing hypotheses"
-              src="/ledger.webp"
+              src="/ledger.png"
               width="1440"
               height="900"
             />
