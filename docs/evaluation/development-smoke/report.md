@@ -4,12 +4,12 @@
 
 ## Provenance
 
-- Commit `5bfc666e0b364725fd1ff0f832f7aeb732ef64a4`
+- Commit `800c03425326ccbf30b80d2e5caf3a0d1a31584c`
 - Command: `argos eval --split development --out ../docs/evaluation/development-smoke --timings 5`
 - Manifest `a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
-- Result schema version 2
+- Result schema version 3
 
 ## Overall
 
@@ -17,14 +17,14 @@ Sample sizes: 60 runs, 3 variant(s), 15634 events (785 malicious), 80 detections
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | 0.750 (60/80) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 0.857 |
+| Detection (recall over actors) | 0.750 (60/80) | 1.000 (20/20), 95% wilson [0.839, 1.000] | not computed (different units) |
 | Event | 0.835 (420/503) | 0.535 (420/785) | 0.652 |
 | Incident | 0.500 (20/40) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 0.667 |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): 0.535 (420/785).
-- Citation composition of P (503 events): 420 attributed malicious, 0 other malicious, 3 benign context in supported detections, 80 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.535 (420/785).
+- Citation composition of P (503 events): 420 essential, 3 legitimate context, 0 unrelated (in supported detections), 80 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 20 matched, 0 fragment, 20 look-alike, 0 false.
 - Grouping purity: 0.750 (60/80); completeness: 1.000 (60/60).
@@ -47,7 +47,13 @@ Malicious evidence coverage per attack phase:
 - credential_access: 1.000 (300/300)
 - discovery: 0.000 (0/20)
 
-Attribution (primary, behaviour-supported): 60 supported and 20 unsupported detections; 3 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 60 supported, 20 unsupported findings; 3 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): auth.failed_then_successful_login 0.500 (20/40); net.beacon_periodicity 1.000 (20/20); net.first_seen_destination_after_login 1.000 (20/20).
+
+Unsupported findings by reason: the claimed core event is benign: 20.
+
+Citation-share diagnostic (secondary, not used to score): 60 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 80, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -59,14 +65,14 @@ Sample sizes: 20 runs, 1 variant(s), 5003 events (0 malicious), 20 detections, 2
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | 0.000 (0/20) | undefined (zero denominator; 0/0) | undefined |
+| Detection (recall over actors) | 0.000 (0/20) | undefined (zero denominator; 0/0) | not computed (different units) |
 | Event | 0.000 (0/80) | undefined (zero denominator; 0/0) | undefined |
 | Incident | 0.000 (0/20) | undefined (zero denominator; 0/0) | undefined |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): undefined (zero denominator; 0/0).
-- Citation composition of P (80 events): 0 attributed malicious, 0 other malicious, 0 benign context in supported detections, 80 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): undefined (zero denominator; 0/0).
+- Citation composition of P (80 events): 0 essential, 0 legitimate context, 0 unrelated (in supported detections), 80 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 0 matched, 0 fragment, 20 look-alike, 0 false.
 - Grouping purity: 0.000 (0/20); completeness: undefined (zero denominator; 0/0).
@@ -83,7 +89,13 @@ Verdict confusion (rows: incident class; columns: verdict):
 | lookalike | 0 | 20 | 0 |
 | false | 0 | 0 | 0 |
 
-Attribution (primary, behaviour-supported): 0 supported and 20 unsupported detections; 0 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 0 supported, 20 unsupported findings; 0 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): auth.failed_then_successful_login 0.000 (0/20).
+
+Unsupported findings by reason: the claimed core event is benign: 20.
+
+Citation-share diagnostic (secondary, not used to score): 0 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -93,14 +105,14 @@ Sample sizes: 20 runs, 1 variant(s), 4923 events (0 malicious), 0 detections, 0 
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
+| Detection (recall over actors) | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | not computed (different units) |
 | Event | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
 | Incident | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): undefined (zero denominator; 0/0).
-- Citation composition of P (0 events): 0 attributed malicious, 0 other malicious, 0 benign context in supported detections, 0 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): undefined (zero denominator; 0/0).
+- Citation composition of P (0 events): 0 essential, 0 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 0 matched, 0 fragment, 0 look-alike, 0 false.
 - Grouping purity: undefined (zero denominator; 0/0); completeness: undefined (zero denominator; 0/0).
@@ -117,7 +129,13 @@ Verdict confusion (rows: incident class; columns: verdict):
 | lookalike | 0 | 0 | 0 |
 | false | 0 | 0 | 0 |
 
-Attribution (primary, behaviour-supported): 0 supported and 0 unsupported detections; 0 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 0 supported, 0 unsupported findings; 0 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): no detections.
+
+Unsupported findings by reason: none.
+
+Citation-share diagnostic (secondary, not used to score): 0 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -127,14 +145,14 @@ Sample sizes: 20 runs, 1 variant(s), 5708 events (785 malicious), 60 detections,
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | 1.000 (60/60) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 1.000 |
+| Detection (recall over actors) | 1.000 (60/60) | 1.000 (20/20), 95% wilson [0.839, 1.000] | not computed (different units) |
 | Event | 0.993 (420/423) | 0.535 (420/785) | 0.695 |
 | Incident | 1.000 (20/20) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 1.000 |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): 0.535 (420/785).
-- Citation composition of P (423 events): 420 attributed malicious, 0 other malicious, 3 benign context in supported detections, 0 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.535 (420/785).
+- Citation composition of P (423 events): 420 essential, 3 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 20 matched, 0 fragment, 0 look-alike, 0 false.
 - Grouping purity: 1.000 (60/60); completeness: 1.000 (60/60).
@@ -157,7 +175,13 @@ Malicious evidence coverage per attack phase:
 - credential_access: 1.000 (300/300)
 - discovery: 0.000 (0/20)
 
-Attribution (primary, behaviour-supported): 60 supported and 0 unsupported detections; 3 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 60 supported, 0 unsupported findings; 3 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): auth.failed_then_successful_login 1.000 (20/20); net.beacon_periodicity 1.000 (20/20); net.first_seen_destination_after_login 1.000 (20/20).
+
+Unsupported findings by reason: none.
+
+Citation-share diagnostic (secondary, not used to score): 60 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -169,14 +193,14 @@ Sample sizes: 20 runs, 1 variant(s), 5003 events (0 malicious), 20 detections, 2
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | 0.000 (0/20) | undefined (zero denominator; 0/0) | undefined |
+| Detection (recall over actors) | 0.000 (0/20) | undefined (zero denominator; 0/0) | not computed (different units) |
 | Event | 0.000 (0/80) | undefined (zero denominator; 0/0) | undefined |
 | Incident | 0.000 (0/20) | undefined (zero denominator; 0/0) | undefined |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): undefined (zero denominator; 0/0).
-- Citation composition of P (80 events): 0 attributed malicious, 0 other malicious, 0 benign context in supported detections, 80 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): undefined (zero denominator; 0/0).
+- Citation composition of P (80 events): 0 essential, 0 legitimate context, 0 unrelated (in supported detections), 80 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 0 matched, 0 fragment, 20 look-alike, 0 false.
 - Grouping purity: 0.000 (0/20); completeness: undefined (zero denominator; 0/0).
@@ -193,7 +217,13 @@ Verdict confusion (rows: incident class; columns: verdict):
 | lookalike | 0 | 20 | 0 |
 | false | 0 | 0 | 0 |
 
-Attribution (primary, behaviour-supported): 0 supported and 20 unsupported detections; 0 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 0 supported, 20 unsupported findings; 0 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): auth.failed_then_successful_login 0.000 (0/20).
+
+Unsupported findings by reason: the claimed core event is benign: 20.
+
+Citation-share diagnostic (secondary, not used to score): 0 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -203,14 +233,14 @@ Sample sizes: 20 runs, 1 variant(s), 4923 events (0 malicious), 0 detections, 0 
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
+| Detection (recall over actors) | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | not computed (different units) |
 | Event | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
 | Incident | undefined (zero denominator; 0/0) | undefined (zero denominator; 0/0) | undefined |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): undefined (zero denominator; 0/0).
-- Citation composition of P (0 events): 0 attributed malicious, 0 other malicious, 0 benign context in supported detections, 0 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): undefined (zero denominator; 0/0).
+- Citation composition of P (0 events): 0 essential, 0 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 0 matched, 0 fragment, 0 look-alike, 0 false.
 - Grouping purity: undefined (zero denominator; 0/0); completeness: undefined (zero denominator; 0/0).
@@ -227,7 +257,13 @@ Verdict confusion (rows: incident class; columns: verdict):
 | lookalike | 0 | 0 | 0 |
 | false | 0 | 0 | 0 |
 
-Attribution (primary, behaviour-supported): 0 supported and 0 unsupported detections; 0 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 0 supported, 0 unsupported findings; 0 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): no detections.
+
+Unsupported findings by reason: none.
+
+Citation-share diagnostic (secondary, not used to score): 0 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -237,14 +273,14 @@ Sample sizes: 20 runs, 1 variant(s), 5708 events (785 malicious), 60 detections,
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection | 1.000 (60/60) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 1.000 |
+| Detection (recall over actors) | 1.000 (60/60) | 1.000 (20/20), 95% wilson [0.839, 1.000] | not computed (different units) |
 | Event | 0.993 (420/423) | 0.535 (420/785) | 0.695 |
 | Incident | 1.000 (20/20) | 1.000 (20/20), 95% wilson [0.839, 1.000] | 1.000 |
 
-Detection precision = behaviour-supported detections / detections. Detection recall = malicious actors with at least one supported detection / malicious actors. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
+Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Malicious evidence coverage (malicious events cited as supporting evidence of a detection attributed to their own actor / malicious events): 0.535 (420/785).
-- Citation composition of P (423 events): 420 attributed malicious, 0 other malicious, 3 benign context in supported detections, 0 benign in unsupported detections only.
+- Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.535 (420/785).
+- Citation composition of P (423 events): 420 essential, 3 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 20 matched, 0 fragment, 0 look-alike, 0 false.
 - Grouping purity: 1.000 (60/60); completeness: 1.000 (60/60).
@@ -267,18 +303,25 @@ Malicious evidence coverage per attack phase:
 - credential_access: 1.000 (300/300)
 - discovery: 0.000 (0/20)
 
-Attribution (primary, behaviour-supported): 60 supported and 0 unsupported detections; 3 supported with some evidence not the actor's; 0 actor ties; 0 duplicate emissions.
+Behavioural support (primary): 60 supported, 0 unsupported findings; 3 supported with legitimate context; 0 supported with unrelated evidence; 0 duplicate emissions.
+
+Per detector (supported / detections): auth.failed_then_successful_login 1.000 (20/20); net.beacon_periodicity 1.000 (20/20); net.first_seen_destination_after_login 1.000 (20/20).
+
+Unsupported findings by reason: none.
+
+Citation-share diagnostic (secondary, not used to score): 60 detections with at least half their citations from one malicious actor; 0 of those behaviourally unsupported; 0 supported without that share.
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
 ## Missed and merged attacks
 
-- Missed (no true detection): none
+- Missed (no supported detection): none
 - Merged (detected, unmatched): none
 
 ## Metric applicability
 
-- detection precision/recall/F1 (§7.1): implemented
+- detection precision and actor recall (§7.1): implemented
+- detection-level F1 (§7.1): not_applicable: precision and recall use different units; needs labelled detection opportunities
 - event precision/recall/F1 over cited events; evidence coverage (§7.2): implemented
 - incident precision/recall/F1, one-to-one (§7.3): implemented
 - grouping purity and completeness (§7.4): implemented

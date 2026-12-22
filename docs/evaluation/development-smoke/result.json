@@ -1,9 +1,14 @@
 {
   "applicability": [
     {
-      "metric": "detection precision/recall/F1 (\u00a77.1)",
+      "metric": "detection precision and actor recall (\u00a77.1)",
       "reason": null,
       "status": "implemented"
+    },
+    {
+      "metric": "detection-level F1 (\u00a77.1)",
+      "reason": "precision and recall use different units; needs labelled detection opportunities",
+      "status": "not_applicable"
     },
     {
       "metric": "event precision/recall/F1 over cited events; evidence coverage (\u00a77.2)",
@@ -66,16 +71,45 @@
   "missed_attacks": [],
   "overall": {
     "attribution": {
-      "attribution_ties": 0,
       "duplicate_emissions": 0,
-      "mixed_support_detections": 3,
+      "per_detector_support": {
+        "auth.failed_then_successful_login": {
+          "denominator": 40,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 0.5
+        },
+        "net.beacon_periodicity": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "net.first_seen_destination_after_login": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "share_no_behaviour_yes": 0,
+      "share_supported": 60,
+      "share_yes_behaviour_no": 0,
       "supported_detections": 60,
       "supported_with_benign_trigger": 0,
+      "supported_with_context": 3,
+      "supported_with_unrelated": 0,
       "trigger_actor_differs": 0,
       "trigger_proxy_disagreements": 0,
       "triggers_proxy": 0,
       "triggers_recorded": 80,
       "unsupported_detections": 20,
+      "unsupported_reasons": {
+        "the claimed core event is benign": 20
+      },
       "unsupported_with_malicious_trigger": 0
     },
     "between_variant_actor_recall": {
@@ -85,25 +119,15 @@
       "variants": 1
     },
     "citation_composition": {
-      "attributed_malicious": 420,
-      "benign_context": 3,
-      "benign_unsupported": 80,
       "cited_events": 503,
-      "other_malicious": 0
+      "essential": 420,
+      "legitimate_context": 3,
+      "malicious_outside_essential": 0,
+      "unrelated": 0,
+      "unsupported_only": 80
     },
     "detection": {
-      "f1": {
-        "undefined": null,
-        "value": 0.8571428571428571
-      },
-      "precision": {
-        "denominator": 80,
-        "interval": null,
-        "numerator": 60,
-        "undefined": null,
-        "value": 0.75
-      },
-      "recall": {
+      "actor_recall": {
         "denominator": 20,
         "interval": {
           "high": 1.0,
@@ -114,6 +138,17 @@
         "numerator": 20,
         "undefined": null,
         "value": 1.0
+      },
+      "f1": {
+        "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+        "value": null
+      },
+      "precision": {
+        "denominator": 80,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 0.75
       }
     },
     "event": {
@@ -279,16 +314,31 @@
   "per_family": {
     "admin_typo": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 0,
+            "undefined": null,
+            "value": 0.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 0,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 20,
         "unsupported_detections": 20,
+        "unsupported_reasons": {
+          "the claimed core event is benign": 20
+        },
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -298,15 +348,23 @@
         "variants": 0
       },
       "citation_composition": {
-        "attributed_malicious": 0,
-        "benign_context": 0,
-        "benign_unsupported": 80,
         "cited_events": 80,
-        "other_malicious": 0
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 80
       },
       "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
         "f1": {
-          "undefined": "precision or recall undefined",
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
           "value": null
         },
         "precision": {
@@ -315,13 +373,6 @@
           "numerator": 0,
           "undefined": null,
           "value": 0.0
-        },
-        "recall": {
-          "denominator": 0,
-          "interval": null,
-          "numerator": 0,
-          "undefined": "zero denominator",
-          "value": null
         }
       },
       "event": {
@@ -459,16 +510,21 @@
     },
     "background_only": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 0,
+        "per_detector_support": {},
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 0,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 0,
         "unsupported_detections": 0,
+        "unsupported_reasons": {},
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -478,25 +534,26 @@
         "variants": 0
       },
       "citation_composition": {
-        "attributed_malicious": 0,
-        "benign_context": 0,
-        "benign_unsupported": 0,
         "cited_events": 0,
-        "other_malicious": 0
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
       },
       "detection": {
-        "f1": {
-          "undefined": "precision or recall undefined",
-          "value": null
-        },
-        "precision": {
+        "actor_recall": {
           "denominator": 0,
           "interval": null,
           "numerator": 0,
           "undefined": "zero denominator",
           "value": null
         },
-        "recall": {
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
           "denominator": 0,
           "interval": null,
           "numerator": 0,
@@ -629,16 +686,43 @@
     },
     "credential_brute_force": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 3,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.beacon_periodicity": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.first_seen_destination_after_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 60,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 60,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 3,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 60,
         "unsupported_detections": 0,
+        "unsupported_reasons": {},
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -648,25 +732,15 @@
         "variants": 1
       },
       "citation_composition": {
-        "attributed_malicious": 420,
-        "benign_context": 3,
-        "benign_unsupported": 0,
         "cited_events": 423,
-        "other_malicious": 0
+        "essential": 420,
+        "legitimate_context": 3,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
       },
       "detection": {
-        "f1": {
-          "undefined": null,
-          "value": 1.0
-        },
-        "precision": {
-          "denominator": 60,
-          "interval": null,
-          "numerator": 60,
-          "undefined": null,
-          "value": 1.0
-        },
-        "recall": {
+        "actor_recall": {
           "denominator": 20,
           "interval": {
             "high": 1.0,
@@ -675,6 +749,17 @@
             "method": "wilson"
           },
           "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 60,
+          "interval": null,
+          "numerator": 60,
           "undefined": null,
           "value": 1.0
         }
@@ -833,16 +918,31 @@
   "per_variant": {
     "admin_typo_lookalike": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 0,
+            "undefined": null,
+            "value": 0.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 0,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 20,
         "unsupported_detections": 20,
+        "unsupported_reasons": {
+          "the claimed core event is benign": 20
+        },
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -852,15 +952,23 @@
         "variants": 0
       },
       "citation_composition": {
-        "attributed_malicious": 0,
-        "benign_context": 0,
-        "benign_unsupported": 80,
         "cited_events": 80,
-        "other_malicious": 0
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 80
       },
       "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
         "f1": {
-          "undefined": "precision or recall undefined",
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
           "value": null
         },
         "precision": {
@@ -869,13 +977,6 @@
           "numerator": 0,
           "undefined": null,
           "value": 0.0
-        },
-        "recall": {
-          "denominator": 0,
-          "interval": null,
-          "numerator": 0,
-          "undefined": "zero denominator",
-          "value": null
         }
       },
       "event": {
@@ -1013,16 +1114,21 @@
     },
     "background_only": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 0,
+        "per_detector_support": {},
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 0,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 0,
         "unsupported_detections": 0,
+        "unsupported_reasons": {},
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -1032,25 +1138,26 @@
         "variants": 0
       },
       "citation_composition": {
-        "attributed_malicious": 0,
-        "benign_context": 0,
-        "benign_unsupported": 0,
         "cited_events": 0,
-        "other_malicious": 0
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
       },
       "detection": {
-        "f1": {
-          "undefined": "precision or recall undefined",
-          "value": null
-        },
-        "precision": {
+        "actor_recall": {
           "denominator": 0,
           "interval": null,
           "numerator": 0,
           "undefined": "zero denominator",
           "value": null
         },
-        "recall": {
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
           "denominator": 0,
           "interval": null,
           "numerator": 0,
@@ -1183,16 +1290,43 @@
     },
     "brute_force_c2": {
       "attribution": {
-        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "mixed_support_detections": 3,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.beacon_periodicity": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.first_seen_destination_after_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 60,
+        "share_yes_behaviour_no": 0,
         "supported_detections": 60,
         "supported_with_benign_trigger": 0,
+        "supported_with_context": 3,
+        "supported_with_unrelated": 0,
         "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 60,
         "unsupported_detections": 0,
+        "unsupported_reasons": {},
         "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
@@ -1202,25 +1336,15 @@
         "variants": 1
       },
       "citation_composition": {
-        "attributed_malicious": 420,
-        "benign_context": 3,
-        "benign_unsupported": 0,
         "cited_events": 423,
-        "other_malicious": 0
+        "essential": 420,
+        "legitimate_context": 3,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
       },
       "detection": {
-        "f1": {
-          "undefined": null,
-          "value": 1.0
-        },
-        "precision": {
-          "denominator": 60,
-          "interval": null,
-          "numerator": 60,
-          "undefined": null,
-          "value": 1.0
-        },
-        "recall": {
+        "actor_recall": {
           "denominator": 20,
           "interval": {
             "high": 1.0,
@@ -1229,6 +1353,17 @@
             "method": "wilson"
           },
           "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 60,
+          "interval": null,
+          "numerator": 60,
           "undefined": null,
           "value": 1.0
         }
@@ -1404,7 +1539,7 @@
       "development/background_only.labels.yaml": "6a43f6222be956419aef0e1b97af6f8d20b2a43aafc1041a23edd9c61e6012e0",
       "development/brute_force_c2.labels.yaml": "3511527fca9c2ab4ae0afd39abf8711a8edf8ada76ab34fc055711cf010daa97"
     },
-    "git_commit": "5bfc666e0b364725fd1ff0f832f7aeb732ef64a4",
+    "git_commit": "800c03425326ccbf30b80d2e5caf3a0d1a31584c",
     "git_dirty": false,
     "manifest_sha256": "a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da",
     "manifest_status": "open",
@@ -1443,6 +1578,6 @@
     "split": "development",
     "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc"
   },
-  "schema_version": "2",
+  "schema_version": "3",
   "split": "development"
 }
