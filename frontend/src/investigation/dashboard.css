@@ -884,3 +884,72 @@
 .ledger .limits:empty {
   display: none;
 }
+/* Selection: everything that does not cite the focused event steps back. */
+.matrix.focused .marking:not(.current),
+.matrix.focused .brackets button:not(.lit) {
+  opacity: 0.38;
+}
+.matrix.focused .marking:not(.current):is(:hover, :focus-visible),
+.matrix.focused .brackets button:not(.lit):is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.targets button {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+}
+.targets button > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 12px;
+}
+.targets button small {
+  color: var(--dim);
+  font-size: 11px;
+}
+.desk .brackets .tip {
+  top: -26px;
+  left: 0;
+  width: max-content;
+  max-width: 420px;
+  white-space: normal;
+  pointer-events: none;
+}
+/* Horizontal overflow behind macOS overlay scrollbars is invisible; keep the bar on screen. */
+.ledger .scroll::-webkit-scrollbar {
+  height: 10px;
+  width: 10px;
+}
+.ledger .scroll::-webkit-scrollbar-thumb {
+  background: #4a5058;
+  border-radius: 5px;
+  border: 2px solid var(--ground);
+}
+.ledger .scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.desk .audit input {
+  min-width: 260px;
+}
+/* A closed investigation has no next step: the last stage reads as complete, not pending. */
+.life span.final {
+  color: var(--green);
+  font-weight: 600;
+}
+.life span.done.final:before {
+  color: var(--green);
+}
+@media (max-width: 760px) {
+  .life span.final {
+    font-size: 12px;
+    white-space: nowrap;
+    border-color: var(--green);
+  }
+  .life span.final:before {
+    display: inline;
+    content: "Step " attr(data-step) " · ";
+    color: inherit;
+    margin: 0;
+  }
+}

@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useRef } from "react";
 import { Globe, Server, User } from "lucide-react";
 import { groupEvents, ledgerModel, eventTitle, endpoints } from "./ledgerModel";
 import { Chips } from "./Evidence";
-import { clock } from "./format";
+import { clock, human } from "./format";
 import { Pager, State, type Detail, type Graph, type Inspect } from "./shared";
 const LIMIT = 36;
 export function Ledger({
@@ -54,6 +54,8 @@ export function Ledger({
   for (let k = 0; k < shown.length; k++)
     if (!ticks.length || points[k] - points[ticks.at(-1)!] >= 5) ticks.push(k);
   const other = d.events.length - events.length;
+  // The narrowest width at which every column stays legible. IncidentView reads it to fold panels.
+  const minWidth = Math.max(610, (points.at(-1) ?? 0) * 10 + 310);
   return (
     <div className="ledger">
       {(events.length > LIMIT || other > 0) && (
@@ -70,7 +72,12 @@ export function Ledger({
             </button>
           )}
           <Pager page={currentPage} count={Math.ceil(groups.length / LIMIT)} set={set} />
-          {other > 0 && <span>{other} citations without entity edges · see List</span>}
+          {other > 0 && (
+            <span>
+              {other} {other === 1 ? "event has" : "events have"} no entity edges in the incident graph (for
+              example, verification evidence) · see List or Response
+            </span>
+          )}
         </div>
       )}
       <div className="scroll" ref={scroll}>
@@ -98,7 +105,7 @@ export function Ledger({
             ))}
           </div>
         ) : (
-          <div className="matrix" style={{ minWidth: Math.max(610, (points.at(-1) ?? 0) * 10 + 310) }}>
+          <div className={"matrix" + (focus ? " focused" : "")} data-min={minWidth} style={{ minWidth }}>
             <small>Entities</small>
             <div className="ticks">
               {shown.map(([e], i) =>
@@ -166,16 +173,32 @@ export function Ledger({
               })}
             </div>
             <div>
-              {visible.map((r) => (
-                <div className="lane targets" key={r.node.node_id}>
-                  {r.actions.length > 0 && (
-                    <button onClick={respond}>
-                      <code>{r.actions.at(-1)!.action_type}</code>
-                      <State value={r.actions.at(-1)!.status} />
-                    </button>
-                  )}
-                </div>
-              ))}
+              {visible.map((r) => {
+                // Newest first. Older proposals stay visible so a reopened case shows its history.
+                const recent = [...r.actions].reverse();
+                return (
+                  <div className="lane targets" key={r.node.node_id}>
+                    {recent.length > 0 && (
+                      <button
+                        onClick={respond}
+                        aria-label={
+                          "Review response for " +
+                          r.node.label +
+                          ": " +
+                          recent.map((a) => a.action_type + " " + human(a.status)).join(", ")
+                        }
+                      >
+                        {recent.slice(0, 2).map((a) => (
+                          <span key={a.action_id}>
+                            <code>{a.action_type}</code> <State value={a.status} />
+                          </span>
+                        ))}
+                        {recent.length > 2 && <small>+{recent.length - 2} more</small>}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             <small>Detections</small>
             <div className="brackets">
@@ -189,19 +212,14 @@ export function Ledger({
                   <button
                     className={focus && ids.has(focus) ? "lit" : ""}
                     key={det.detection_id}
-                    aria-label={det.title}
+                    aria-label={det.title + " · rule score " + det.score.toFixed(2)}
                     onClick={() => inspect(det.event_ids)}
                   >
-                    <span style={{ left: Math.min(start, 38) + "%" }}>
-                      ◇{" "}
-                      {det.detector_id === "auth.failed_then_successful_login"
-                        ? "Failed logins, then a success"
-                        : det.detector_id === "net.first_seen_destination_after_login"
-                          ? "First-seen destination after login"
-                          : det.detector_id === "net.beacon_periodicity"
-                            ? "Periodic beaconing · port " + det.attributes.destination_port
-                            : det.title}{" "}
-                      <code>{det.score.toFixed(2)}</code>
+                    <span aria-hidden style={{ left: Math.min(start, 38) + "%" }}>
+                      ◇ <code>{det.score.toFixed(2)}</code> {det.title}
+                    </span>
+                    <span className="tip" role="tooltip">
+                      {det.title} · rule score {det.score.toFixed(2)} · {det.event_ids.length} events
                     </span>
                     <i style={{ left: start + "%", width: end - start + "%" }} />
                     {hits.map((k) => (

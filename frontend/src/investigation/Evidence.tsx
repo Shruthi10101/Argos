@@ -192,7 +192,7 @@ export function Inspector({
             return ps.length ? (
               <details key={h.hypothesis_id} className="line">
                 <summary>
-                  {ps.length} checks in “{h.title}”
+                  {ps.length} {ps.length === 1 ? "check" : "checks"} in “{h.title}”
                 </summary>
                 {ps.map((p) => (
                   <p key={p.predicate_id}>

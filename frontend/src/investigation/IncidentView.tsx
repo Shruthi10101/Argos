@@ -1,12 +1,21 @@
-import { useState, useRef, useEffect, lazy, Suspense, type ReactNode } from "react";
-import { Maximize, Minimize, PanelLeft, X } from "lucide-react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  lazy,
+  Suspense,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Maximize, Minimize, PanelLeft } from "lucide-react";
 import { shortId } from "../api/client";
 import { Ledger } from "./Ledger";
 import { Inspector, Hypotheses, EvidenceList } from "./Evidence";
 import { Response, type Commands } from "./Response";
 import { Audit } from "./Audit";
 import { Timeline } from "./Timeline";
-import { clock, human, jump, useMobile } from "./format";
+import { clock, human, jump, sentence, useMobile } from "./format";
 import { State, type Detail, type Graph } from "./shared";
 const Network = lazy(() => import("./EvidenceGraph").then((x) => ({ default: x.EvidenceGraph })));
 function InspectorPanel({
@@ -35,6 +44,47 @@ function InspectorPanel({
     <div className={"side " + (wide ? "expanded" : "")}>{children}</div>
   );
 }
+// Width below which the network and list views stop being readable.
+const MIN_VIEW = 520;
+// Room for a vertical scrollbar in the ledger, which takes layout space (dashboard.css).
+const GUTTER = 12;
+/**
+ * Fold the hypotheses panel only when the inspector would otherwise squeeze the evidence view
+ * below its own minimum width. Measured, not guessed from the window size: a 1440px MacBook Air
+ * with a short window and a 1600px desktop need different answers.
+ */
+function useTight(panels: RefObject<HTMLDivElement | null>, active: boolean, mode: string) {
+  const [tight, setTight] = useState(false);
+  const hypWidth = useRef(0);
+  useLayoutEffect(() => {
+    const el = panels.current;
+    if (!active || !el) {
+      setTight(false);
+      return;
+    }
+    const check = () => {
+      const hyp = el.querySelector<HTMLElement>(":scope > .hyp");
+      if (hyp) hypWidth.current = hyp.offsetWidth;
+      const side = el.querySelector<HTMLElement>(":scope > .side");
+      if (!side) return;
+      const beside = getComputedStyle(side).position === "absolute" ? 0 : side.offsetWidth;
+      const matrix = el.querySelector<HTMLElement>(".matrix[data-min]");
+      const need = mode === "Ledger" && matrix ? Number(matrix.dataset.min) : MIN_VIEW;
+      setTight(el.clientWidth - hypWidth.current - beside < need + GUTTER);
+    };
+    check();
+    const resized = new ResizeObserver(check);
+    resized.observe(el);
+    // A ledger page with longer gaps needs more width; re-check when its minimum changes.
+    const paged = new MutationObserver(check);
+    paged.observe(el, { subtree: true, childList: true, attributeFilter: ["data-min"] });
+    return () => {
+      resized.disconnect();
+      paged.disconnect();
+    };
+  }, [panels, active, mode]);
+  return tight;
+}
 function Lifecycle({ d }: { d: Detail }) {
   const state = d.incident.investigation_state;
   const closed = ["closed_benign", "resolved"].includes(state);
@@ -44,7 +94,7 @@ function Lifecycle({ d }: { d: Detail }) {
     "Your decision",
     "Executing",
     "Verifying",
-    closed ? human(state) : "Resolved",
+    closed ? sentence(human(state)) : "Resolved",
   ];
   const active = closed
     ? 5
@@ -66,7 +116,9 @@ function Lifecycle({ d }: { d: Detail }) {
         stages.map((s, i) => (
           <span
             key={s}
-            className={i === active ? "active" : i < active ? "done" : ""}
+            className={
+              closed && i === active ? "done final" : i < active ? "done" : i === active ? "active" : ""
+            }
             data-step={i + 1}
             aria-current={i === active ? "step" : undefined}
           >
@@ -92,6 +144,7 @@ export function IncidentView({
     [wide, expand] = useState(false);
   const [ids, select] = useState<string[]>([]);
   const origin = useRef<HTMLElement | null>(null);
+  const panels = useRef<HTMLDivElement>(null);
   const [n, index] = useState(0);
   const focus = ids[n];
   const main = tab === "investigation" || tab === "evidence";
@@ -111,7 +164,11 @@ export function IncidentView({
     zoom(false);
     expand(false);
   }, [tab]);
-  const folded = collapsed ?? (!!focus && window.innerWidth < 1400);
+  const tight = useTight(panels, !!focus && !mobile && !wide, mode);
+  const folded = collapsed ?? tight;
+  const citing = focus
+    ? d.hypotheses.flatMap((h) => h.predicates).filter((p) => p.event_ids.includes(focus)).length
+    : 0;
   const pending = d.actions.filter((x) => x.status === "proposed").length;
   const canAct = ["executing", "awaiting_approval"].includes(d.incident.investigation_state);
   const respond = () => {
@@ -192,12 +249,17 @@ export function IncidentView({
           </div>
         )}
       </div>
-      <div className="panels">
+      <div className="panels" ref={panels}>
         {main &&
           (!mobile || tab !== "evidence") &&
           (folded && !mobile ? (
-            <button className="fold" aria-label="Show hypotheses" onClick={() => fold(false)}>
+            <button
+              className="fold"
+              aria-label={"Show hypotheses" + (citing ? ", " + citing + " checks cite this event" : "")}
+              onClick={() => fold(false)}
+            >
               <PanelLeft size={16} /> Hypotheses · {d.hypotheses.length}
+              {citing > 0 && <b> · {citing} cite this event</b>}
             </button>
           ) : (
             <Hypotheses d={d} focus={focus} inspect={inspect} />
@@ -218,7 +280,7 @@ export function IncidentView({
                 <span>
                   {canAct && pending
                     ? pending + " proposed actions awaiting a decision. "
-                    : human(d.incident.investigation_state) + ". "}
+                    : sentence(human(d.incident.investigation_state)) + ". "}
                   Actions affect only the simulation.
                 </span>
                 <button className="primary" onClick={respond}>
@@ -245,9 +307,6 @@ export function IncidentView({
                   onClick={() => index(n + 1)}
                 >
                   →
-                </button>
-                <button aria-label="Dismiss citations" onClick={close}>
-                  <X size={14} />
                 </button>
               </div>
             )}
