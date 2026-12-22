@@ -6,12 +6,12 @@ and environment. Timings are written to a separate file and never appear here (Â
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from argos_evaluation.metrics import INCIDENT_CLASSES, VERDICTS, RunCounts
 from argos_evaluation.ratios import F1, PRF, Ratio, prf, proportion, ratio
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 
 DISCLOSURE = (
     "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and "
@@ -149,9 +149,58 @@ class EvaluationResult(_Model):
     overall: Section
     per_family: dict[str, Section]
     per_variant: dict[str, Section]
+    variant_family: dict[str, str]  # variant ID -> family
     missed_attacks: tuple[str, ...]
     merged_attacks: tuple[str, ...]
     applicability: tuple[MetricStatus, ...]
+
+    @model_validator(mode="after")
+    def _reconciles(self) -> EvaluationResult:
+        """Overall, per-family and per-variant sample sizes must agree (refuses a result whose
+        breakdowns were edited, truncated or assembled inconsistently)."""
+        seeds = self.provenance.seeds
+        if not seeds or len(set(seeds)) != len(seeds):
+            raise ValueError("seeds must be present and distinct")
+        if set(self.per_variant) != set(self.variant_family):
+            raise ValueError("per-variant sections and the variant-family map disagree")
+        if set(self.per_family) != set(self.variant_family.values()):
+            raise ValueError("per-family sections and the variant-family map disagree")
+        for vid, section in self.per_variant.items():
+            if section.sample_sizes.variants != 1:
+                raise ValueError(f"variant {vid} must count exactly one variant")
+            if section.sample_sizes.runs != len(seeds):
+                raise ValueError(
+                    f"variant {vid} has {section.sample_sizes.runs} runs, not one "
+                    f"per seed ({len(seeds)})"
+                )
+        groups = {
+            family: [self.per_variant[v] for v, f in self.variant_family.items() if f == family]
+            for family in self.per_family
+        }
+        checks = [(f"family {f}", self.per_family[f], parts) for f, parts in groups.items()]
+        checks.append(("overall", self.overall, list(self.per_variant.values())))
+        for name, total, parts in checks:
+            if total.sample_sizes.variants != len(parts):
+                raise ValueError(
+                    f"{name} counts {total.sample_sizes.variants} variants, not {len(parts)}"
+                )
+            for field in ADDITIVE_SIZES:
+                expected = sum(getattr(p.sample_sizes, field) for p in parts)
+                if getattr(total.sample_sizes, field) != expected:
+                    raise ValueError(f"{name} {field} does not equal the sum of its variants")
+        return self
+
+
+# Sample sizes that add up across variants (``variants`` is checked separately).
+ADDITIVE_SIZES = (
+    "runs",
+    "events",
+    "malicious_events",
+    "detections",
+    "malicious_actors",
+    "lookalike_actors",
+    "incidents",
+)
 
 
 APPLICABILITY: tuple[MetricStatus, ...] = (

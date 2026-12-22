@@ -3,6 +3,16 @@
 Only this package reads them. A manifest lists every variant of a split with SHA-256 hashes of its
 scenario spec and label file, plus a hash over the whole listing. ``load_manifest`` refuses to
 proceed if any hash differs, so results always correspond to exactly the files recorded.
+
+Matching hashes only prove the files are the recorded ones, not that they make sense. Semantic
+validation is separate (``load_manifest`` for the listing, ``load_variants`` for each variant):
+
+* the seed range is ordered and every (variant, seed) evaluation unit is unique;
+* no variant ID, label file or scenario spec appears twice;
+* each label file's split is the manifest's split;
+* each label file names exactly the scripted actors the scenario spec defines, none reserved for
+  background actors, with the maliciousness the simulator gives them;
+* YAML mappings never repeat a key (PyYAML would otherwise keep the last one silently).
 """
 
 from __future__ import annotations
@@ -14,11 +24,39 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field
+from argos_ingestion.scenario import ScenarioSpec, parse_scenario
+from argos_ingestion.simulator import BACKGROUND_PREFIX, actor_inventory
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 MANIFESTS = DATA / "manifests"
 Split = Literal["development", "held-out", "public"]
+IDENTIFIER = r"^[a-z0-9][a-z0-9_.-]*$"
+
+
+class ManifestError(ValueError):
+    """A manifest or label file is missing, malformed, inconsistent, or does not match its
+    recorded hash."""
+
+
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """Safe loader that refuses a mapping with a repeated key."""
+
+
+def _unique_mapping(loader: yaml.SafeLoader, node: yaml.MappingNode) -> dict[object, object]:
+    seen: set[object] = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=True)
+        if key in seen:
+            raise ManifestError(f"duplicate key {key!r} in a YAML mapping")
+        seen.add(key)
+    return loader.construct_mapping(node, deep=True)
+
+
+_UniqueKeyLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    _unique_mapping,
+)
 
 
 class _Model(BaseModel):
@@ -32,8 +70,8 @@ class ActorLabel(_Model):
 
 
 class VariantLabels(_Model):
-    variant_id: str
-    family: str
+    variant_id: str = Field(pattern=IDENTIFIER)
+    family: str = Field(pattern=IDENTIFIER)
     split: Split
     actors: dict[str, ActorLabel] = Field(default_factory=dict)
 
@@ -50,8 +88,14 @@ class VariantEntry(_Model):
 
 
 class SeedRange(_Model):
-    first: int = Field(ge=0)
-    last: int = Field(ge=0)
+    first: StrictInt = Field(ge=0)
+    last: StrictInt = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> SeedRange:
+        if self.last < self.first:
+            raise ValueError("seed range is reversed (last < first)")
+        return self
 
     def values(self) -> list[int]:
         return list(range(self.first, self.last + 1))
@@ -61,12 +105,29 @@ class Manifest(_Model):
     split: Split
     status: Literal["open", "sealed", "exposed"]
     seeds: SeedRange
-    variants: tuple[VariantEntry, ...]
+    variants: tuple[VariantEntry, ...] = Field(min_length=1)
     manifest_sha256: str
 
+    @model_validator(mode="after")
+    def _distinct_entries(self) -> Manifest:
+        labels = [entry.labels for entry in self.variants]
+        specs = [entry.spec for entry in self.variants]
+        if len(set(labels)) != len(labels):
+            raise ValueError("a label file is listed more than once")
+        if len(set(specs)) != len(specs):
+            raise ValueError("a scenario spec is listed more than once")
+        return self
 
-class ManifestError(ValueError):
-    """A manifest or label file is missing, malformed, or does not match its recorded hash."""
+
+def check_seeds(seeds: list[int]) -> list[int]:
+    """Seeds chosen for a run: at least one, non-negative integers, no repeats."""
+    if not seeds:
+        raise ManifestError("no seeds to run")
+    if any(type(s) is not int or s < 0 for s in seeds):
+        raise ManifestError("seeds must be non-negative integers")
+    if len(set(seeds)) != len(seeds):
+        raise ManifestError("a seed is listed more than once (duplicate evaluation units)")
+    return seeds
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -91,7 +152,7 @@ def manifest_path(split: Split) -> Path:
 def _read_yaml(path: Path) -> dict[str, object]:
     if not path.is_file():
         raise ManifestError(f"missing file {path.name}")
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    loaded = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)  # noqa: S506
     if not isinstance(loaded, dict):
         raise ManifestError(f"{path.name} is not a mapping")
     return loaded
@@ -99,7 +160,10 @@ def _read_yaml(path: Path) -> dict[str, object]:
 
 def load_manifest(split: Split, data: Path = DATA) -> Manifest:
     raw = _read_yaml(data / "manifests" / f"{split}.yaml")
-    manifest = Manifest.model_validate(raw)
+    try:
+        manifest = Manifest.model_validate(raw)
+    except ValueError as exc:  # pydantic.ValidationError is a ValueError
+        raise ManifestError(f"{split} manifest is invalid: {_first_error(exc)}") from exc
     if manifest.split != split:
         raise ManifestError("manifest split does not match its file name")
     if listing_hash(raw) != manifest.manifest_sha256:
@@ -112,8 +176,74 @@ def load_manifest(split: Split, data: Path = DATA) -> Manifest:
     return manifest
 
 
+def _first_error(exc: ValueError) -> str:
+    errors = getattr(exc, "errors", None)
+    if callable(errors):
+        first = errors()[0]
+        where = ".".join(str(p) for p in first.get("loc", ()))
+        return f"{where}: {first.get('msg', '')}" if where else str(first.get("msg", ""))
+    return str(exc)
+
+
 def load_labels(entry: VariantEntry, data: Path = DATA) -> VariantLabels:
-    return VariantLabels.model_validate(_read_yaml(data / entry.labels))
+    try:
+        return VariantLabels.model_validate(_read_yaml(data / entry.labels))
+    except ManifestError:
+        raise
+    except ValueError as exc:
+        raise ManifestError(f"{entry.labels} is invalid: {_first_error(exc)}") from exc
+
+
+def load_spec(entry: VariantEntry) -> ScenarioSpec:
+    spec = parse_scenario(bundled_spec_text(entry.spec.bundled).decode("utf-8"))
+    if spec.scenario_id != entry.spec.bundled:
+        raise ManifestError(f"scenario {entry.spec.bundled} declares a different scenario_id")
+    return spec
+
+
+def check_actor_inventory(spec: ScenarioSpec, labels: VariantLabels) -> None:
+    """The label file must name exactly the scenario's scripted actors, with the simulator's
+    maliciousness, and no identity reserved for background actors."""
+    inventory = actor_inventory(spec)
+    names = [actor.name for actor in inventory]
+    repeated = sorted({n for n in names if names.count(n) > 1})
+    if repeated:
+        raise ManifestError(f"scenario {spec.scenario_id} repeats actor identities: {repeated}")
+    where = f"{labels.variant_id}"
+    reserved = sorted(a for a in labels.actors if a.startswith(BACKGROUND_PREFIX))
+    if reserved:
+        raise ManifestError(f"{where}: actor names reserved for background actors: {reserved}")
+    scripted = {actor.name: actor.malicious for actor in inventory if actor.scripted}
+    missing = sorted(set(scripted) - set(labels.actors))
+    if missing:
+        raise ManifestError(f"{where}: scripted actors missing from the label file: {missing}")
+    unknown = sorted(set(labels.actors) - set(scripted))
+    if unknown:
+        raise ManifestError(f"{where}: label file names actors not in the scenario: {unknown}")
+    wrong = sorted(a for a, label in labels.actors.items() if label.malicious != scripted[a])
+    if wrong:
+        raise ManifestError(f"{where}: maliciousness disagrees with the scenario for {wrong}")
+
+
+def load_variants(
+    manifest: Manifest, data: Path = DATA
+) -> list[tuple[VariantEntry, VariantLabels, ScenarioSpec]]:
+    """Semantic validation of every variant of a hash-checked manifest (module docstring)."""
+    found: list[tuple[VariantEntry, VariantLabels, ScenarioSpec]] = []
+    seen: set[str] = set()
+    for entry in manifest.variants:
+        labels = load_labels(entry, data)
+        if labels.split != manifest.split:
+            raise ManifestError(
+                f"{entry.labels} says split {labels.split}; the manifest is {manifest.split}"
+            )
+        if labels.variant_id in seen:
+            raise ManifestError(f"variant ID {labels.variant_id} is used more than once")
+        seen.add(labels.variant_id)
+        spec = load_spec(entry)
+        check_actor_inventory(spec, labels)
+        found.append((entry, labels, spec))
+    return found
 
 
 def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
@@ -146,10 +276,14 @@ def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
         "variants": variants,
     }
     fields["manifest_sha256"] = listing_hash(fields)
+    try:
+        manifest = Manifest.model_validate(fields)
+    except ValueError as exc:
+        raise ManifestError(f"{split} manifest is invalid: {_first_error(exc)}") from exc
     header = (
         "# Generated by `argos manifest refresh`; edit labels or variants, then refresh.\n"
         "# Hashes: SHA-256 of each file's bytes; manifest_sha256 covers the canonical JSON of\n"
         "# every field above it.\n"
     )
     path.write_text(header + yaml.safe_dump(fields, sort_keys=False), encoding="utf-8")
-    return Manifest.model_validate(fields)
+    return manifest

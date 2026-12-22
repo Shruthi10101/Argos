@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
 from argos_evaluation import provenance
 from argos_evaluation.harness import observe, variants
 from argos_evaluation.manifest import (
+    DATA,
     Manifest,
+    ManifestError,
     Split,
     bundled_spec_text,
+    check_seeds,
     load_manifest,
     sha256_bytes,
 )
@@ -38,10 +42,13 @@ def evaluate(
     seeds: Sequence[int] | None = None,
     command: Sequence[str] = (),
     manifest: Manifest | None = None,
+    data: Path = DATA,
 ) -> EvaluationResult:
-    manifest = manifest or load_manifest(split)
-    chosen = list(seeds) if seeds is not None else manifest.seeds.values()
-    found = variants(manifest)
+    manifest = manifest or load_manifest(split, data)
+    if manifest.split != split:
+        raise ManifestError("manifest split differs from the requested split")
+    chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
+    found = variants(manifest, data)
     overall = RunCounts()
     per_variant: dict[str, RunCounts] = {}
     per_family: dict[str, RunCounts] = {}
@@ -54,6 +61,7 @@ def evaluate(
         family_variants.setdefault(variant.family, []).append(variant.variant_id)
         per_family.setdefault(variant.family, RunCounts()).add(counts)
         overall.add(counts)
+    variant_family = {v.variant_id: v.family for v in found}
 
     def recalls(ids: list[str]) -> list[Ratio]:
         return [_recall(per_variant[i]) for i in ids]
@@ -94,6 +102,7 @@ def evaluate(
             vid: section(c, variants=1, variant_recalls=recalls([vid]))
             for vid, c in sorted(per_variant.items())
         },
+        variant_family=dict(sorted(variant_family.items())),
         missed_attacks=tuple(overall.missed),
         merged_attacks=tuple(overall.merged),
         applicability=APPLICABILITY,
@@ -129,7 +138,7 @@ def nearest_rank(values: Sequence[float], percentile: float) -> float:
 def measure(split: Split, *, seeds: Sequence[int] | None, repetitions: int) -> Timings:
     """Pipeline time for the whole split (run + observe; scoring excluded), one warm-up first."""
     manifest = load_manifest(split)
-    chosen = list(seeds) if seeds is not None else manifest.seeds.values()
+    chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
     found = variants(manifest)
 
     def once() -> int:

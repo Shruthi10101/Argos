@@ -19,7 +19,14 @@ from pathlib import Path
 from typing import cast
 
 from argos_evaluation.evaluate import evaluate, measure
-from argos_evaluation.manifest import ManifestError, Split, load_manifest, refresh_manifest
+from argos_evaluation.manifest import (
+    ManifestError,
+    Split,
+    load_manifest,
+    load_variants,
+    refresh_manifest,
+)
+from argos_evaluation.metrics import LabelError
 from argos_evaluation.report import render
 from argos_evaluation.schema import EvaluationResult
 
@@ -65,7 +72,11 @@ def _compare(first: Path, second: Path) -> int:
     loaded = []
     for path in (first, second):
         data = json.loads(path.read_text(encoding="utf-8"))
-        EvaluationResult.model_validate(data)
+        try:
+            EvaluationResult.model_validate(data)
+        except ValueError:  # pydantic.ValidationError, including failed reconciliation
+            print(f"{path.name} is not a valid, internally consistent result")
+            return 1
         data.pop("provenance")
         loaded.append(data)
     differing = sorted(
@@ -91,7 +102,7 @@ def _eval(args: argparse.Namespace, argv: Sequence[str]) -> int:
         return 2
     try:
         result = evaluate(split, seeds=args.seeds, command=("argos", *argv))
-    except ManifestError as exc:
+    except (ManifestError, LabelError) as exc:
         print(f"manifest problem: {exc}", file=sys.stderr)
         return 2
     payload = json.dumps(result.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
@@ -118,6 +129,7 @@ def _manifest(args: argparse.Namespace) -> int:
         for split in splits:
             refresh = args.action == "refresh"
             manifest = refresh_manifest(split) if refresh else load_manifest(split)
+            load_variants(manifest)  # semantic checks, beyond hashes
             print(f"{split}: {manifest.status}, {len(manifest.variants)} variant(s), ok")
     except ManifestError as exc:
         print(f"manifest problem: {exc}", file=sys.stderr)

@@ -38,6 +38,10 @@ from argos_ingestion.scenario import (
 )
 
 SOURCE = "simulator"
+BACKGROUND_PREFIX = "bg-"  # reserved for background actors
+SCRIPTED_PREFIX = "actor-"
+# Whether each scripted actor type is malicious; the single source for labels and inventories.
+MALICIOUS_BY_TYPE: dict[str, bool] = {"brute_force_c2": True, "admin_typo": False}
 
 
 class Outcome(StrEnum):
@@ -69,6 +73,35 @@ class GroundTruthLabel:
     actor: str
     malicious: bool
     phase: str
+
+
+@dataclass(frozen=True)
+class ActorIdentity:
+    """One actor a scenario defines: background (``bg-*``) or scripted (``actor-<index>``)."""
+
+    name: str
+    malicious: bool
+    scripted: bool
+
+
+def actor_inventory(spec: ScenarioSpec) -> tuple[ActorIdentity, ...]:
+    """Every actor the simulator creates for ``spec``, in creation order, without running it.
+
+    Names may repeat if the spec repeats a user or host name; callers that need unique
+    identities must check.
+    """
+    background = [
+        ActorIdentity(f"{BACKGROUND_PREFIX}login-{user.name}", False, False) for user in spec.users
+    ] + [
+        ActorIdentity(f"{BACKGROUND_PREFIX}net-{host.hostname}", False, False)
+        for host in spec.hosts
+        if host.destinations
+    ]
+    scripted = [
+        ActorIdentity(f"{SCRIPTED_PREFIX}{index}", MALICIOUS_BY_TYPE[actor.type], True)
+        for index, actor in enumerate(spec.actors)
+    ]
+    return (*background, *scripted)
 
 
 @dataclass
@@ -118,16 +151,20 @@ class Simulator:
         self._schedule(len(self._actors) - 1, next(gen))
 
     def _build_actors(self) -> None:
+        identities = iter(actor_inventory(self.spec))
         for user in self.spec.users:
-            self._add_actor(f"bg-login-{user.name}", False, self._background_logins(user))
+            self._add_identity(next(identities), self._background_logins(user))
         for host in self.spec.hosts:
             if host.destinations:
-                self._add_actor(f"bg-net-{host.hostname}", False, self._background_net(host))
+                self._add_identity(next(identities), self._background_net(host))
         for index, actor in enumerate(self.spec.actors):
             if isinstance(actor, BruteForceC2Actor):
-                self._add_actor(f"actor-{index}", True, self._brute_force_c2(actor, index))
+                self._add_identity(next(identities), self._brute_force_c2(actor, index))
             elif isinstance(actor, AdminTypoActor):
-                self._add_actor(f"actor-{index}", False, self._admin_typo(actor, index))
+                self._add_identity(next(identities), self._admin_typo(actor, index))
+
+    def _add_identity(self, identity: ActorIdentity, gen: ActorGen) -> None:
+        self._add_actor(identity.name, identity.malicious, gen)
 
     def _schedule(self, actor_index: int, intent: Intent) -> None:
         self._actors[actor_index].pending = intent

@@ -242,6 +242,25 @@ variants:
 manifest_sha256: ...      # over the canonical listing above
 ```
 
+**Semantic validation.** Matching hashes prove only that the files are the recorded ones. The
+harness also refuses, before running anything:
+
+- a seed range that is reversed, negative or not made of integers, and any repeated seed, so
+  every (variant, seed) evaluation unit is unique;
+- a manifest with no variants, or one listing the same label file or scenario spec twice;
+- a variant ID used twice, or one that is not a lower-case identifier;
+- a label file whose `split` differs from the manifest's;
+- a label file that does not name **exactly** the scripted actors the scenario spec defines
+  (`actor-<index>`, one per entry in `actors`, from the simulator's actor inventory). That covers
+  missing actors, actors the spec does not define, and names reserved for background actors
+  (`bg-*`). It is checked against the spec, not against the actors seen in emitted events;
+- a label whose maliciousness differs from the simulator's for that actor type;
+- a scenario spec whose actor inventory repeats an identity (e.g. a repeated user name);
+- any YAML mapping with a repeated key.
+
+During a run, an event attributed to an actor outside the spec's inventory refuses the run. A
+result file must reconcile (§10.1) or `argos compare` reports it as invalid.
+
 ---
 
 ## 6. System under test and run procedure
@@ -621,6 +640,8 @@ a 3 × 3 matrix. The truth classes are:
 | A detector or alert type with no evaluator criterion | An unsupported finding with reason "no criterion"; counted, never credited (§7) |
 | Detection-level F1 | Not computed: precision is over detections, recall over actors (§7.1) |
 | Duplicate detection IDs in the scored list | Refused; the harness deduplicates first |
+| Duplicate variants, entries or seeds; split mismatch; label actors that differ from the spec's inventory | Refused before any run (§5.5) |
+| A result whose overall, per-family and per-variant sample sizes disagree | Refused when loaded (§10.1) |
 | Missed and merged attacks | Listed individually by variant, seed and actor (§7.3), next to every recall figure |
 
 ---
@@ -692,11 +713,16 @@ provenance:
   cli_args
 results:                           # sections per §7, each with counts, rates, intervals
   per_family, per_variant, per_case (fixtures)
+variant_family: {variant_id: family}
 not_applicable: [{metric, reason}]
 not_run: [...]
 timings:                           # optional; excluded from determinism comparison
 ```
 
+- **Reconciliation.** Loading a result checks that every per-variant section has one run per
+  seed; and that each family's, and the overall, runs, events, malicious events, detections,
+  malicious and look-alike actors, incidents and variant counts equal the sums over their
+  variants (`variant_family` says which variants belong to which family).
 - No raw log text, file contents, provider text, host user names or environment secrets appear
   in the output.
 - Event and incident IDs may appear, for traceability.
@@ -778,4 +804,5 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Event precision and recall defined over the predicted-positive set *P* (all cited events); attributed coverage and citation composition reported separately (§7.2) | Owner remediation request 4 |
 | 2026-12-22 | Behavioural support replaces the ½ citation share as primary detection truth: evaluator-owned per-detector criteria with essential, legitimate context and unrelated roles and reason codes for unsupported findings; citation share and trigger kept as secondary diagnostics (§7, §7.2, §7.3) | Owner correction: a malicious majority must not make a conclusion correct |
 | 2026-12-22 | Detection F1 removed; detection precision and actor recall reported separately, detection-level F1 undefined until detection opportunities are labelled (§7.1) | Owner correction: different evaluation units |
+| 2026-12-22 | Semantic input validation (§5.5): duplicate variants, entries and seeds, reversed seed ranges, label split, exact actor inventory from the spec, reserved and repeated identities, duplicate YAML keys; result reconciliation (§10.1); result schema version 4 | Independent review of `a5b4227`: input-integrity blockers |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

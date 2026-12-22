@@ -14,13 +14,16 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+from pathlib import Path
 
 from argos_api.platform import Platform
 from argos_core.detections import Detection
 from argos_core.events import Event, EventClass
 from argos_detection.detectors import Detector
+from argos_ingestion.simulator import actor_inventory
 
-from argos_evaluation.manifest import Manifest, load_labels
+from argos_evaluation.manifest import DATA, Manifest, load_variants
+from argos_evaluation.metrics import LabelError
 from argos_evaluation.observe import (
     ActorTruth,
     DetectionObs,
@@ -74,24 +77,31 @@ class Variant:
     family: str
     scenario_id: str
     actors: dict[str, ActorTruth]
+    inventory: frozenset[str]  # every actor the spec defines, background and scripted
 
 
-def variants(manifest: Manifest) -> list[Variant]:
-    found = []
-    for entry in manifest.variants:
-        labels = load_labels(entry)
-        found.append(
-            Variant(
-                variant_id=labels.variant_id,
-                family=labels.family,
-                scenario_id=entry.spec.bundled,
-                actors={
-                    name: ActorTruth(a.malicious, a.expected_hypothesis)
-                    for name, a in sorted(labels.actors.items())
-                },
-            )
+def variants(manifest: Manifest, data: Path = DATA) -> list[Variant]:
+    """The manifest's variants, after semantic validation (``manifest.load_variants``)."""
+    return [
+        Variant(
+            variant_id=labels.variant_id,
+            family=labels.family,
+            scenario_id=entry.spec.bundled,
+            actors={
+                name: ActorTruth(a.malicious, a.expected_hypothesis)
+                for name, a in sorted(labels.actors.items())
+            },
+            inventory=frozenset(actor.name for actor in actor_inventory(spec)),
         )
-    return found
+        for entry, labels, spec in load_variants(manifest, data)
+    ]
+
+
+def check_observed_actors(labels: dict[str, EventLabel], inventory: frozenset[str]) -> None:
+    """Every emitted event must come from an actor the scenario spec defines."""
+    unknown = sorted({label.actor for label in labels.values()} - inventory)
+    if unknown:
+        raise LabelError(f"events attributed to actors the scenario does not define: {unknown}")
 
 
 def observe(variant: Variant, seed: int) -> RunObs:
@@ -110,6 +120,7 @@ def observe(variant: Variant, seed: int) -> RunObs:
         event_id: EventLabel(actor=label.actor, malicious=label.malicious, phase=label.phase)
         for event_id, label in simulator.labels.items()
     }
+    check_observed_actors(labels, variant.inventory)
     detections = [
         DetectionObs(
             detection_id=d.detection_id,
