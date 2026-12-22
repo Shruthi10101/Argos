@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type Schemas } from "../api/client";
 import { jump } from "./format";
 import { type Sim, type Summary, type Detail, type Graph } from "./shared";
@@ -11,11 +11,16 @@ type Snapshot = {
   graph?: Graph;
 };
 export type Status = "loading" | "ready" | "stale" | "unsettled" | "error";
-/** Bound completions of a command started from one view; obsolete ones do nothing. */
+/** A command bound to the view that issued it (see "Request ownership" in docs/UI.md). */
 export type Command = {
-  current: () => boolean;
-  reload: () => Promise<void>;
-  stale: () => void;
+  /** Whether the issuing view (route incident and displayed generation) is still on screen. */
+  live: () => boolean;
+  /**
+   * Call when the command completed or was refused because its simulation was replaced. Never
+   * supersedes a load: reloads the issuing view if nothing is loading, otherwise waits for the
+   * load in flight and reloads after it only if that load still shows the issuing view.
+   */
+  settle: () => Promise<void>;
 };
 const empty: Snapshot = { sim: null, list: [], audit: [] };
 // Attempts before giving up on a snapshot that other clients keep changing.
@@ -52,83 +57,142 @@ async function current() {
   });
 }
 /**
- * One attempt at a coherent snapshot. Generation fencing: every part must come from the
- * simulation read first. Same-generation changes: the reads sit between two audit reads, and the
- * snapshot is kept only if the audit did not move and the parts agree with each other.
+ * One attempt at a coherent snapshot.
+ *
+ * Generation bracket: simulation reads open and close the attempt. Generation IDs are never
+ * reused, so equal generations at both ends mean no replacement happened in between.
+ * Change bracket: two audit reads inside it. Every investigation command and every change to the
+ * simulation's clock, event count or incidents appends an audit record under the server lock
+ * (backend/tests/phase1/test_audit_watermark.py), so an unchanged highest sequence means the
+ * reads between the two audit reads, including the simulation metadata that is published, saw
+ * one state.
  */
 async function read(target?: string, expected?: string): Promise<Read> {
   const sim = await current();
   if (!sim) return target ? { kind: "stale" } : { kind: "snapshot", snapshot: empty };
   if (expected && expected !== sim.generation_id) return { kind: "stale" };
   const before = await api.audit();
-  const [list, detail, graph] = target
-    ? await Promise.all([api.incidents(), api.incident(target), api.graph(target)])
-    : await api.incidents().then(async (list) => {
+  const parts = target
+    ? Promise.all([api.incidents(), api.incident(target), api.graph(target)])
+    : api.incidents().then(async (list) => {
         const first = list[0]?.incident_id;
         return [list, ...(first ? await Promise.all([api.incident(first), api.graph(first)]) : [])] as const;
       });
+  const [meta, [list, detail, graph]] = await Promise.all([current(), parts]);
   const after = await api.audit();
   const end = await current();
+  const generation = sim.generation_id;
   if (
-    end?.generation_id !== sim.generation_id ||
-    [detail, graph].some((x) => x && x.generation_id !== sim.generation_id)
+    meta?.generation_id !== generation ||
+    end?.generation_id !== generation ||
+    [detail, graph].some((x) => x && x.generation_id !== generation)
   )
     return { kind: "stale" };
   if (target && !list.some((i) => i.incident_id === target)) return { kind: "stale" };
-  if (mark(before) !== mark(after) || !agrees(list, after, detail, graph)) return { kind: "changed" };
-  return { kind: "snapshot", snapshot: { sim, list, audit: after, detail, graph } };
+  const ids = new Set(meta.incident_ids);
+  if (
+    mark(before) !== mark(after) ||
+    ids.size !== list.length ||
+    list.some((i) => !ids.has(i.incident_id)) ||
+    !agrees(list, after, detail, graph)
+  )
+    return { kind: "changed" };
+  return { kind: "snapshot", snapshot: { sim: meta, list, audit: after, detail, graph } };
 }
+type Pending = { target: string; generation: string; after: number; done: (() => void)[] };
 export function useWorkspace(id?: string) {
   const [data, set] = useState(empty);
   const [status, show] = useState<Status>("loading");
   const [scenarios, options] = useState<Schemas["ScenarioOut"][]>([]);
   const [running, setRunning] = useState(false);
-  // Request sequence: only the newest load may publish.
+  // Request ownership (docs/UI.md). Only the newest request may publish or change status.
   const seq = useRef(0);
-  // View lifecycle: bumped when the route target changes or a simulation starts.
-  const epoch = useRef(0);
-  // What the user is looking at now, for binding command completions.
+  // The load in flight, if any: its token.
+  const loading = useRef<number | null>(null);
+  // The incident in the route and the incident and generation on screen.
+  const route = useRef(id);
   const shown = useRef<{ id?: string; generation?: string }>({});
-  const reload = useCallback(async (target?: string, expected?: string) => {
-    const token = ++seq.current;
-    try {
-      const choices = await api.scenarios();
-      if (token !== seq.current) return;
-      options(choices);
-      for (let attempt = 1; ; attempt++) {
-        const result = await read(target, expected);
+  // A command that completed while a load was in flight, waiting for that load to finish.
+  const pending = useRef<Pending | null>(null);
+  const flow = useMemo(() => {
+    const owns = (target: string, generation: string) =>
+      route.current === target && shown.current.id === target && shown.current.generation === generation;
+    const release = (p: Pending | null) => p?.done.forEach((f) => f());
+    async function reload(target?: string, expected?: string): Promise<void> {
+      const token = ++seq.current;
+      loading.current = token;
+      try {
+        const choices = await api.scenarios();
         if (token !== seq.current) return;
-        if (result.kind === "snapshot") {
-          const { sim, detail } = result.snapshot;
-          shown.current = { id: detail?.incident.incident_id, generation: sim?.generation_id };
-          set(result.snapshot);
-          show("ready");
-          return;
+        options(choices);
+        for (let attempt = 1; ; attempt++) {
+          const result = await read(target, expected);
+          if (token !== seq.current) return;
+          if (result.kind === "snapshot") {
+            const { sim, detail } = result.snapshot;
+            shown.current = { id: detail?.incident.incident_id, generation: sim?.generation_id };
+            set(result.snapshot);
+            show("ready");
+            return;
+          }
+          if (result.kind === "stale" || attempt >= ATTEMPTS) {
+            shown.current = {};
+            show(result.kind === "stale" ? "stale" : "unsettled");
+            return;
+          }
         }
-        if (result.kind === "stale" || attempt >= ATTEMPTS) {
-          shown.current = {};
-          show(result.kind === "stale" ? "stale" : "unsettled");
-          return;
+      } catch (e) {
+        if (token !== seq.current) return;
+        shown.current = {};
+        show(e instanceof ApiError && e.status === 404 ? "stale" : "error");
+      } finally {
+        if (loading.current === token) loading.current = null;
+        // The newest load decides a deferred command: reload after it only if this load began
+        // before the command completed and still shows the command's view.
+        const p = pending.current;
+        if (p && token === seq.current) {
+          pending.current = null;
+          if (p.after === token && owns(p.target, p.generation))
+            void reload(p.target, p.generation).finally(() => release(p));
+          else release(p);
         }
       }
-    } catch (e) {
-      if (token !== seq.current) return;
-      shown.current = {};
-      show(e instanceof ApiError && e.status === 404 ? "stale" : "error");
     }
+    function settle(target: string, generation: string): Promise<void> {
+      if (!owns(target, generation)) return Promise.resolve();
+      if (loading.current === null) return reload(target, generation);
+      return new Promise((resolve) => {
+        const p = pending.current;
+        if (p && p.target === target && p.generation === generation) {
+          p.after = loading.current!;
+          p.done.push(resolve);
+        } else {
+          release(p);
+          pending.current = { target, generation, after: loading.current!, done: [resolve] };
+        }
+      });
+    }
+    // Starting a simulation ends every view: no command may reconcile into the new one.
+    function leave() {
+      const token = ++seq.current;
+      shown.current = {};
+      release(pending.current);
+      pending.current = null;
+      return token;
+    }
+    return { reload, settle, owns, leave };
   }, []);
+  const { reload } = flow;
   useEffect(() => {
     const requests = seq;
-    epoch.current++;
+    route.current = id;
     void reload(id);
     return () => {
       requests.current++;
     };
   }, [id, reload]);
   const run = async (scenario_id: string, seed: number | null) => {
-    const token = ++seq.current;
-    epoch.current++;
-    shown.current = {};
+    const token = flow.leave();
     setRunning(true);
     try {
       const next = await api.runSimulation({ scenario_id, seed });
@@ -145,27 +209,12 @@ export function useWorkspace(id?: string) {
       setRunning(false);
     }
   };
-  // Bind a command to the view that started it: the incident, its generation and the view's
-  // lifecycle. A completion after the user has moved on neither reloads nor warns.
   const command = useCallback(
-    (target: string, generation: string): Command => {
-      const origin = epoch.current;
-      const live = () =>
-        origin === epoch.current && shown.current.id === target && shown.current.generation === generation;
-      return {
-        current: live,
-        reload: async () => {
-          if (live()) await reload(target, generation);
-        },
-        stale: () => {
-          if (!live()) return;
-          seq.current++;
-          shown.current = {};
-          show("stale");
-        },
-      };
-    },
-    [reload],
+    (target: string, generation: string): Command => ({
+      live: () => flow.owns(target, generation),
+      settle: () => flow.settle(target, generation),
+    }),
+    [flow],
   );
   return { data, status, scenarios, running, run, reload, command };
 }

@@ -33,13 +33,15 @@ export function Response({ d, inspect, name, rename, command }: Commands & { d: 
     try {
       await work();
       // The user may have moved to another incident or simulation meanwhile: then do nothing.
-      if (!command.current()) return;
+      if (!command.live()) return;
       choose(null);
-      await command.reload();
+      await command.settle();
     } catch (e) {
-      if (!command.current()) return;
+      if (!command.live()) return;
+      // A refusal for a replaced simulation is settled like a success: the reconciling load
+      // reports the replacement, unless a newer load already shows another generation.
       if (e instanceof ApiError && e.status === 409 && /generation|replaced/i.test(e.message))
-        command.stale();
+        await command.settle();
       else fail(e instanceof Error ? e.message : "Command failed. Refresh to check the current state.");
     } finally {
       wait(false);
