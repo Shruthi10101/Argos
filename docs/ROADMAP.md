@@ -16,8 +16,9 @@ Acceptance criteria are written so a reviewer can check each one.
 | Phase | Theme | Status |
 | --- | --- | --- |
 | 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
-| 1 | Functional vertical slice (in-process) | **PR #4: review requested changes; remediation on `phase-1-vertical-slice`, awaiting focused re-review** |
-| 2 | Evaluation harness and data integrity | Not started |
+| 1 | Functional vertical slice (in-process) | Approved; merged in `35ccfd4` (PR #4) |
+| 1.5 | Interface redesign (graph-first workspace) | Approved; merged in `6da7126` (PR #5); closed |
+| 2 | Evaluation harness and data integrity | **In progress on `phase-2-evaluation`: specification ([EVALUATION.md](EVALUATION.md)) awaiting gate A review** |
 | 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
 | 4 | Detection depth (statistical and ML) | Not started |
 | 5 | Investigation depth (stateful hypotheses, retrieval, optional LLM) | Not started |
@@ -310,7 +311,10 @@ action → human approval → simulated execution → verification → resolve.
 **Out of scope:** Kafka, PostgreSQL, Neo4j, ML detectors, the LLM beyond the optional narrative,
 and public datasets.
 
-### Status (review remediation awaiting focused re-review)
+### Status (merged)
+
+Approved and merged in `35ccfd4` (PR #4). The history below is kept as the review record.
+
 
 Implemented on branch `phase-1-vertical-slice` (PR #4), based on `7f6d1c0`. Original code commits
 are `f20eaab` (workspace and domain), `78e46b0` (API and `/analyze`), `2fc7d9c` (dashboard) and
@@ -559,19 +563,69 @@ watermark (Phase 3); approver identity is self-declared.
   including the negative cases, into the development split. Reuse its evaluation calculations
   (per-case TP/FP/FN, micro P/R/F1, exact match) and benchmarking concepts (warm-up, nearest-rank
   percentiles, provenance, opt-in `--live` guard, no sensitive output). Then close PR #2.
-- **Frontend increment:** a read-only metrics page that renders committed harness output.
+- ~~**Frontend increment:** a read-only metrics page that renders committed harness output.~~
+  **Deferred** (owner, 2026-12-21). Phase 2 produces machine-readable JSON and generated Markdown
+  reports instead.
+
+### Revisions approved by the owner (2026-12-21)
+
+The full methodology is [EVALUATION.md](EVALUATION.md). It is the authority for metric
+definitions, splits, leakage controls, label formats and protocols.
+
+- **Held-out authorship:** Codex independently authors the held-out scenario variants after the
+  development specifications and the methodology are frozen. Nothing is tuned against held-out
+  cases. Once held-out results are exposed, that set is consumed for model selection, and a fresh
+  independent final test set is created when one is needed.
+- **PR #2 fixtures:** deterministic timestamp insertion (`synthetic-timestamp-v1`) is approved.
+  Original fixtures and labels are preserved byte for byte, the transformation is recorded,
+  original and transformed results are reported separately, and reports disclose that synthetic
+  timestamps cannot validate temporal detection quality.
+- **Public dataset:** OTRF Security-Datasets, Splunk attack_data, LANL and CIC-IDS are compared
+  from authoritative documentation on licence, size, labels, schema compatibility, evaluation
+  suitability and reproducibility. The most suitable is recommended. Nothing is downloaded before
+  owner approval.
+- **Metrics dashboard:** deferred (see Scope).
+- **PR #2 closure:** the owner closes PR #2 on GitHub after the fixture port is verified and
+  merged.
+- **Live LLM evaluation:** deferred entirely until explicitly authorised. The CLI has no live mode.
+- **No behaviour changes:** the Phase 1.5 implementation (`6da7126`) and its tests are preserved,
+  and baselines are taken on it before any detection change.
+- **Branch and gates:** one branch, `phase-2-evaluation`, with one logical commit group per
+  sub-step. Three review gates:
+  - **A:** the evaluation specification, before implementation;
+  - **B:** the harness, scenario library and public dataset adapter, before baseline execution;
+  - **C:** the final baseline results and a reproducibility review.
+
+| Step | Content | Gate |
+| --- | --- | --- |
+| 2.0 | Roadmap status correction; EVALUATION.md | A |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests | B |
+| 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex | B |
+| 2.3 | PR #2 fixture port and technique-mapping evaluation | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter | B |
+| 2.5 | Baselines: development, public, held-out (once) | C |
 
 ### Acceptance criteria
 
-- The harness reports every metric family in ARCHITECTURE §11.3 that applies by then: detection
-  P/R/F1 at event and incident level, false positives per benign entity-day, look-alike false
-  positive rate, time-to-detect, incident grouping, hypothesis top-1, and verification outcome.
-- Running the same command twice gives identical metric values (wall-clock timings excluded).
+Superseded by [EVALUATION.md §12](EVALUATION.md#12-phase-2-acceptance-criteria). In summary:
+
+- The harness reports the metrics EVALUATION.md §7 defines:
+  - event-level detection, kept separate from contextual citations;
+  - one-to-one incident matching;
+  - grouping purity and completeness;
+  - background and look-alike false positives;
+  - time to detect alongside misses;
+  - verdicts and hypothesis top-1;
+  - technique mapping;
+  - response pairs;
+  - containment and verification.
+- Running the same command twice gives identical results (timings excluded).
 - **Baselines are committed:** the Phase 1 slice on the development split, the held-out split,
   and the public dataset, each labelled with its source. No thresholds are set before the first
   baseline exists. **The owner sets the target thresholds for later phases from this baseline.**
-- Leakage tests fail if detection or investigation code imports `evaluation`, reads label files,
-  or references scenario IDs.
+- Leakage tests fail if detection or investigation code imports `evaluation`, reads label files
+  at run time, or references scenario or dataset IDs.
+- No detection, investigation, response or verification behaviour changes in Phase 2.
 
 ---
 
@@ -724,3 +778,10 @@ tests.
 | 2026-12-21 | Phase 0 approved by Codex and merged (`7f6d1c0`); Phase 1 started on `phase-1-vertical-slice` | Owner |
 | 2026-12-21 | `/analyze` becomes deterministic (no key needed); the LLM narrative is opt-in (`llm_narrative`) and labelled | Owner (Phase 1 brief); implemented |
 | 2026-12-21 | Codex review of PR #4 (`414689d`) requested changes H1–H4, M1–M3; C2-block interpretation accepted; M4 reconsideration implemented as a new superseding action | Owner; remediation in `cac1c0b`, `12949e9` |
+| 2026-12-21 | Phase 1 approved and merged (`35ccfd4`, PR #4) | Owner |
+| 2026-12-21 | Phase 1.5 interface redesign approved and merged (`6da7126`, PR #5); closed, not to be reopened in Phase 2 | Owner |
+| 2026-12-21 | Phase 2: Codex authors held-out variants after the spec freeze; held-out sets are consumed once exposed | Owner |
+| 2026-12-21 | Phase 2: deterministic timestamp insertion for PR #2 fixtures, with originals preserved and disclosure | Owner |
+| 2026-12-21 | Phase 2: public dataset chosen by documented comparison of OTRF, Splunk attack_data, LANL and CIC-IDS; no download before approval | Owner |
+| 2026-12-21 | Phase 2: metrics dashboard deferred; JSON and Markdown reports instead; live LLM evaluation deferred | Owner |
+| 2026-12-21 | Phase 2: one branch (`phase-2-evaluation`), three review gates (spec, harness, baselines); owner closes PR #2 after the port merges | Owner |

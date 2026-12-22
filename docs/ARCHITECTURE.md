@@ -333,6 +333,10 @@ a malicious verdict.
 
 ## 11. Evaluation
 
+This section is the design intent. The precise metric definitions, splits, leakage controls,
+label formats and protocols are in [EVALUATION.md](EVALUATION.md), which takes precedence where
+the two differ.
+
 ### 11.1 Data sources
 
 1. **Synthetic scenarios** (simulator): attack scenarios, benign background traffic, and
