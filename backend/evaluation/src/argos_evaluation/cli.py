@@ -3,6 +3,7 @@
     argos eval --split development [--seeds 1-20] [--out DIR] [--timings N]
     argos manifest check [--split development]
     argos manifest refresh --split development
+    argos compare A/result.json B/result.json   # identical apart from provenance?
 
 Held-out evaluation needs ``--phase-gate`` and a sealed manifest; none exists yet. There is no
 live LLM mode: ``--live`` is refused. Error messages are fixed strings.
@@ -20,6 +21,7 @@ from typing import cast
 from argos_evaluation.evaluate import evaluate, measure
 from argos_evaluation.manifest import ManifestError, Split, load_manifest, refresh_manifest
 from argos_evaluation.report import render
+from argos_evaluation.schema import EvaluationResult
 
 LIVE_REFUSED = "live LLM evaluation is not authorised in Phase 2; nothing was run"
 HELD_OUT_REFUSED = "held-out evaluation runs only at a phase gate (--phase-gate)"
@@ -52,7 +54,28 @@ def build_parser() -> argparse.ArgumentParser:
     manifest = commands.add_parser("manifest", help="check or refresh split manifests")
     manifest.add_argument("action", choices=["check", "refresh"])
     manifest.add_argument("--split", choices=["development", "held-out", "public"])
+    compare = commands.add_parser("compare", help="compare two results, ignoring provenance")
+    compare.add_argument("first", type=Path)
+    compare.add_argument("second", type=Path)
     return parser
+
+
+def _compare(first: Path, second: Path) -> int:
+    """Exit 0 when two result files agree on everything except ``provenance`` (§9.4)."""
+    loaded = []
+    for path in (first, second):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        EvaluationResult.model_validate(data)
+        data.pop("provenance")
+        loaded.append(data)
+    differing = sorted(
+        k for k in loaded[0].keys() | loaded[1].keys() if loaded[0].get(k) != loaded[1].get(k)
+    )
+    if differing:
+        print(f"results differ in: {', '.join(differing)}")
+        return 1
+    print("results identical apart from provenance")
+    return 0
 
 
 def _eval(args: argparse.Namespace, argv: Sequence[str]) -> int:
@@ -107,6 +130,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(args_list)
     if args.command == "eval":
         return _eval(args, args_list)
+    if args.command == "compare":
+        return _compare(args.first, args.second)
     return _manifest(args)
 
 

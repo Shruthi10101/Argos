@@ -118,3 +118,14 @@ def test_timings_are_separate_from_results():
     assert len(timings.seconds_per_repetition) == 2
     assert timings.runs_per_repetition == 3
     assert "timings" not in EvaluationResult.model_fields
+
+
+def test_compare_ignores_provenance_only(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    assert cli.main(["eval", "--split", "development", "--seeds", "1", "--out", str(a)]) == 0
+    assert cli.main(["eval", "--split", "development", "--seeds", "1", "--out", str(b)]) == 0
+    assert cli.main(["compare", str(a / "result.json"), str(b / "result.json")]) == 0
+    data = json.loads((b / "result.json").read_text())
+    data["overall"]["sample_sizes"]["runs"] = 99
+    (b / "result.json").write_text(json.dumps(data))
+    assert cli.main(["compare", str(a / "result.json"), str(b / "result.json")]) == 1
