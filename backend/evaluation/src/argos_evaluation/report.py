@@ -145,8 +145,8 @@ def render(result: EvaluationResult) -> str:
         lines += [f"### {variant}", ""]
         _section(lines, result.per_variant[variant])
     lines += ["## Missed and merged attacks", ""]
-    lines += [f"- Missed (no true detection): {m}" for m in result.missed_attacks] or [
-        "- Missed (no true detection): none"
+    lines += [f"- Missed (no supported detection): {m}" for m in result.missed_attacks] or [
+        "- Missed (no supported detection): none"
     ]
     lines += [f"- Merged (detected, unmatched): {m}" for m in result.merged_attacks] or [
         "- Merged (detected, unmatched): none"
