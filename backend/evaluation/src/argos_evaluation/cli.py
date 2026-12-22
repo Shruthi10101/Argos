@@ -1,0 +1,114 @@
+"""``argos`` command line (docs/EVALUATION.md §9).
+
+    argos eval --split development [--seeds 1-20] [--out DIR] [--timings N]
+    argos manifest check [--split development]
+    argos manifest refresh --split development
+
+Held-out evaluation needs ``--phase-gate`` and a sealed manifest; none exists yet. There is no
+live LLM mode: ``--live`` is refused. Error messages are fixed strings.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import cast
+
+from argos_evaluation.evaluate import evaluate, measure
+from argos_evaluation.manifest import ManifestError, Split, load_manifest, refresh_manifest
+from argos_evaluation.report import render
+
+LIVE_REFUSED = "live LLM evaluation is not authorised in Phase 2; nothing was run"
+HELD_OUT_REFUSED = "held-out evaluation runs only at a phase gate (--phase-gate)"
+PUBLIC_UNAVAILABLE = "no approved public dataset adapter exists yet"
+
+
+def _seeds(text: str) -> list[int]:
+    low, _, high = text.partition("-")
+    try:
+        first, last = int(low), int(high or low)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("seeds must look like 1-20") from exc
+    if first < 0 or last < first:
+        raise argparse.ArgumentTypeError("seeds must look like 1-20")
+    return list(range(first, last + 1))
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="argos", description="Argos evaluation harness")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    run = commands.add_parser("eval", help="evaluate one split")
+    run.add_argument("--split", choices=["development", "held-out", "public"], required=True)
+    run.add_argument("--seeds", type=_seeds, help="override the manifest's seeds, e.g. 1-5")
+    run.add_argument("--out", type=Path, help="directory for result.json and report.md")
+    run.add_argument("--timings", type=int, default=0, help="also time N repetitions")
+    run.add_argument("--phase-gate", action="store_true", help="required for held-out")
+    run.add_argument("--live", action="store_true", help=argparse.SUPPRESS)
+
+    manifest = commands.add_parser("manifest", help="check or refresh split manifests")
+    manifest.add_argument("action", choices=["check", "refresh"])
+    manifest.add_argument("--split", choices=["development", "held-out", "public"])
+    return parser
+
+
+def _eval(args: argparse.Namespace, argv: Sequence[str]) -> int:
+    if args.live:
+        print(LIVE_REFUSED, file=sys.stderr)
+        return 2
+    split = cast(Split, args.split)
+    if split == "public":
+        print(PUBLIC_UNAVAILABLE, file=sys.stderr)
+        return 2
+    if split == "held-out" and not args.phase_gate:
+        print(HELD_OUT_REFUSED, file=sys.stderr)
+        return 2
+    try:
+        result = evaluate(split, seeds=args.seeds, command=("argos", *argv))
+    except ManifestError as exc:
+        print(f"manifest problem: {exc}", file=sys.stderr)
+        return 2
+    payload = json.dumps(result.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
+    report = render(result)
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "result.json").write_text(payload, encoding="utf-8")
+        (args.out / "report.md").write_text(report, encoding="utf-8")
+    else:
+        sys.stdout.write(report)
+    if args.timings > 0:
+        timings = measure(split, seeds=args.seeds, repetitions=args.timings)
+        text = json.dumps(timings.model_dump(mode="json"), indent=2) + "\n"
+        if args.out:
+            (args.out / "timings.json").write_text(text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+    return 0
+
+
+def _manifest(args: argparse.Namespace) -> int:
+    splits: list[Split] = [cast(Split, args.split)] if args.split else ["development"]
+    try:
+        for split in splits:
+            refresh = args.action == "refresh"
+            manifest = refresh_manifest(split) if refresh else load_manifest(split)
+            print(f"{split}: {manifest.status}, {len(manifest.variants)} variant(s), ok")
+    except ManifestError as exc:
+        print(f"manifest problem: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    args = build_parser().parse_args(args_list)
+    if args.command == "eval":
+        return _eval(args, args_list)
+    return _manifest(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

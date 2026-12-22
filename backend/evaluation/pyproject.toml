@@ -1,0 +1,18 @@
+[project]
+name = "argos-evaluation"
+version = "0.1.0"
+description = "Argos evaluation harness: ground-truth labels, metrics, reports (development use only)"
+requires-python = ">=3.12,<3.14"
+dependencies = ["argos-api", "argos-core", "argos-ingestion", "pydantic>=2.13.4,<3", "pyyaml>=6.0.2,<7"]
+
+[project.scripts]
+argos = "argos_evaluation.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+argos-api = { workspace = true }
+argos-core = { workspace = true }
+argos-ingestion = { workspace = true }

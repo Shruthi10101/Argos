@@ -15,6 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "argos-evaluation",         # evaluation harness (`uv run argos eval`); not in the image
     "httpx>=0.28.1,<0.29",       # required by fastapi.testclient
     "mypy==2.5.0",
     "pytest==8.4.2",
@@ -30,10 +31,11 @@ dev = [
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*", "services/*"]
+members = ["packages/*", "services/*", "evaluation"]
 
 [tool.uv.sources]
 argos-api = { workspace = true }
+argos-evaluation = { workspace = true }
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
@@ -46,6 +48,7 @@ pythonpath = [
     "services/detection/src",
     "services/investigation/src",
     "services/api/src",
+    "evaluation/src",
 ]
 testpaths = ["tests"]
 # --disable-socket: tests must never reach the network (no paid LLM calls, no external services).
@@ -125,11 +128,12 @@ mypy_path = [
     "services/detection/src",
     "services/investigation/src",
     "services/api/src",
+    "evaluation/src",
 ]
 
 # Argos 2.0 packages are held to strict typing (v1 modules only need check_untyped_defs).
 [[tool.mypy.overrides]]
-module = ["argos_core.*", "argos_ingestion.*", "argos_detection.*", "argos_investigation.*", "argos_api.*"]
+module = ["argos_core.*", "argos_ingestion.*", "argos_detection.*", "argos_investigation.*", "argos_api.*", "argos_evaluation.*"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 disallow_untyped_calls = true

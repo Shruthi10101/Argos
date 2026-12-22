@@ -22,6 +22,9 @@ COPY services/ingestion/pyproject.toml services/ingestion/
 COPY services/detection/pyproject.toml services/detection/
 COPY services/investigation/pyproject.toml services/investigation/
 COPY services/api/pyproject.toml services/api/
+# Development-only member (evaluation harness): its manifest is needed to resolve the lock; it is
+# never installed in the image (dev dependency group).
+COPY evaluation/pyproject.toml evaluation/
 RUN uv sync --locked --no-dev --no-install-project --no-install-workspace
 
 # Copy only the application sources, never the whole build context, so that secrets, local

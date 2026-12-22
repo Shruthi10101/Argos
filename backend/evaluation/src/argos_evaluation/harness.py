@@ -1,0 +1,138 @@
+"""Run the production pipeline on manifest variants and collect what it observed.
+
+``EvaluationPlatform`` is the production ``Platform`` with one addition: each detector is wrapped
+in a pass-through recorder that notes which event was being processed when a detection was emitted
+(the explicit trigger, docs/EVALUATION.md §7). The wrapper returns the inner detector's output
+unchanged; tests/evaluation/test_isolation.py checks that detections, incidents and verdicts are
+identical to the unwrapped platform.
+
+Ground truth enters only here, after the run: the simulator's per-event labels and the variant's
+label file. Nothing from either is passed into detection or investigation.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+
+from argos_api.platform import Platform
+from argos_core.detections import Detection
+from argos_core.events import Event
+from argos_detection.detectors import Detector
+
+from argos_evaluation.manifest import Manifest, load_labels
+from argos_evaluation.observe import (
+    ActorTruth,
+    DetectionObs,
+    EventLabel,
+    EventObs,
+    IncidentObs,
+    RunObs,
+)
+
+GENERATION = "evaluation"
+
+
+class _TriggerRecorder:
+    """Pass-through detector wrapper recording the event that produced each detection."""
+
+    def __init__(self, inner: Detector, triggers: dict[str, str], emissions: Counter[str]):
+        self.inner = inner
+        self.detector_id = inner.detector_id
+        self.version = inner.version
+        self._triggers = triggers
+        self._emissions = emissions
+
+    def process(self, event: Event) -> list[Detection]:
+        detections = self.inner.process(event)
+        for detection in detections:
+            self._triggers.setdefault(detection.detection_id, event.event_id)
+            self._emissions[detection.detection_id] += 1
+        return detections
+
+
+class EvaluationPlatform(Platform):
+    def _reset(self) -> None:
+        super()._reset()
+        self.triggers: dict[str, str] = {}
+        self.emissions: Counter[str] = Counter()
+        self.detectors = [
+            _TriggerRecorder(d, self.triggers, self.emissions) for d in self.detectors
+        ]
+
+
+@dataclass(frozen=True)
+class Variant:
+    variant_id: str
+    family: str
+    scenario_id: str
+    actors: dict[str, ActorTruth]
+
+
+def variants(manifest: Manifest) -> list[Variant]:
+    found = []
+    for entry in manifest.variants:
+        labels = load_labels(entry)
+        found.append(
+            Variant(
+                variant_id=labels.variant_id,
+                family=labels.family,
+                scenario_id=entry.spec.bundled,
+                actors={
+                    name: ActorTruth(a.malicious, a.expected_hypothesis)
+                    for name, a in sorted(labels.actors.items())
+                },
+            )
+        )
+    return found
+
+
+def observe(variant: Variant, seed: int) -> RunObs:
+    """Run one variant with one seed (detection window only) and collect observations."""
+    platform = EvaluationPlatform(generation_ids=lambda: GENERATION)
+    platform.run_scenario(variant.scenario_id, seed)
+    simulator = platform.simulator
+    if simulator is None:  # pragma: no cover - run_scenario always sets it
+        raise RuntimeError("simulation did not start")
+    inv = platform.investigator
+    events = [
+        EventObs(event_id=e.event_id, time=e.time, order=index)
+        for index, e in enumerate(platform.events.all())
+    ]
+    labels = {
+        event_id: EventLabel(actor=label.actor, malicious=label.malicious, phase=label.phase)
+        for event_id, label in simulator.labels.items()
+    }
+    detections = [
+        DetectionObs(
+            detection_id=d.detection_id,
+            detector_id=d.detector_id,
+            event_ids=d.event_ids,
+            trigger_event_id=platform.triggers.get(d.detection_id),
+        )
+        for d in inv.detections.values()
+    ]
+    incidents = [
+        IncidentObs(
+            incident_id=i.incident_id,
+            detection_ids=tuple(i.detection_ids),
+            first_seen=i.first_seen,
+            verdict=inv.verdicts[i.incident_id].value,
+            top_hypothesis=inv.hypotheses[i.incident_id][0].template_id
+            if inv.hypotheses.get(i.incident_id)
+            else None,
+        )
+        for i in inv.incidents.values()
+    ]
+    duplicates = sum(n - 1 for n in platform.emissions.values())
+    return RunObs(
+        variant_id=variant.variant_id,
+        family=variant.family,
+        seed=seed,
+        events=events,
+        labels=labels,
+        detections=detections,
+        incidents=incidents,
+        actors=dict(variant.actors),
+        duplicate_emissions=duplicates,
+    )

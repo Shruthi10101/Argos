@@ -1,0 +1,6 @@
+# Evaluation labels for the bundled brute_force_c2 scenario. Read only by argos_evaluation.
+variant_id: brute_force_c2
+family: credential_brute_force
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise}

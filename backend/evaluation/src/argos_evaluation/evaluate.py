@@ -1,0 +1,157 @@
+"""Evaluate a split: run every variant and seed, score, aggregate, attach provenance."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Sequence
+
+from pydantic import BaseModel, ConfigDict
+
+from argos_evaluation import provenance
+from argos_evaluation.harness import observe, variants
+from argos_evaluation.manifest import (
+    Manifest,
+    Split,
+    bundled_spec_text,
+    load_manifest,
+    sha256_bytes,
+)
+from argos_evaluation.metrics import RunCounts, score_run
+from argos_evaluation.ratios import Ratio, ratio
+from argos_evaluation.schema import (
+    APPLICABILITY,
+    DISCLOSURE,
+    SCHEMA_VERSION,
+    EvaluationResult,
+    Provenance,
+    section,
+)
+
+
+def _recall(c: RunCounts) -> Ratio:
+    return ratio(c.detected_actors, c.malicious_actors)
+
+
+def evaluate(
+    split: Split,
+    *,
+    seeds: Sequence[int] | None = None,
+    command: Sequence[str] = (),
+    manifest: Manifest | None = None,
+) -> EvaluationResult:
+    manifest = manifest or load_manifest(split)
+    chosen = list(seeds) if seeds is not None else manifest.seeds.values()
+    found = variants(manifest)
+    overall = RunCounts()
+    per_variant: dict[str, RunCounts] = {}
+    per_family: dict[str, RunCounts] = {}
+    family_variants: dict[str, list[str]] = {}
+    for variant in found:
+        counts = RunCounts()
+        for seed in chosen:
+            counts.add(score_run(observe(variant, seed)))
+        per_variant[variant.variant_id] = counts
+        family_variants.setdefault(variant.family, []).append(variant.variant_id)
+        per_family.setdefault(variant.family, RunCounts()).add(counts)
+        overall.add(counts)
+
+    def recalls(ids: list[str]) -> list[Ratio]:
+        return [_recall(per_variant[i]) for i in ids]
+
+    commit, dirty, dirty_paths = provenance.git_state()
+    files = {entry.labels: entry.labels_sha256 for entry in manifest.variants}
+    files.update(
+        {
+            f"bundled:{entry.spec.bundled}": sha256_bytes(bundled_spec_text(entry.spec.bundled))
+            for entry in manifest.variants
+        }
+    )
+    return EvaluationResult(
+        schema_version=SCHEMA_VERSION,
+        split=split,
+        disclosure=DISCLOSURE,
+        provenance=Provenance(
+            git_commit=commit,
+            git_dirty=dirty,
+            dirty_paths=dirty_paths,
+            uv_lock_sha256=provenance.lockfile_hash(),
+            python_version=provenance.python_version(),
+            platform=provenance.platform_string(),
+            packages=provenance.environment(),
+            split=split,
+            manifest_status=manifest.status,
+            manifest_sha256=manifest.manifest_sha256,
+            files=dict(sorted(files.items())),
+            seeds=tuple(chosen),
+            command=tuple(command),
+        ),
+        overall=section(overall, variants=len(found), variant_recalls=recalls(list(per_variant))),
+        per_family={
+            family: section(per_family[family], variants=len(ids), variant_recalls=recalls(ids))
+            for family, ids in sorted(family_variants.items())
+        },
+        per_variant={
+            vid: section(c, variants=1, variant_recalls=recalls([vid]))
+            for vid, c in sorted(per_variant.items())
+        },
+        missed_attacks=tuple(overall.missed),
+        merged_attacks=tuple(overall.merged),
+        applicability=APPLICABILITY,
+    )
+
+
+class Timings(BaseModel):
+    """Local-hardware timings, kept apart from deterministic results (§9.5)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    note: str
+    platform: str
+    python_version: str
+    git_commit: str
+    repetitions: int
+    runs_per_repetition: int
+    events_per_repetition: int
+    seconds_per_repetition: tuple[float, ...]
+    seconds_p50: float
+    seconds_p95: float
+    events_per_second_p50: float
+
+
+def nearest_rank(values: Sequence[float], percentile: float) -> float:
+    ordered = sorted(values)
+    if not ordered:
+        raise ValueError("no values")
+    rank = max(1, -(-len(ordered) * percentile // 100))  # ceil(n * p / 100), at least 1
+    return ordered[int(rank) - 1]
+
+
+def measure(split: Split, *, seeds: Sequence[int] | None, repetitions: int) -> Timings:
+    """Pipeline time for the whole split (run + observe; scoring excluded), one warm-up first."""
+    manifest = load_manifest(split)
+    chosen = list(seeds) if seeds is not None else manifest.seeds.values()
+    found = variants(manifest)
+
+    def once() -> int:
+        return sum(len(observe(v, s).events) for v in found for s in chosen)
+
+    once()  # warm-up
+    durations, events = [], 0
+    for _ in range(repetitions):
+        start = time.perf_counter()
+        events = once()
+        durations.append(round(time.perf_counter() - start, 6))
+    p50 = nearest_rank(durations, 50)
+    return Timings(
+        note="Local hardware, single process; not comparable across machines.",
+        platform=provenance.platform_string(),
+        python_version=provenance.python_version(),
+        git_commit=provenance.git_state()[0],
+        repetitions=repetitions,
+        runs_per_repetition=len(found) * len(chosen),
+        events_per_repetition=events,
+        seconds_per_repetition=tuple(durations),
+        seconds_p50=p50,
+        seconds_p95=nearest_rank(durations, 95),
+        events_per_second_p50=round(events / p50, 1) if p50 > 0 else 0.0,
+    )

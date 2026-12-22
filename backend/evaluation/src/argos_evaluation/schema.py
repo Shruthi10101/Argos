@@ -1,0 +1,227 @@
+"""Versioned result schema (docs/EVALUATION.md §10.1) and aggregation from counts.
+
+The deterministic part of a result is everything except ``provenance``, which names the commit
+and environment. Timings are written to a separate file and never appear here (§9.5).
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict
+
+from argos_evaluation.metrics import INCIDENT_CLASSES, VERDICTS, RunCounts
+from argos_evaluation.ratios import PRF, Ratio, prf, proportion, ratio
+
+SCHEMA_VERSION = "1"
+
+DISCLOSURE = (
+    "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and "
+    "hypotheses, so the results show behaviour on familiar data. They are not held-out accuracy "
+    "and not real-world effectiveness. Repeated seeds of one variant measure seed variability, "
+    "not generalisation to different scenarios."
+)
+
+
+class _Model(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SampleSizes(_Model):
+    runs: int
+    variants: int
+    events: int
+    malicious_events: int
+    detections: int
+    malicious_actors: int
+    lookalike_actors: int
+    incidents: int
+
+
+class Attribution(_Model):
+    true_detections: int
+    false_detections: int
+    duplicate_emissions: int
+    triggers_recorded: int
+    triggers_proxy: int
+    trigger_proxy_disagreements: int
+    false_detections_citing_malicious_events: int
+    true_detections_citing_other_actors: int
+    context_citations: int
+    cross_actor_citations: int
+
+
+class IncidentBreakdown(_Model):
+    matched: int
+    fragment: int
+    lookalike: int
+    false: int
+
+
+class Spread(_Model):
+    """Variability across structurally different variants (not seeds)."""
+
+    variants: int
+    minimum: float | None
+    maximum: float | None
+    undefined: str | None = None
+
+
+class Section(_Model):
+    sample_sizes: SampleSizes
+    detection: PRF
+    event: PRF
+    incident: PRF
+    incident_breakdown: IncidentBreakdown
+    grouping_purity: Ratio
+    grouping_completeness: Ratio
+    lookalike_detection_flagged: Ratio
+    lookalike_malicious_verdict: Ratio
+    hypothesis_top1: Ratio
+    hypothesis_no_template: int
+    verdict_confusion: dict[str, dict[str, int]]
+    per_phase_event_recall: dict[str, Ratio]
+    attribution: Attribution
+    between_variant_actor_recall: Spread
+
+
+class MetricStatus(_Model):
+    metric: str
+    status: str  # implemented | not_implemented | not_applicable
+    reason: str | None = None
+
+
+class Provenance(_Model):
+    git_commit: str
+    git_dirty: bool
+    dirty_paths: tuple[str, ...]
+    uv_lock_sha256: str
+    python_version: str
+    platform: str
+    packages: dict[str, str]
+    split: str
+    manifest_status: str
+    manifest_sha256: str
+    files: dict[str, str]  # data-relative path or bundled spec -> sha256
+    seeds: tuple[int, ...]
+    command: tuple[str, ...]
+
+
+class EvaluationResult(_Model):
+    schema_version: str
+    split: str
+    disclosure: str
+    provenance: Provenance
+    overall: Section
+    per_family: dict[str, Section]
+    per_variant: dict[str, Section]
+    missed_attacks: tuple[str, ...]
+    merged_attacks: tuple[str, ...]
+    applicability: tuple[MetricStatus, ...]
+
+
+APPLICABILITY: tuple[MetricStatus, ...] = (
+    MetricStatus(metric="detection precision/recall/F1 (§7.1)", status="implemented"),
+    MetricStatus(metric="event precision/recall/F1 (§7.2)", status="implemented"),
+    MetricStatus(metric="incident precision/recall/F1, one-to-one (§7.3)", status="implemented"),
+    MetricStatus(metric="grouping purity and completeness (§7.4)", status="implemented"),
+    MetricStatus(metric="look-alike detection and verdict rates (§7.6)", status="implemented"),
+    MetricStatus(metric="verdicts and hypothesis top-1 (§7.8)", status="implemented"),
+    MetricStatus(
+        metric="background false positives per entity-day (§7.5)",
+        status="not_implemented",
+        reason="later milestone of Phase 2",
+    ),
+    MetricStatus(
+        metric="time to detect (§7.7)", status="not_implemented", reason="later milestone"
+    ),
+    MetricStatus(
+        metric="technique mapping (§7.9)",
+        status="not_implemented",
+        reason="needs the PR #2 fixture port (later milestone)",
+    ),
+    MetricStatus(
+        metric="response proposals (§7.10)", status="not_implemented", reason="later milestone"
+    ),
+    MetricStatus(
+        metric="containment and verification (§7.11)",
+        status="not_implemented",
+        reason="needs the simulator outcome label (later milestone)",
+    ),
+    MetricStatus(
+        metric="event-level bootstrap intervals (§8.2)",
+        status="not_implemented",
+        reason="later milestone; counts are reported",
+    ),
+)
+
+
+def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Section:
+    defined = [r.value for r in variant_recalls if r.value is not None]
+    if len(defined) >= 2:
+        spread = Spread(variants=len(defined), minimum=min(defined), maximum=max(defined))
+    else:
+        spread = Spread(
+            variants=len(defined),
+            minimum=None,
+            maximum=None,
+            undefined="fewer than 2 variants with malicious actors",
+        )
+    return Section(
+        sample_sizes=SampleSizes(
+            runs=c.runs,
+            variants=variants,
+            events=c.events,
+            malicious_events=c.malicious_events,
+            detections=c.detections,
+            malicious_actors=c.malicious_actors,
+            lookalike_actors=c.lookalike_actors,
+            incidents=c.incidents,
+        ),
+        detection=prf(
+            ratio(c.true_detections, c.detections),
+            proportion(c.detected_actors, c.malicious_actors, runs=c.runs),
+        ),
+        event=prf(
+            ratio(
+                c.detected_malicious_events, c.detected_malicious_events + c.falsely_flagged_events
+            ),
+            ratio(c.detected_malicious_events, c.malicious_events),
+        ),
+        incident=prf(
+            ratio(c.matched_incidents, c.incidents),
+            proportion(c.matched_incidents, c.malicious_actors, runs=c.runs),
+        ),
+        incident_breakdown=IncidentBreakdown(
+            matched=c.matched_incidents,
+            fragment=c.fragment_incidents,
+            lookalike=c.lookalike_incidents,
+            false=c.false_incidents,
+        ),
+        grouping_purity=ratio(c.purity_numerator, c.purity_denominator),
+        grouping_completeness=ratio(c.completeness_numerator, c.completeness_denominator),
+        lookalike_detection_flagged=proportion(
+            c.lookalike_detection_flagged, c.lookalike_actors, runs=c.runs
+        ),
+        lookalike_malicious_verdict=proportion(
+            c.lookalike_verdict_flagged, c.lookalike_actors, runs=c.runs
+        ),
+        hypothesis_top1=ratio(c.hypothesis_top1_correct, c.hypothesis_scored),
+        hypothesis_no_template=c.hypothesis_no_template,
+        verdict_confusion={k: {v: c.verdicts[k][v] for v in VERDICTS} for k in INCIDENT_CLASSES},
+        per_phase_event_recall={
+            phase: ratio(c.per_phase_detected[phase], total)
+            for phase, total in sorted(c.per_phase_total.items())
+        },
+        attribution=Attribution(
+            true_detections=c.true_detections,
+            false_detections=c.false_detections,
+            duplicate_emissions=c.duplicate_emissions,
+            triggers_recorded=c.triggers_recorded,
+            triggers_proxy=c.triggers_proxy,
+            trigger_proxy_disagreements=c.trigger_proxy_disagreements,
+            false_detections_citing_malicious_events=c.false_citing_malicious,
+            true_detections_citing_other_actors=c.true_citing_other_actor,
+            context_citations=c.context_citations,
+            cross_actor_citations=c.cross_actor_citations,
+        ),
+        between_variant_actor_recall=spread,
+    )

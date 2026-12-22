@@ -1,0 +1,6 @@
+# Evaluation labels for the bundled background_only scenario. Read only by argos_evaluation.
+# No scripted actors: every event comes from a background actor and is benign.
+variant_id: background_only
+family: background_only
+split: development
+actors: {}

@@ -1,0 +1,94 @@
+"""Ratios that keep their counts, and say so when they are undefined (docs/EVALUATION.md §8.3).
+
+A zero denominator gives ``value=None`` with a reason, never 0 or 1. F1 is undefined when
+precision or recall is, and 0 when both are 0.
+"""
+
+from __future__ import annotations
+
+import math
+
+from pydantic import BaseModel, ConfigDict
+
+ZERO_DENOMINATOR = "zero denominator"
+MIN_RUNS_FOR_INTERVAL = 10
+_Z95 = 1.959963984540054
+
+
+class Interval(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    method: str
+    level: float
+    low: float
+    high: float
+
+
+class Ratio(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    numerator: int
+    denominator: int
+    value: float | None
+    undefined: str | None = None
+    interval: Interval | None = None
+
+
+def ratio(numerator: int, denominator: int) -> Ratio:
+    if numerator < 0 or denominator < 0 or numerator > denominator:
+        raise ValueError("ratio needs 0 <= numerator <= denominator")
+    if denominator == 0:
+        return Ratio(numerator=0, denominator=0, value=None, undefined=ZERO_DENOMINATOR)
+    return Ratio(numerator=numerator, denominator=denominator, value=numerator / denominator)
+
+
+def proportion(successes: int, trials: int, *, runs: int) -> Ratio:
+    """A proportion over independent units, with a 95% Wilson interval when ``runs`` >= 10."""
+    base = ratio(successes, trials)
+    if base.value is None or runs < MIN_RUNS_FOR_INTERVAL:
+        return base
+    low, high = wilson(successes, trials)
+    return base.model_copy(
+        update={"interval": Interval(method="wilson", level=0.95, low=low, high=high)}
+    )
+
+
+def wilson(successes: int, trials: int, z: float = _Z95) -> tuple[float, float]:
+    """Wilson score interval for a binomial proportion (Wilson 1927)."""
+    if trials <= 0:
+        raise ValueError("wilson needs trials > 0")
+    p = successes / trials
+    denom = 1 + z * z / trials
+    centre = (p + z * z / (2 * trials)) / denom
+    half = z * math.sqrt(p * (1 - p) / trials + z * z / (4 * trials * trials)) / denom
+    return round(max(0.0, centre - half), 6), round(min(1.0, centre + half), 6)
+
+
+class F1(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    value: float | None
+    undefined: str | None = None
+
+
+def f1(precision: Ratio, recall: Ratio) -> F1:
+    p, r = precision.value, recall.value
+    if p is None or r is None:
+        return F1(value=None, undefined="precision or recall undefined")
+    if p + r == 0:
+        return F1(value=0.0)
+    return F1(value=2 * p * r / (p + r))
+
+
+class PRF(BaseModel):
+    """Precision, recall and F1 with their counts."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    precision: Ratio
+    recall: Ratio
+    f1: F1
+
+
+def prf(precision: Ratio, recall: Ratio) -> PRF:
+    return PRF(precision=precision, recall=recall, f1=f1(precision, recall))
