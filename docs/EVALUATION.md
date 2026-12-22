@@ -68,9 +68,15 @@ Phase 2:
 | `software_updater` | look-alike for beaconing | same as beaconing | Periodic check-ins to a vendor host. New actor type |
 | `payroll_export` | look-alike for insider | none | A finance user's routine export. New actor type |
 | `background_only` | benign | all | No scripted actor. Measures background false positives |
+| `benign_auth_failure` | look-alike for brute force | same as brute force | A service account retrying a stale password (`service_retry`), with or without a final success. Added in Step 2.2 |
+| `mixed_activity` | malicious and benign together | as for its actors | Several actors in one run, including unrelated malicious incidents. Added in Step 2.2 |
+| `delayed_delivery` | malicious and benign | as for its actors | Events delivered late and out of order (`delivery` in the spec). Added in Step 2.2 |
 
 New actor types are written in Step 2.2 against the frozen simulator interfaces. They add no
-detector or hypothesis logic.
+detector or hypothesis logic. Implemented: `c2_beacon`, `insider_exfil`, `software_updater`,
+`payroll_export` and `service_retry`, plus optional delayed delivery: each event is delayed with
+probability `delay_probability` by up to `max_delay_seconds`, and a batch is delivered in delivery
+order, while event timestamps are unchanged. Specs without `delivery` simulate exactly as before.
 
 ### 3.2 Development split
 
@@ -78,6 +84,10 @@ detector or hypothesis logic.
 - **At least 3 variants per family.** Variants differ in parameters (attempt counts, intervals,
   jitter, timing offsets), entities and background mix, not only in seed.
 - **Seeds 1–20 for every variant.**
+- **Step 2.2 library:** 30 variants in the 10 families above, 3 per family, over three
+  environments (the bundled one; a larger, busier one; a small, quiet one). The 27 new specs and
+  every label file live in `backend/evaluation/data/development/`; the bundled directory, which
+  the API lists, still holds only the three original scenarios.
 - Development data may be inspected freely and used for debugging. Phase 2 does **not** tune on
   it, because Phase 2 changes no detection behaviour. Tuning in later phases uses only this split.
 - The PR #2 fixtures (§3.4) belong to this split.
@@ -185,15 +195,22 @@ detector or hypothesis logic.
 The simulator emits `GroundTruthLabel(actor, malicious, phase)` per event ID, kept outside the
 `Event`.
 
-- **Planned additive field for Step 2.1:** `outcome` (`success` | `failure` | `blocked`), which the
-  simulator already computes when resolving each intent. Containment truth (§7.11) needs it.
-- The change touches only the label, not the event or any detection input. It is reviewed at
-  gate B.
+- **Outcome fields (Step 2.2):**
+  - `outcome`: `success` | `failure` | `blocked`, as the environment resolved the intent;
+  - `outcome_reason`: why it did not succeed: `invalid_password`, `account_disabled`,
+    `source_blocked` or `destination_blocked`; empty on success;
+  - `prevented_by`: the response control that caused the outcome, as an (`action_type`, `target`)
+    pair, e.g. (`block_ip`, the C2 address) or (`disable_account`, the user); empty when no
+    control caused it (a wrong password, or success).
+  Containment truth and per-action truth (§7.11) use them. They touch only the label, never the
+  event or any detection input; a test checks that no event carries them.
 - **Phases in use:**
   - `background`;
   - `credential_access`, `discovery` and `command_and_control` (brute force);
   - `typo_login` (look-alike);
-  - phases for the new families, defined in Step 2.2.
+  - `command_and_control` (standalone beacon);
+  - `collection` and `exfiltration` (insider);
+  - `update_check`, `payroll_export` and `service_retry` (look-alikes).
 
 ### 5.2 Actor labels (per variant)
 
@@ -267,10 +284,11 @@ result file must reconcile (§10.1) or `argos compare` reports it as invalid.
 
 - **Scenario runs** use the production composition (`argos_api.platform.Platform`) without
   behaviour changes.
-  - Step 2.1 may add a *loader* that accepts a spec file path, because held-out specs are not in
-    the bundled directory. It must not change how a loaded spec is simulated. A test checks that
-    a bundled scenario loaded by path gives the same events, detections and incidents as loading
-    it by ID.
+  - Evaluation specs that are not bundled are loaded from file (`load_scenario_file`) and run with
+    `Platform.run_spec`, which `run_scenario` itself delegates to. A manifest entry names either
+    `bundled: <id>` or `path: <file under backend/evaluation/data>`; a file spec's `scenario_id`
+    must be its variant ID and must not shadow a bundled scenario. A test checks that a bundled
+    scenario loaded by path gives the same events, detections and incidents as loading it by ID.
 - **Fixture cases** use the batch path `argos_api.analyze.run_batch`, the same code `/analyze`
   uses.
 - **Response paths** (§7.11) use `Platform.approve` and `Platform.verify` with the approver name
@@ -812,5 +830,6 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Behavioural support replaces the ½ citation share as primary detection truth: evaluator-owned per-detector criteria with essential, legitimate context and unrelated roles and reason codes for unsupported findings; citation share and trigger kept as secondary diagnostics (§7, §7.2, §7.3) | Owner correction: a malicious majority must not make a conclusion correct |
 | 2026-12-22 | Detection F1 removed; detection precision and actor recall reported separately, detection-level F1 undefined until detection opportunities are labelled (§7.1) | Owner correction: different evaluation units |
 | 2026-12-22 | Semantic input validation (§5.5): duplicate variants, entries and seeds, reversed seed ranges, label split, exact actor inventory from the spec, reserved and repeated identities, duplicate YAML keys; result reconciliation (§10.1); result schema version 4 | Independent review of `a5b4227`: input-integrity blockers |
+| 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

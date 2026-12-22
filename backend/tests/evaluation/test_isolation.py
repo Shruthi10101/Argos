@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 from argos_api.platform import Platform
-from argos_evaluation.harness import GENERATION, EvaluationPlatform
+from argos_evaluation.harness import GENERATION, EvaluationPlatform, variants
+from argos_evaluation.manifest import load_manifest
 from argos_ingestion import simulator as simulator_module
 from argos_ingestion.scenario import list_scenarios
 
@@ -240,3 +241,60 @@ def test_invariance_check_detects_a_label_dependent_pipeline(monkeypatch):
     monkeypatch.setattr(simulator_module.Simulator, "__init__", init)
     altered = _run(_LabelDependentPlatform, "brute_force_c2", 7)
     assert _snapshot(altered) != _snapshot(honest)
+
+
+# --- evaluation-only variant specs (loaded from files, run with Platform.run_spec) ------------
+
+_LIBRARY = {v.variant_id: v for v in variants(load_manifest("development"))}
+_FILE_VARIANTS = sorted(v for v in _LIBRARY if v not in list_scenarios())
+
+
+def _run_spec(cls, variant_id: str, seed: int) -> Platform:
+    platform = cls(generation_ids=lambda: GENERATION)
+    platform.run_spec(_LIBRARY[variant_id].spec, seed)
+    return platform
+
+
+@pytest.mark.parametrize("variant_id", _FILE_VARIANTS)
+def test_trigger_recorder_does_not_change_variant_runs(variant_id):
+    assert _snapshot(_run_spec(EvaluationPlatform, variant_id, 3)) == _snapshot(
+        _run_spec(Platform, variant_id, 3)
+    )
+
+
+def test_variant_runs_open_no_evaluation_files():
+    """Specs are parsed before the run; the pipeline itself never opens evaluation data."""
+    _OPENED.clear()
+    _WATCHING[0] = True
+    try:
+        for variant_id in _FILE_VARIANTS:
+            _run_spec(Platform, variant_id, 3)
+    finally:
+        _WATCHING[0] = False
+    leaked = [p for p in _OPENED if str(EVALUATION) in str(Path(p).resolve())]
+    assert not leaked
+
+
+@pytest.mark.parametrize("store", sorted(STORES))
+@pytest.mark.parametrize("variant_id", ["dev-mix-02", "dev-dly-03", "dev-ins-01", "dev-svc-01"])
+def test_variant_outputs_do_not_depend_on_labels(monkeypatch, store, variant_id):
+    reference = _run_spec(Platform, variant_id, 2)
+    _respond(reference)
+    true_labels = dict(_simulator(reference).labels)
+    original_init = simulator_module.Simulator.__init__
+
+    def init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self.labels = STORES[store]()
+
+    monkeypatch.setattr(simulator_module.Simulator, "__init__", init)
+    altered = _run_spec(Platform, variant_id, 2)
+    _respond(altered)
+    labels = _simulator(altered).labels
+    if isinstance(labels, _PermutedLabels):
+        labels.finish()
+    assert _snapshot(altered) == _snapshot(reference)
+    if store == "removed":
+        assert dict.__len__(labels) == 0 and true_labels
+    elif store == "permuted":
+        assert sum(labels[k] != v for k, v in true_labels.items()) > 0

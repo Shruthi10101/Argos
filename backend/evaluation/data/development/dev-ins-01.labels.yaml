@@ -1,0 +1,6 @@
+# Evaluation labels for dev-ins-01. Read only by argos_evaluation.
+variant_id: dev-ins-01
+family: insider_exfiltration
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: null}  # insider_exfil; no hypothesis template models it

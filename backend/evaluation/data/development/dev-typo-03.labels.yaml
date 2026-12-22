@@ -1,0 +1,6 @@
+# Evaluation labels for dev-typo-03. Read only by argos_evaluation.
+variant_id: dev-typo-03
+family: admin_typo
+split: development
+actors:
+  actor-0: {malicious: false, expected_hypothesis: user_typo}  # admin_typo

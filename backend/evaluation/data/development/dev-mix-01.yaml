@@ -1,0 +1,44 @@
+# Development variant of family mixed_activity (environment A). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-mix-01
+title: A brute force with C2, a user's password typo and a software updater in one run
+description: >-
+  A brute force with C2, a user's password typo and a software updater in one run.
+default_seed: 1
+start: "2026-06-28T00:00:00Z"
+duration_minutes: 200
+hosts:
+  - {hostname: srv-web-01, ip: 10.0.0.12, destinations: [151.101.1.69, 140.82.112.3, 104.16.132.229]}
+  - {hostname: srv-db-01, ip: 10.0.0.20, destinations: [151.101.1.69, 52.94.236.248]}
+  - {hostname: srv-files-01, ip: 10.0.0.30, destinations: [104.16.132.229]}
+users:
+  - {name: admin, workstation_ip: 10.0.0.34, hosts: [srv-web-01, srv-db-01, srv-files-01]}
+  - {name: alice, workstation_ip: 10.0.0.51, hosts: [srv-web-01, srv-files-01]}
+  - {name: bob, workstation_ip: 10.0.0.52, hosts: [srv-db-01]}
+  - {name: carol, workstation_ip: 10.0.0.53, hosts: [srv-files-01, srv-web-01]}
+background: {login_mean_interval_minutes: 40, single_typo_probability: 0.08, outbound_mean_interval_seconds: 150}
+actors:
+  - type: brute_force_c2
+    start_offset_minutes: 60
+    source_ip: 185.220.101.45
+    target_user: admin
+    target_host: srv-web-01
+    failed_attempts: 14
+    attempt_interval_seconds: [2, 4]
+    c2_ip: 91.234.33.20
+    c2_port: 4444
+    beacon_interval_seconds: 300
+    beacon_jitter_seconds: 8
+  - type: admin_typo
+    start_offset_minutes: 95
+    user: alice
+    target_host: srv-files-01
+    failed_attempts: 3
+    retry_interval_seconds: [6, 30]
+  - type: software_updater
+    start_offset_minutes: 15
+    host: srv-db-01
+    vendor_ip: 23.215.0.136
+    port: 443
+    interval_seconds: 240
+    jitter_seconds: 2

@@ -1,0 +1,6 @@
+# Evaluation labels for dev-cbf-02. Read only by argos_evaluation.
+variant_id: dev-cbf-02
+family: credential_brute_force
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise}  # brute_force_c2

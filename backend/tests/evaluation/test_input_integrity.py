@@ -310,6 +310,7 @@ def _tampered(result_json, change):
         (lambda d: d["overall"]["sample_sizes"].update(variants=4), "overall counts 4 variants"),
         (lambda d: d["variant_family"].pop("background_only"), "variant-family map"),
         (lambda d: d["variant_family"].update(background_only="no_family"), "variant-family map"),
+        (lambda d: d["variant_family"].update(background_only="admin_typo"), "counts 3 variants"),
         (lambda d: d["per_family"].pop("admin_typo"), "variant-family map"),
         (lambda d: d["provenance"].update(seeds=[1, 1]), "distinct"),
     ],

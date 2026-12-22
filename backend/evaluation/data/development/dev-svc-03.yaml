@@ -1,0 +1,26 @@
+# Development variant of family benign_auth_failure (environment C). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-svc-03
+title: A CI account without a service-style name retries four times, then succeeds
+description: >-
+  A CI account without a service-style name retries four times, then succeeds.
+default_seed: 1
+start: "2026-08-03T22:00:00Z"
+duration_minutes: 180
+hosts:
+  - {hostname: web-c1, ip: 192.168.10.5, destinations: [151.101.129.69]}
+  - {hostname: fin-c1, ip: 192.168.10.9, destinations: [104.16.134.229, 52.94.238.20]}
+users:
+  - {name: sysop, workstation_ip: 192.168.10.50, hosts: [web-c1, fin-c1]}
+  - {name: ines, workstation_ip: 192.168.10.51, hosts: [fin-c1]}
+background: {login_mean_interval_minutes: 60, single_typo_probability: 0.03, outbound_mean_interval_seconds: 300}
+actors:
+  - type: service_retry
+    start_offset_minutes: 50
+    account: jenkins
+    source_host: web-c1
+    target_host: fin-c1
+    failed_attempts: 4
+    retry_interval_seconds: 120
+    retry_jitter_seconds: 2
+    ends_with_success: true

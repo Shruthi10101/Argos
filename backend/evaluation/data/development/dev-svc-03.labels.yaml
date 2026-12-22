@@ -1,0 +1,6 @@
+# Evaluation labels for dev-svc-03. Read only by argos_evaluation.
+variant_id: dev-svc-03
+family: benign_auth_failure
+split: development
+actors:
+  actor-0: {malicious: false, expected_hypothesis: stale_service_credentials}  # service_retry

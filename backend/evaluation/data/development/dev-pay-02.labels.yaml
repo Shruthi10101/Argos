@@ -1,0 +1,6 @@
+# Evaluation labels for dev-pay-02. Read only by argos_evaluation.
+variant_id: dev-pay-02
+family: payroll_export
+split: development
+actors:
+  actor-0: {malicious: false, expected_hypothesis: null}  # payroll_export; no hypothesis template models it

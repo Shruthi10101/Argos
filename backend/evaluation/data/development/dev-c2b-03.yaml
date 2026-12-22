@@ -1,0 +1,24 @@
+# Development variant of family c2_beaconing (environment C). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-c2b-03
+title: A web server beacons every fifteen minutes with wide jitter
+description: >-
+  A web server beacons every fifteen minutes with wide jitter.
+default_seed: 1
+start: "2026-08-03T22:00:00Z"
+duration_minutes: 300
+hosts:
+  - {hostname: web-c1, ip: 192.168.10.5, destinations: [151.101.129.69]}
+  - {hostname: fin-c1, ip: 192.168.10.9, destinations: [104.16.134.229, 52.94.238.20]}
+users:
+  - {name: sysop, workstation_ip: 192.168.10.50, hosts: [web-c1, fin-c1]}
+  - {name: ines, workstation_ip: 192.168.10.51, hosts: [fin-c1]}
+background: {login_mean_interval_minutes: 60, single_typo_probability: 0.03, outbound_mean_interval_seconds: 300}
+actors:
+  - type: c2_beacon
+    start_offset_minutes: 20
+    host: web-c1
+    c2_ip: 103.75.190.11
+    c2_port: 8080
+    beacon_interval_seconds: 900
+    beacon_jitter_seconds: 60

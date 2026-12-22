@@ -22,4 +22,139 @@ variants:
   spec:
     bundled: background_only
   spec_sha256: 935b73075705c0dcfb58186ebdd6001531f014b2ea9e3b76510dfac7252dd586
-manifest_sha256: a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da
+- labels: development/dev-cbf-02.labels.yaml
+  labels_sha256: 90b1930ef4bbad82373af733d4661b25a9c726375d339ed862e47b0ec07aa54f
+  spec:
+    path: development/dev-cbf-02.yaml
+  spec_sha256: 984e27fd2e18c868907f3dfc5142f397bc983c1724b60fec69c9f80c7e6d8e23
+- labels: development/dev-cbf-03.labels.yaml
+  labels_sha256: c1f1dfa6ec817d4aea5a65058af21e86044d77738bfef5953cbcff1d2ac63276
+  spec:
+    path: development/dev-cbf-03.yaml
+  spec_sha256: bfc2e5b1e9515b6078562be43a6b207c34bd6b5012c9d437b6ed03bf32ffeb80
+- labels: development/dev-c2b-01.labels.yaml
+  labels_sha256: 23faca2c5f7ae1ac4c5763e4f0da24c69028b92c09831af8d716fecc6f1beb3a
+  spec:
+    path: development/dev-c2b-01.yaml
+  spec_sha256: ef6479b9dd9158dbfc1ab9958595ddaed56320c0102dd6086a6f193ab3696564
+- labels: development/dev-c2b-02.labels.yaml
+  labels_sha256: 908c7ea10a12ad46e5125cec3f447b65c3bf94b8464e35da2fdb7fe1a9fb6be6
+  spec:
+    path: development/dev-c2b-02.yaml
+  spec_sha256: 0e1302bc109e08b11c6266ceaf84d21de29631a9587d7a9353b3eece1774d1c8
+- labels: development/dev-c2b-03.labels.yaml
+  labels_sha256: a5095339b8f48ef9d8827b848e7be117448dd6b6d9acc4dcdbb1a2d44f0b8993
+  spec:
+    path: development/dev-c2b-03.yaml
+  spec_sha256: cdc8e602619f878ceb56490e0e80bb50b848865a7511336919d221350fabc846
+- labels: development/dev-ins-01.labels.yaml
+  labels_sha256: 98443f17e4c8755c245824ac54ec6f52b8f5653bd985976c09cc1afc7226c5ad
+  spec:
+    path: development/dev-ins-01.yaml
+  spec_sha256: 7b2dfee7b3235e831a442202436051f2c49f6507096461ffa53a0ce395b8eadb
+- labels: development/dev-ins-02.labels.yaml
+  labels_sha256: 1354ccfc763febcdced22b64078818b5b12e7a4bccfbd207293fae65fd2a1bd2
+  spec:
+    path: development/dev-ins-02.yaml
+  spec_sha256: b59d4192016c56958f295e99b47efa6a28e35a7ffaefc769d51d9ab4bc4b3ca0
+- labels: development/dev-ins-03.labels.yaml
+  labels_sha256: 8a4167f493e8b97cb02672ca5faecc7266c4feda16e196f9484928224fc7d789
+  spec:
+    path: development/dev-ins-03.yaml
+  spec_sha256: 5cf9ea1cf88a22de6aac07e1ef81a884ea0ce25f577c2f43a51fb7ef70c22fa0
+- labels: development/dev-typo-02.labels.yaml
+  labels_sha256: c99298237aeda4b23610c8e9a6e38ad43270fe190c89b88c54de051f75edc364
+  spec:
+    path: development/dev-typo-02.yaml
+  spec_sha256: 0d373873b4094a96499f8241d2b7c265b026be6320692923867b2a997ce22a7e
+- labels: development/dev-typo-03.labels.yaml
+  labels_sha256: 59fcb049d0ccc4d5a0be9ad82fd55b5deb0093a0daf3165317fb6c3e6efd2b07
+  spec:
+    path: development/dev-typo-03.yaml
+  spec_sha256: 143452bff139f7d49bde0089e1549a1973c32f7f8cf1b77efe760aad71fd8e59
+- labels: development/dev-upd-01.labels.yaml
+  labels_sha256: 6e688465b6321d3e3dbbcca439afe3c8fb6ab2153b7e8c136577a7540ca37280
+  spec:
+    path: development/dev-upd-01.yaml
+  spec_sha256: de3d6cc9449b2fa731c5c66eafc9276159e430a9e2fb7317927700d6374d591f
+- labels: development/dev-upd-02.labels.yaml
+  labels_sha256: ca70a361c8aabc90fcf97130a5efc32e3aa1779a842ca1625bcb8554279ae49d
+  spec:
+    path: development/dev-upd-02.yaml
+  spec_sha256: bae8de13270715b7153645c932bb8b7baaaf6a639bf066a36513dff36f01f918
+- labels: development/dev-upd-03.labels.yaml
+  labels_sha256: 35c23237bc226bbb46f5dbbbdd84da1946e2201f26c0ff58fb05372db6088c4c
+  spec:
+    path: development/dev-upd-03.yaml
+  spec_sha256: b28a4a03d0875d05640c0008b98c5f5ccd130c654f84d6b79554bd89b63dfef5
+- labels: development/dev-pay-01.labels.yaml
+  labels_sha256: a8451c9e8248b2d1c20bfeacac3efcb840f0ea2681a802d0dbdfddc69e8d54b8
+  spec:
+    path: development/dev-pay-01.yaml
+  spec_sha256: 587cd68258ccedb635a3d147208654e31ac84f2749788aa938cb21fe0e365dff
+- labels: development/dev-pay-02.labels.yaml
+  labels_sha256: c9e90ac384b698db1e3b2192fb0c7757550b560c0a55b403a103f1b009338138
+  spec:
+    path: development/dev-pay-02.yaml
+  spec_sha256: 1b18ccd7f87e094c581d5446c150906470d23a4011409af48e077744a767e0a3
+- labels: development/dev-pay-03.labels.yaml
+  labels_sha256: 3ddcc47ef63beb3415d89da900e654ba879adee503a8533e37ea313c87c5d5b5
+  spec:
+    path: development/dev-pay-03.yaml
+  spec_sha256: 024a306ee1988f7e24a9aa015d1c4c343c997af79075e0b279632fcc15796ead
+- labels: development/dev-svc-01.labels.yaml
+  labels_sha256: 1b2cd03227c2285d54370a344b888fd4d75febed8fbd233191b57fdab02db200
+  spec:
+    path: development/dev-svc-01.yaml
+  spec_sha256: 5f5cbe5969227d5bdb879818478ca7832c9b9ce03c401aa1865b2e2f416f6d0d
+- labels: development/dev-svc-02.labels.yaml
+  labels_sha256: 7f6330863931a3b53cbdd96dfe43000093682856207966a20f71cb3f49dc59b3
+  spec:
+    path: development/dev-svc-02.yaml
+  spec_sha256: 042cd35f3219c3e758bb4d0b28e9b892c9c20db78f6801966358b6f9e3e991c8
+- labels: development/dev-svc-03.labels.yaml
+  labels_sha256: 1728f53a8705e3301d3ed5566d2e9b444a7c232a8fd9d8c76450fd081acebe7b
+  spec:
+    path: development/dev-svc-03.yaml
+  spec_sha256: e7f00f87aa1b6ebb4109c4ebed7f5938be6600adbada1aacb5cd5570fe786f14
+- labels: development/dev-bg-02.labels.yaml
+  labels_sha256: 92d8d0a9a92c1acc9d925f0723fddb4c41a2763fda5058b99055927db8309e1d
+  spec:
+    path: development/dev-bg-02.yaml
+  spec_sha256: c246ce8d7fec4fb6ed1e3b12dc7473e59a2609cfd50e7a1dac03fc10c810ffd6
+- labels: development/dev-bg-03.labels.yaml
+  labels_sha256: 12ebb92818623998bf01e394581218fe37e1a6798f4b5129ad797f9d357b6896
+  spec:
+    path: development/dev-bg-03.yaml
+  spec_sha256: e5cf370f2c6f1a68b3e2a03f2085c5ce162f1a17ed58ea5657562e932ee4b180
+- labels: development/dev-mix-01.labels.yaml
+  labels_sha256: 501dae0a689e1bbfd9c7802f33ca015299a1e4739751577ce468e6908f4437e2
+  spec:
+    path: development/dev-mix-01.yaml
+  spec_sha256: 881800f9b49ca0e313b118242e51a12c1e1419fa2bb99e5ed74b686a3e187e90
+- labels: development/dev-mix-02.labels.yaml
+  labels_sha256: 41bbfcc89e167e393e7b5cce50ea3c91fa4df43a1829d4b4d52baae6f6c84036
+  spec:
+    path: development/dev-mix-02.yaml
+  spec_sha256: aca6039fb9b32dcd98debb6e07843a2da87d80f42045507fc4fc5653a1cd8fe7
+- labels: development/dev-mix-03.labels.yaml
+  labels_sha256: 9e4d04e5884f2b96fc0dac08b69d36bca96e7dd2284f1808e6eed1943ad6421f
+  spec:
+    path: development/dev-mix-03.yaml
+  spec_sha256: 5320189974d13cb6513cbfabacddd2478e76791b955da432455238ffefa44ce1
+- labels: development/dev-dly-01.labels.yaml
+  labels_sha256: 100d853d254e9d1aedc5f2f0b441a98b1080c549f293756e2d9a573d6ca6dfbb
+  spec:
+    path: development/dev-dly-01.yaml
+  spec_sha256: 76c814fd1a3995e51eac366598f84a49e248f7506a2bc20b08822c7c2083d7c9
+- labels: development/dev-dly-02.labels.yaml
+  labels_sha256: 817b2889593f01ea1ea3611133ac8a87c1eed669088d9102f6dd35d540a54c96
+  spec:
+    path: development/dev-dly-02.yaml
+  spec_sha256: 5cb464a6ae3981cb13b07098b5476b8250f17bc1c137c8c77ac9312e4009cec2
+- labels: development/dev-dly-03.labels.yaml
+  labels_sha256: 184aae6880026a570e3789b4ad06e248a2aa4e049f7bdb61e774c39e63b77327
+  spec:
+    path: development/dev-dly-03.yaml
+  spec_sha256: cf4b8fc233aec99061337b7e0cb0dd3fc60b70d123d2c7335b5adb8ec320c756
+manifest_sha256: d25800ff2015a8d10173f5fbb47f3e63bd3d5a986ed42ff0d9dfa00989fecc2e
