@@ -987,6 +987,49 @@ await scenario(
     );
   },
 );
+// Review of d862281, H1-R2: reconciliation ownership outlives the landing page.
+await scenario(
+  "an approval completing after Argos home, Launch workspace and the same investigation is reconciled",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await page.goto(route(id, "response"));
+    const approve = hold();
+    await page.route(
+      "**/api/actions/*/approve",
+      async (r) => {
+        approve.reached();
+        await approve.gate; // unsent while the user visits the landing page and comes back
+        await r.continue().catch(() => {}); // the scenario may have ended
+      },
+      { times: 1 },
+    );
+    await action(page, C2).getByText("Approve & run").click();
+    await page.getByPlaceholder("your name").fill("Reviewer");
+    await page.locator("dialog .primary").click();
+    await approve.sent;
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Argos home" }).click();
+    await page
+      .getByRole("link", { name: /Launch workspace/ })
+      .first()
+      .click();
+    await page.getByRole("link", { name: /Open investigation/ }).click();
+    await state(page, "malicious");
+    await tab(page, "response");
+    await action(page, C2)
+      .getByText(/proposed/)
+      .waitFor();
+    assert.equal(await page.evaluate(() => history.length > 3), true, "one document throughout");
+    const done = page.waitForResponse("**/api/actions/*/approve");
+    approve.release();
+    assert.equal((await done).status(), 200);
+    await action(page, C2)
+      .getByText(/executed/)
+      .waitFor();
+    await notReplaced(page);
+  },
+);
 await browser.close();
 console.log(results.join("\n"));
 if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
