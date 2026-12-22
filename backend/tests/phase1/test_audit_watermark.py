@@ -69,3 +69,35 @@ def test_a_new_generation_starts_a_new_sequence(attack):
     attack.run_scenario("background_only", 7)
     assert attack.generation_id != first
     assert _mark(attack) == 0
+
+
+def test_simulation_metadata_changes_only_with_the_audit_sequence(attack):
+    """The UI publishes the simulation clock, event count and incident IDs read between the two
+    audit reads, so none of them may change without an audit record."""
+    gen = attack.generation_id
+    incident = next(iter(attack.investigator.incidents.values()))
+    actions = {a.target: a for a in attack.investigator.incident_actions(incident.incident_id)}
+
+    def observe():
+        info = attack.info()
+        return (info.now, info.event_count, tuple(attack.investigator.incidents)), _mark(attack)
+
+    steps = [
+        lambda: attack.approve(
+            actions[SOURCE].action_id, approver="dana", reason="", generation_id=gen
+        ),
+        lambda: attack.verify(incident.incident_id, generation_id=gen),
+        lambda: attack.approve(
+            actions[C2].action_id, approver="dana", reason="", generation_id=gen
+        ),
+        lambda: attack.verify(incident.incident_id, generation_id=gen),
+    ]
+    clocks = []
+    for step in steps:
+        (meta, mark) = observe()
+        step()
+        (changed, moved) = observe()
+        assert changed == meta or moved > mark
+        clocks.append(changed[0])
+    # Verification really does move the clock, so the check above is not vacuous.
+    assert clocks[1] > clocks[0] and clocks[3] > clocks[2]
