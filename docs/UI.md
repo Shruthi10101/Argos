@@ -58,8 +58,12 @@ the view says so and offers **Try again**. It never shows mixed data.
   retry or reconciling load supersedes older loads.
 - **A command belongs to a view:** an approval, rejection, proposal or verification belongs to the
   incident in the route and the generation on screen when it was sent. It is live only while
-  both still match. Starting a simulation ends every view. Leaving an incident and returning to
-  the same generation makes its commands live again.
+  both still match. Starting a simulation ends every view. Leaving an incident, including for
+  the landing page, and returning to the same generation makes its commands live again.
+- **Ownership lasts for the document:** `App` owns the workspace above the switch between the
+  landing page and the workspace. Request tokens, the displayed view and waiting commands survive
+  landing-page navigation. On the landing page nothing loads and no incident is routed, so no
+  command is live. Returning shows the last snapshot while the route's own load runs.
 - **Completion never supersedes:** a live command's success, or a refusal because its simulation
   was replaced, requests reconciliation rather than starting a load directly:
   - With nothing loading, it reloads its own view, expecting its own generation. If that
@@ -79,6 +83,9 @@ the view says so and offers **Try again**. It never shows mixed data.
   backend tests above are the guard.
 - **Refused for other reasons:** a command refused for another reason shows its error message
   but does not reload. Use **Refresh**.
+- **Full page reloads:** a command still in flight when the browser document is reloaded is not
+  reconciled. The new document loads whatever the backend holds at that moment; use **Refresh**
+  if the command lands later.
 - **Changes after publication:** the view is coherent when published. Later changes by other
   clients appear on the next refresh or command. Nothing polls.
 
