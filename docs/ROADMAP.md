@@ -599,11 +599,26 @@ definitions, splits, leakage controls, label formats and protocols.
 | Step | Content | Gate |
 | --- | --- | --- |
 | 2.0 | Roadmap status correction; EVALUATION.md | A |
-| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); later metrics (§7.5, §7.7, §7.9–§7.11) pending | B |
-| 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex | B |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`); later metrics (§7.5, §7.7, §7.9–§7.11) pending | B |
+| 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
 | 2.3 | PR #2 fixture port and technique-mapping evaluation | B |
 | 2.4 | Public dataset vetting note → owner approval → download → adapter | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
+
+**Open review points for gate B** (raised by the implementer; the reviewer's own non-blocking
+findings are to be added here):
+
+- 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
+  defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).
+- 2.1: claimed behaviours are expressed as ground-truth phases, a proxy for finer behaviour labels.
+- 2.1: event-level bootstrap intervals (§8.2) are not implemented; pooled event and grouping ratios
+  carry counts only.
+- 2.2: the development benchmark shows grouping and verdict errors in mixed runs (`dev-mix-03`),
+  and the beacon detector failing under delayed delivery (`dev-dly-02`). Neither is fixed in
+  Phase 2, which changes no detection behaviour; both are inputs for the owner's later-phase
+  targets.
+- 2.2: insider exfiltration and payroll export have no detector, and standalone C2 and software
+  updates have no hypothesis template; their results are reported as gaps.
 
 ### Acceptance criteria
 

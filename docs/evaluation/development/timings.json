@@ -1,0 +1,19 @@
+{
+  "note": "Local hardware, single process; not comparable across machines.",
+  "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+  "python_version": "3.13.18",
+  "git_commit": "9543f66240c844fee3b4d02ef142bafd9d0043a4",
+  "repetitions": 5,
+  "runs_per_repetition": 600,
+  "events_per_repetition": 224663,
+  "seconds_per_repetition": [
+    14.63706,
+    14.584365,
+    14.472799,
+    14.864808,
+    14.602582
+  ],
+  "seconds_p50": 14.602582,
+  "seconds_p95": 14.864808,
+  "events_per_second_p50": 15385.2
+}
