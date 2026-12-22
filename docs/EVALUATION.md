@@ -1,7 +1,9 @@
 # Argos evaluation specification
 
-**Status:** Phase 2, Step 2.0. Draft for independent review (gate A). No harness code exists yet.
-After gate A this document is **frozen**. Later changes go in the changelog (§14) with a reason,
+**Status:** Phase 2. Provisionally approved by the owner (2026-12-22) with the corrections in the
+changelog. Independent review of the methodology and the first implementation milestone is still
+pending, so every result produced under it is **provisional**. After that review this document is
+**frozen**. Later changes go in the changelog (§14) with a reason,
 and a change made after held-out results are exposed is reported as post-exposure (§3.3).
 
 This document defines what the Phase 2 harness measures, on which data, and how. It does not
@@ -270,12 +272,40 @@ For a run:
 - *A*<sub>m</sub>: malicious actors. *A*<sub>l</sub>: look-alike actors.
 - *D*: detections.
 - For a detection *d*, cites(*d*) is its `event_ids`.
-- **Trigger** trig(*d*): the cited event with the latest `time`, ties broken by later source
-  position. Detectors fire on the event they are processing, which is the newest one they cite,
-  and `Detection.time` is defined as the time of the last supporting event.
+- **Trigger** trig(*d*): the event the detector was processing when it emitted *d*.
+  - **Recorded trigger.** On scenario runs the harness wraps each production detector in a
+    pass-through recorder that notes this event. The wrapper returns the detector's output
+    unchanged; a test checks that detections, incidents, hypotheses and actions are identical to
+    the unwrapped platform.
+  - **Proxy.** When no trigger was recorded, or the recorded event is not among cites(*d*), the
+    newest cited event by (`time`, ingestion order) is used as a **trigger-attribution proxy**.
+    In order-preserving streams the two coincide; with delayed or out-of-order delivery they need
+    not.
+  - Both are kept. The report counts recorded triggers, proxy triggers and recorded-versus-proxy
+    disagreements.
 
 **Detection truth:** *d* is a **true detection** if label(trig(*d*)).malicious. Otherwise it is a
 **false detection**. A true detection is **attributed** to actor(*d*) = label(trig(*d*)).actor.
+
+**Three kinds of cited evidence.** Every event in cites(*d*) of a true detection is exactly one of:
+
+| Kind | Definition |
+| --- | --- |
+| triggering event | trig(*d*) |
+| malicious supporting evidence | malicious, same actor as the trigger (includes the trigger) |
+| benign contextual evidence | labelled benign |
+| cross-actor evidence | malicious, a different actor (an ambiguous case, below) |
+
+**Ambiguous attribution cases.** These are counted and reported, never silently resolved:
+
+1. A false detection (benign trigger) that cites malicious events, e.g. a first-seen-destination
+   detection triggered by a benign connection but anchored to an attacker's login. It counts as
+   false; its malicious citations do not enter DM.
+2. A true detection that cites another malicious actor's events. Only the trigger's actor gets
+   credit; the other actor's events are cross-actor citations.
+3. A recorded trigger that differs from the newest-cited proxy. The recorded trigger decides.
+4. A detection emitted more than once with the same ID. It is scored once; the extra emissions
+   are counted as duplicate emissions.
 
 ### 7.1 Detection level
 
@@ -312,12 +342,17 @@ phases.
 - **Ground-truth units:** malicious actors, one per actor instance per run.
 - **Overlap:** for a predicted incident *i* and malicious actor *a*, *n*(*i*,*a*) is the number of
   true detections in *i* attributed to *a*.
-- **Matching:** a one-to-one matching between incidents and malicious actors, over pairs with
-  *n*(*i*,*a*) > 0. It is chosen to:
-  1. maximise the number of matched pairs; then
-  2. maximise Σ*n*(*i*,*a*); then
-  3. tie-break by earlier incident `first_seen`, then smaller `incident_id`, then actor order in the
-     label file.
+- **Matching:** a deterministic **maximum-weight** one-to-one matching between predicted
+  incidents and ground-truth incidents (malicious actors), over pairs with *n*(*i*,*a*) > 0, with
+  weight *n*(*i*,*a*). Among all such matchings the chosen one:
+  1. maximises the total weight Σ*n*(*i*,*a*); then
+  2. maximises the number of matched pairs; then
+  3. is the lexicographically smallest assignment when incidents are read in (`first_seen`,
+     `incident_id`) order and actors are ordered by name, an unmatched incident comparing after
+     every actor.
+
+  The search is exact (memoised over subsets of actors) and refuses runs with more than 16
+  ground-truth units.
 - **Incident recall:** matched actors / |*A*<sub>m</sub>|.
 - **Incident precision:** matched incidents / all incidents.
 - **Unmatched incidents**, reported by kind:
@@ -326,7 +361,19 @@ phases.
   - *false incident*: everything else with only false detections.
 
 A fragmented or duplicated incident can therefore never raise recall above one per actor, and it
-lowers precision.
+lowers precision. Two kinds of miss are listed by run:
+
+- **missed:** a malicious actor with no true detection at all;
+- **merged:** a malicious actor with true detections, all of them in incidents matched to other
+  actors. It counts against incident recall but not detection recall.
+
+With maximum-weight matching, an unmatched incident holding a true detection of an *unmatched*
+actor cannot occur (matching it would add weight), so every unmatched incident with true
+detections is a fragment.
+
+Look-alike incidents count against incident precision even when their verdict is benign. That is
+deliberate: precision here measures grouping into incidents, and the verdict confusion matrix
+(§7.8) shows separately whether the investigation cleared them.
 
 ### 7.4 Grouping purity and completeness
 
@@ -491,9 +538,16 @@ a 3 × 3 matrix. The truth classes are:
     deterministic.
 - An interval is reported only when the stratum has at least 10 runs (or cases). Otherwise counts
   only.
-- **Within-variant intervals describe seed variability only.** No interval across variants is
-  reported when a family has fewer than 10 variants. The report states this, so seed-level
-  intervals aren't read as generalisation evidence.
+- **Seed variability and variant variability are different quantities.**
+  - Pooling the seeds of one variant, and any interval over those runs, describes **seed
+    variability**: how much the same scenario structure varies with randomness.
+  - **Variant variability** is the spread of per-variant values across structurally different
+    variants of a family. It is reported as the minimum and maximum of the per-variant value (the
+    first milestone does this for actor recall), and is undefined with fewer than 2 variants.
+  - No interval across variants is reported when a family has fewer than 10 variants.
+  - Neither is evidence of external generalisation. Repeated seeds never are; held-out variants
+    authored independently (§3.3) and the public dataset are the only generalisation evidence
+    Phase 2 can produce. The report states this.
 
 ### 8.3 Zero denominators and edge cases
 
@@ -501,6 +555,17 @@ a 3 × 3 matrix. The truth classes are:
   denominator are still reported.
 - F1 is `null` if precision or recall is `null`. It is 0 if both are 0.
 - A stratum with no runs is omitted from the report and listed as `not_run`.
+
+### 8.4 Unsupported metrics, missing labels, duplicates and misses
+
+| Situation | Handling |
+| --- | --- |
+| A metric the data or the current implementation cannot support | Listed under `applicability` as `not_applicable` or `not_implemented`, with a reason; never a number |
+| An event with no ground-truth label, a scripted actor missing from the label file, or a label file that disagrees with the simulator about maliciousness | The run is refused (`LabelError`); nothing is scored from it |
+| A detection or incident referring to unknown events or detections | The run is refused |
+| A detection emitted more than once | Scored once; extra emissions counted (§7, case 4) |
+| Duplicate detection IDs in the scored list | Refused; the harness deduplicates first |
+| Missed and merged attacks | Listed individually by variant, seed and actor (§7.3), next to every recall figure |
 
 ---
 
@@ -529,9 +594,9 @@ Each result file is committed with its report. Held-out exposure is recorded in 
 
 ### 9.4 Determinism
 
-The CLI is run twice on the same commit and inputs. The two JSON files must be identical after
-removing `generated_at` and the `timings` section. A test enforces this on a small development
-subset.
+The CLI is run twice on the same commit and inputs. The two JSON files must be identical. Results
+contain no wall-clock values, and timings are written to a separate `timings.json`. Re-running at
+a different commit changes only `provenance`. A test enforces this on a small development subset.
 
 ### 9.5 Timings
 
@@ -648,3 +713,8 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | Date | Change | Reason |
 | --- | --- | --- |
 | 2026-12-21 | Initial draft for gate A | Phase 2, Step 2.0 |
+| 2026-12-22 | Trigger: recorded trigger first, newest-cited event as a proxy; evidence split into triggering, malicious supporting, benign contextual and cross-actor; ambiguous cases listed (§7) | Owner's methodological corrections |
+| 2026-12-22 | Incident matching changed from maximum-cardinality-then-weight to maximum-weight-then-cardinality, with a lexicographic tie-break (§7.3); missed versus merged attacks defined | Owner's methodological corrections |
+| 2026-12-22 | Seed variability distinguished from variant variability; neither treated as generalisation (§8.2) | Owner's methodological corrections |
+| 2026-12-22 | Handling of unsupported metrics, missing labels, duplicates and misses (§8.4); determinism compares whole files (§9.4) | Owner's methodological corrections |
+| 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |
