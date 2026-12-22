@@ -22,13 +22,19 @@ PRODUCTION = {
 
 
 def _snapshot(platform: Platform) -> tuple:
+    """Every production output: canonical events, detections, incidents, hypotheses, verdicts,
+    actions, verifications, the audit log and the evidence graph."""
     inv = platform.investigator
     return (
+        [e.model_dump_json() for e in platform.events.all()],
         sorted(d.model_dump_json() for d in inv.detections.values()),
         sorted(i.model_dump_json() for i in inv.incidents.values()),
         sorted((k, v.value) for k, v in inv.verdicts.items()),
         sorted((k, [h.model_dump_json() for h in v]) for k, v in inv.hypotheses.items()),
         sorted(a.model_dump_json() for a in inv.actions.values()),
+        sorted((k, [r.model_dump_json() for r in v]) for k, v in inv.verifications.items()),
+        [r.model_dump_json() for r in platform.audit],
+        sorted(repr(edge) for edge in platform.graph.edges()),
     )
 
 
@@ -36,6 +42,24 @@ def _run(cls, scenario: str, seed: int) -> Platform:
     platform = cls(generation_ids=lambda: GENERATION)
     platform.run_scenario(scenario, seed)
     return platform
+
+
+def _simulator(platform: Platform) -> simulator_module.Simulator:
+    assert platform.simulator is not None
+    return platform.simulator
+
+
+def _respond(platform: Platform) -> None:
+    """Approve every proposed action of every incident and verify, so the run also covers the
+    simulator writing labels during the verification window."""
+    inv = platform.investigator
+    for incident_id in sorted(inv.incidents):
+        actions = [a for a in inv.incident_actions(incident_id) if a.status.value == "proposed"]
+        if not actions:
+            continue
+        for action in actions:
+            platform.approve(action.action_id, approver="t", reason="", generation_id=GENERATION)
+        platform.verify(incident_id, generation_id=GENERATION)
 
 
 @pytest.mark.parametrize("scenario", list_scenarios())
@@ -46,8 +70,57 @@ def test_trigger_recorder_does_not_change_the_pipeline(scenario, seed):
     )
 
 
+# ------------------------------------------------------------------ behavioural label invariance
+#
+# The simulator writes one label per event as it emits it. Each store below replaces the
+# simulator's label map and changes what is stored, while the events themselves are untouched.
+# If any production code depended on the labels, its outputs would change.
+
+
+class _RemovedLabels(dict):
+    """Labels are dropped: the map stays empty."""
+
+    def __setitem__(self, key, value):
+        pass
+
+
+class _ReplacedLabels(dict):
+    """Every label is replaced by one with the opposite maliciousness and another actor."""
+
+    def __setitem__(self, key, value):
+        super().__setitem__(
+            key,
+            simulator_module.GroundTruthLabel(
+                actor="replaced", malicious=not value.malicious, phase="replaced"
+            ),
+        )
+
+
+class _PermutedLabels(dict):
+    """Labels of consecutive events are swapped pairwise; ``finish`` stores an unpaired last one.
+    The result is a permutation of the true labels over the same events."""
+
+    def __init__(self):
+        super().__init__()
+        self.pending = None
+
+    def __setitem__(self, key, value):
+        if self.pending is None:
+            self.pending = (key, value)
+            return
+        first_key, first_value = self.pending
+        self.pending = None
+        super().__setitem__(first_key, value)
+        super().__setitem__(key, first_value)
+
+    def finish(self):
+        if self.pending is not None:
+            super().__setitem__(*self.pending)
+            self.pending = None
+
+
 class _WriteOnlyLabels(dict):
-    """Accepts writes from the simulator; any read raises, proving the pipeline never reads."""
+    """Accepts writes; any read raises, so a read anywhere in the pipeline fails the test."""
 
     def _refuse(self, *args, **kwargs):
         raise AssertionError("production code read ground-truth labels")
@@ -56,25 +129,49 @@ class _WriteOnlyLabels(dict):
     items = keys = values = copy = _refuse
 
 
-def test_pipeline_never_reads_labels_and_results_are_unchanged(monkeypatch):
-    reference = Platform(generation_ids=lambda: GENERATION)
-    reference.run_scenario("brute_force_c2", 7)
+STORES = {
+    "removed": _RemovedLabels,
+    "replaced": _ReplacedLabels,
+    "permuted": _PermutedLabels,
+    "write-only": _WriteOnlyLabels,
+}
+
+
+@pytest.mark.parametrize("store", sorted(STORES))
+@pytest.mark.parametrize("scenario", list_scenarios())
+@pytest.mark.parametrize("seed", [1, 7])
+def test_production_outputs_do_not_depend_on_labels(monkeypatch, store, scenario, seed):
+    reference = _run(Platform, scenario, seed)
+    _respond(reference)
+    true_labels = dict(_simulator(reference).labels)
+
     original_init = simulator_module.Simulator.__init__
 
     def init(self, *args, **kwargs):
         original_init(self, *args, **kwargs)
-        self.labels = _WriteOnlyLabels()
+        self.labels = STORES[store]()
 
     monkeypatch.setattr(simulator_module.Simulator, "__init__", init)
-    blind = Platform(generation_ids=lambda: GENERATION)
-    blind.run_scenario("brute_force_c2", 7)
-    # Also exercise approval and verification with labels unreadable.
-    for platform in (reference, blind):
-        incident = next(iter(platform.investigator.incidents.values()))
-        for action in platform.investigator.incident_actions(incident.incident_id):
-            platform.approve(action.action_id, approver="t", reason="", generation_id=GENERATION)
-        platform.verify(incident.incident_id, generation_id=GENERATION)
-    assert _snapshot(blind) == _snapshot(reference)
+    altered = _run(Platform, scenario, seed)
+    _respond(altered)
+    labels = _simulator(altered).labels
+    if isinstance(labels, _PermutedLabels):
+        labels.finish()
+
+    assert _snapshot(altered) == _snapshot(reference)
+
+    # The alteration really happened (the test is not vacuous).
+    if store == "removed":
+        assert dict.__len__(labels) == 0 and true_labels
+    elif store == "replaced":
+        assert all(
+            labels[k].malicious != v.malicious and labels[k].actor == "replaced"
+            for k, v in true_labels.items()
+        )
+    elif store == "permuted":
+        assert set(labels) == set(true_labels)
+        assert sorted(map(repr, labels.values())) == sorted(map(repr, true_labels.values()))
+        assert sum(labels[k] != v for k, v in true_labels.items()) > 0
 
 
 _OPENED: list[str] = []
@@ -122,3 +219,24 @@ def test_label_files_are_not_bundled_with_production_scenarios():
     bundled = PRODUCTION["argos_ingestion"] / "scenarios"
     assert not list(bundled.rglob("*.labels.yaml"))
     assert not list(PRODUCTION["argos_api"].rglob("*.labels.yaml"))
+
+
+class _LabelDependentPlatform(Platform):
+    """Negative control: a deliberately leaky pipeline that drops events labelled malicious."""
+
+    def _ingest(self, events):
+        labels = _simulator(self).labels
+        super()._ingest([e for e in events if not labels[e.event_id].malicious])
+
+
+def test_invariance_check_detects_a_label_dependent_pipeline(monkeypatch):
+    honest = _run(_LabelDependentPlatform, "brute_force_c2", 7)
+    original_init = simulator_module.Simulator.__init__
+
+    def init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self.labels = _ReplacedLabels()
+
+    monkeypatch.setattr(simulator_module.Simulator, "__init__", init)
+    altered = _run(_LabelDependentPlatform, "brute_force_c2", 7)
+    assert _snapshot(altered) != _snapshot(honest)
