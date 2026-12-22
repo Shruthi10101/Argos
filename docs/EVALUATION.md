@@ -1,0 +1,650 @@
+# Argos evaluation specification
+
+**Status:** Phase 2, Step 2.0. Draft for independent review (gate A). No harness code exists yet.
+After gate A this document is **frozen**. Later changes go in the changelog (§14) with a reason,
+and a change made after held-out results are exposed is reported as post-exposure (§3.3).
+
+This document defines what the Phase 2 harness measures, on which data, and how. It does not
+report any results. Every number Argos publishes about detection or investigation quality must come
+from a harness run that follows this document. The run records its provenance (§10).
+
+Related: [ARCHITECTURE.md](ARCHITECTURE.md) §11 and [ROADMAP.md](ROADMAP.md), Phase 2.
+
+---
+
+## 1. Principles
+
+1. **Measure before changing.** Phase 2 adds measurement only. Detector, correlation, hypothesis,
+   response and verification behaviour stays exactly as merged in `6da7126`. Baselines are taken on
+   that behaviour.
+2. **Ground truth stays out of the system under test.** Only the evaluation package and the
+   simulator read labels (§4).
+3. **Held-out data is spent once.** It is authored independently, sealed before use, and
+   consumed when its results are exposed (§3.3).
+4. **Counts before rates.** Every rate is reported with its numerator and denominator. An
+   undefined rate is reported as undefined, never as 0 or 1 (§8.3).
+5. **Seeds are not generalisation.** Seed-to-seed variation within one variant is reported as seed
+   variability. Generalisation claims need held-out *variants* (§3.2).
+6. **Measure only what the labels support.** Public datasets are scored only on the capabilities
+   their labels and telemetry can support (§3.5).
+7. **Offline and free.** No paid API calls, cloud resources or live LLM evaluation. The harness
+   has no live mode in Phase 2 (§9.6).
+
+---
+
+## 2. Terms
+
+| Term | Meaning |
+| --- | --- |
+| **Family** | A kind of behaviour, malicious or benign look-alike, e.g. credential brute force with follow-on activity |
+| **Variant** | One scenario specification (YAML) of a family: entities, parameters, timing, background mix |
+| **Seed** | The random seed of one simulation of a variant |
+| **Run** | One simulation of one variant with one seed, plus any scripted response paths (§7.11) |
+| **Actor** | One scripted behaviour instance inside a run. Background actors are named `bg-*`; scripted actors `actor-<n>` |
+| **Malicious actor** | A scripted actor whose label is `malicious: true` |
+| **Look-alike actor** | A scripted actor whose label is `malicious: false`, designed to resemble a malicious family |
+| **Detection window** | The scripted run before any response action: events from `run_script()` only |
+| **Verification window** | The simulated period one `verify` call advances through |
+| **Case** | One PR #2 fixture: a log text with an expected technique set |
+| **Split** | `development`, `held-out` or `public`. Results from different splits are never pooled |
+
+---
+
+## 3. Data sources and splits
+
+### 3.1 Synthetic scenario library
+
+The simulator (`services/ingestion`) generates events and per-event ground truth. Families for
+Phase 2:
+
+| Family | Kind | Phase 1 detector coverage | Notes |
+| --- | --- | --- | --- |
+| `credential_brute_force` | malicious | `auth.failed_then_successful_login`; follow-on via `net.first_seen_destination_after_login`, `net.beacon_periodicity` | Brute force, login, discovery and C2. This is the existing `brute_force_c2` actor |
+| `c2_beaconing` | malicious | `net.beacon_periodicity` | Periodic connections from a host with no preceding brute force. New actor type |
+| `insider_exfiltration` | malicious | **none** | File reads, downloads and a removable-media transfer. New actor type. Expected recall is near 0; it is measured anyway so the gap is visible |
+| `admin_typo` | look-alike for brute force | same as brute force | Existing actor |
+| `software_updater` | look-alike for beaconing | same as beaconing | Periodic check-ins to a vendor host. New actor type |
+| `payroll_export` | look-alike for insider | none | A finance user's routine export. New actor type |
+| `background_only` | benign | all | No scripted actor. Measures background false positives |
+
+New actor types are written in Step 2.2 against the frozen simulator interfaces. They add no
+detector or hypothesis logic.
+
+### 3.2 Development split
+
+- Authored by the implementer in Step 2.2. Includes the three existing bundled scenarios.
+- **At least 3 variants per family.** Variants differ in parameters (attempt counts, intervals,
+  jitter, timing offsets), entities and background mix, not only in seed.
+- **Seeds 1–20 for every variant.**
+- Development data may be inspected freely and used for debugging. Phase 2 does **not** tune on
+  it, because Phase 2 changes no detection behaviour. Tuning in later phases uses only this split.
+- The PR #2 fixtures (§3.4) belong to this split.
+
+### 3.3 Held-out split
+
+- **Authored by Codex** after gate A, once this specification and the development specs are frozen.
+  The implementer does not see the held-out specs before they are sealed.
+- **Format:** the same scenario YAML, using only actor types the frozen simulator supports. If
+  Codex needs a new actor type, it is implemented and reviewed as simulator code (no detection
+  logic) before sealing, and the request is recorded in the changelog.
+- **Independence constraints**, enforced by tests where marked ✓:
+  - ✓ No held-out variant is structurally identical to a development variant: its normalised
+    specification, without identifiers, titles and seeds, must differ.
+  - ✓ The hostnames, user names and external IPs of held-out variants are disjoint from the
+    development split's. This covers background inventory and actor parameters alike.
+  - ✓ Held-out seeds are drawn from a range disjoint from development seeds (10001 and above).
+  - Codex records in the manifest what each variant changes relative to the development families,
+    so the report can say what kind of shift was tested.
+- **Sealing:** the held-out manifest lists every spec file with its SHA-256, the seeds, and a
+  manifest hash. It is committed before any harness run on it. ✓ A test fails if a sealed spec or
+  the manifest hash changes. The only allowed edits are labelling-error fixes, each recorded in
+  the changelog with before and after hashes.
+- **Execution:** only at gate C, with `--phase-gate`. The output records the flag.
+- **Exposure and consumption:** when held-out results are first shown to anyone, the manifest's
+  `status` changes from `sealed` to `exposed`, with the date and the commit of the run.
+  - From then on the set is **consumed for model selection**. Results on it after any detection or
+    investigation change are labelled `post-exposure` and are not evidence of generalisation.
+  - A claim needing an unbiased estimate after that requires a fresh, independently authored final
+    test set, sealed in the same way.
+- No threshold, weight or prior is ever chosen to optimise a held-out result.
+
+### 3.4 PR #2 fixtures (development, technique mapping)
+
+- **Source:** `origin/upgrade/detection-benchmark` at `3fad28b`,
+  `backend/benchmarks/detection_cases.json`: 22 cases. Three reference `sample-data` files and 19
+  inline texts.
+- **Preservation:** the case file and the three sample files are copied byte for byte into the
+  evaluation package. Their SHA-256 hashes are recorded and checked by a test. Labels (expected
+  technique sets) are **not edited**.
+- **Why a transformation is needed:** the Phase 1 normaliser requires a leading
+  `YYYY-MM-DD HH:MM:SS` timestamp. 19 of the 22 cases have none, so each of their lines is
+  skipped.
+  - Checked on `6da7126` with `normalize_text` on each case: the 3 sample-data cases parse 6 lines each; the other 19 parse 0
+    lines.
+- **Transformation `synthetic-timestamp-v1`:** each line without a leading timestamp gets
+  `2026-01-01 00:00:00` plus *k* seconds, where *k* is the line's zero-based index within its case.
+  Lines that already start with a timestamp are unchanged. The transformation never alters the
+  rest of the line.
+- **Reporting:** every technique-mapping result is reported twice, for the *original* and the
+  *transformed* input, and labelled as such. The report must state:
+  > Synthetic timestamps make these cases parseable. They cannot validate temporal detection
+  > quality: spacing, ordering windows and periodicity in these cases are artefacts of the
+  > transformation.
+- **Label semantics:** the labels are the technique sets PR #2 expected from the v1 keyword
+  mapper's view of each text. Several techniques (T1003.008, T1005, T1052, T1041) have no Phase 1
+  detector, and several cases fall below Phase 1 thresholds. Misses are reported as misses.
+
+### 3.5 Public dataset
+
+- **Selection:** in Step 2.4 the implementer researches OTRF Security-Datasets, Splunk
+  attack_data, the LANL multi-source corpus and CIC-IDS, using authoritative documentation only.
+  - The comparison covers licence, size, available labels, schema compatibility, evaluation
+    suitability and reproducibility.
+  - The note recommends the most suitable dataset. **Nothing is downloaded until the owner
+    approves.**
+- **Adapter:** the approved dataset is read by one adapter in `services/ingestion` that emits
+  canonical `Event`s. Labels go to a separate label file. The dataset version, file hashes and the
+  adapter's transformations are recorded.
+- **Split:** by time. The earlier period is development, the later is held-out, with a boundary
+  fixed before any run.
+  - Records duplicated across the boundary (identical normalised content apart from the event ID
+    and time) are removed from the held-out side, and their count is reported.
+  - Entity overlap across the boundary is unavoidable over time and is reported as a count of
+    shared entities.
+- **Capability-limited scoring:** a metric is computed only if the dataset's labels and telemetry
+  can support it. The vetting note lists the applicable metrics per §7 section.
+  - For example, flow-only data cannot score login detection. Data without incident-level labels
+    cannot score incident grouping.
+  - Metrics that don't apply are reported as `not_applicable` with the reason.
+- Public results are never averaged with synthetic results.
+
+---
+
+## 4. Leakage safeguards
+
+| Risk | Control | Enforcement |
+| --- | --- | --- |
+| Detection or investigation code reads labels | Labels live only in the simulator's label map and under `backend/evaluation/` | Existing AST import test, extended: guarded packages (`argos_core`, `argos_detection`, `argos_investigation`) may not import `argos_ingestion`, `argos_api`, `argos_evaluation`, `evaluation` or `benchmarks` |
+| Label files opened at run time | Runtime guard | New test: run the full pipeline on a development run under a Python audit hook (`sys.addaudithook`) that fails on any `open` of a path under `backend/evaluation/`. The pipeline must complete |
+| Code branches on scenario or dataset identifiers | Identifier grep | Existing test, extended: the forbidden list is **derived** from every manifest (family names, variant IDs, bundled scenario IDs, dataset IDs) instead of being hard-coded |
+| Guarded code references evaluation paths | String grep | New test: no string constant in guarded code mentions `evaluation/`, `labels`, `manifest` or `held-out` |
+| Held-out specs leak into development | Sealing, hashes, authorship | Tests in §3.3. Held-out specs live in `backend/evaluation/scenarios/held-out/`, never in the bundled scenario directory the API and UI list |
+| Related variants leak across splits | Structural and entity disjointness | Tests in §3.3 |
+| Near-duplicate public records across the time boundary | De-duplication on normalised content | Adapter step, count reported (§3.5) |
+| Seeds mistaken for generalisation | Reporting rule | Per-variant breakdown. Seed variability is labelled as such (§8.2) |
+| Tuning on held-out | Process | Held-out runs only at gates; exposure marks the set consumed (§3.3) |
+
+---
+
+## 5. Ground truth and label formats
+
+### 5.1 Event labels (simulator)
+
+The simulator emits `GroundTruthLabel(actor, malicious, phase)` per event ID, kept outside the
+`Event`.
+
+- **Planned additive field for Step 2.1:** `outcome` (`success` | `failure` | `blocked`), which the
+  simulator already computes when resolving each intent. Containment truth (§7.11) needs it.
+- The change touches only the label, not the event or any detection input. It is reviewed at
+  gate B.
+- **Phases in use:**
+  - `background`;
+  - `credential_access`, `discovery` and `command_and_control` (brute force);
+  - `typo_login` (look-alike);
+  - phases for the new families, defined in Step 2.2.
+
+### 5.2 Actor labels (per variant)
+
+A YAML file next to each variant spec, read only by the harness:
+
+```yaml
+variant_id: cbf-dev-02           # unique across all splits
+family: credential_brute_force
+split: development
+actors:
+  actor-0:
+    malicious: true
+    expected_hypothesis: credential_compromise
+    required_actions:            # pairs that together contain the threat
+      - [block_ip, 91.234.33.20]
+    valid_insufficient_actions:  # correct targets that do not contain it alone
+      - [block_ip, 185.220.101.45]
+      - [disable_account, admin]
+```
+
+- A look-alike actor has `malicious: false` and `expected_hypothesis` set to the benign template,
+  e.g. `user_typo`. It has no actions: any proposal for it is unnecessary.
+- Background actors need no entry. They are benign, and any detection they trigger is a false
+  positive.
+
+### 5.3 Fixture labels (PR #2)
+
+The original `detection_cases.json`, unchanged: `{id, fixture | logs, expected: [technique IDs]}`.
+
+### 5.4 Public dataset labels
+
+Defined in the vetting note after approval: the label granularity (event, host-time window or
+campaign), and the mapping to the units in §7.
+
+### 5.5 Manifests
+
+One per split under `backend/evaluation/manifests/`:
+
+```yaml
+split: held-out
+status: sealed            # sealed | exposed
+exposed: null             # {date, commit} once exposed
+seeds: [10001, ...]
+variants:
+  - {spec: scenarios/held-out/xyz.yaml, labels: scenarios/held-out/xyz.labels.yaml, sha256: ...}
+manifest_sha256: ...      # over the canonical listing above
+```
+
+---
+
+## 6. System under test and run procedure
+
+- **Scenario runs** use the production composition (`argos_api.platform.Platform`) without
+  behaviour changes.
+  - Step 2.1 may add a *loader* that accepts a spec file path, because held-out specs are not in
+    the bundled directory. It must not change how a loaded spec is simulated. A test checks that
+    a bundled scenario loaded by path gives the same events, detections and incidents as loading
+    it by ID.
+- **Fixture cases** use the batch path `argos_api.analyze.run_batch`, the same code `/analyze`
+  uses.
+- **Response paths** (§7.11) use `Platform.approve` and `Platform.verify` with the approver name
+  `harness`. Every action is simulated.
+- Within a run, metrics in §7.1–§7.9 use the **detection window** only. Response metrics use the
+  response paths, each on a fresh platform with the same variant and seed.
+
+---
+
+## 7. Metric definitions
+
+### Notation
+
+For a run:
+
+- *E*: events in the detection window.
+- *M* ⊆ *E*: events labelled malicious.
+- *A*<sub>m</sub>: malicious actors. *A*<sub>l</sub>: look-alike actors.
+- *D*: detections.
+- For a detection *d*, cites(*d*) is its `event_ids`.
+- **Trigger** trig(*d*): the cited event with the latest `time`, ties broken by later source
+  position. Detectors fire on the event they are processing, which is the newest one they cite,
+  and `Detection.time` is defined as the time of the last supporting event.
+
+**Detection truth:** *d* is a **true detection** if label(trig(*d*)).malicious. Otherwise it is a
+**false detection**. A true detection is **attributed** to actor(*d*) = label(trig(*d*)).actor.
+
+### 7.1 Detection level
+
+- **Detection precision:** true detections / |*D*|.
+- **Actor recall:** malicious actors with at least one attributed true detection / |*A*<sub>m</sub>|.
+- Also reported: false detections split by trigger source (background or look-alike actor), and
+  per-detector counts of true and false detections.
+
+### 7.2 Event level: detection versus contextual citation
+
+Detections cite context as well as the behaviour they detect. For example, the first-seen
+destination detector cites the preceding login. The two are counted separately:
+
+- **Detected malicious events:** DM = { *e* ∈ *M* : some true detection *d* with *e* ∈ cites(*d*)
+  and actor(*d*) = label(*e*).actor }.
+- **Contextual citations:** CTX = benign events cited by true detections. Reported as a count.
+  Neither true nor false positives.
+- **Cross-actor citations:** malicious events cited by a true detection attributed to a different
+  actor. Reported as a count. Not in DM.
+- **Falsely flagged events:** FF = events cited by any false detection, minus DM.
+
+Then:
+
+- **Event recall:** |DM| / |*M*|.
+- **Event precision:** |DM| / (|DM| + |FF|).
+- **Event F1:** harmonic mean; see §8.3 for zero cases.
+
+**Per-phase event recall:** |DM ∩ *M*<sub>phase</sub>| / |*M*<sub>phase</sub>| for each label
+phase. This makes "no detector exists for this behaviour" visible, e.g. discovery and insider
+phases.
+
+### 7.3 Incident level: one-to-one matching
+
+- **Ground-truth units:** malicious actors, one per actor instance per run.
+- **Overlap:** for a predicted incident *i* and malicious actor *a*, *n*(*i*,*a*) is the number of
+  true detections in *i* attributed to *a*.
+- **Matching:** a one-to-one matching between incidents and malicious actors, over pairs with
+  *n*(*i*,*a*) > 0. It is chosen to:
+  1. maximise the number of matched pairs; then
+  2. maximise Σ*n*(*i*,*a*); then
+  3. tie-break by earlier incident `first_seen`, then smaller `incident_id`, then actor order in the
+     label file.
+- **Incident recall:** matched actors / |*A*<sub>m</sub>|.
+- **Incident precision:** matched incidents / all incidents.
+- **Unmatched incidents**, reported by kind:
+  - *fragment*: has a true detection of an actor already matched to another incident;
+  - *look-alike incident*: every true-or-false detection's trigger belongs to look-alike actors;
+  - *false incident*: everything else with only false detections.
+
+A fragmented or duplicated incident can therefore never raise recall above one per actor, and it
+lowers precision.
+
+### 7.4 Grouping purity and completeness
+
+The unit is the detection. Let *n*(*i*,*a*) be as above, and |*i*| the number of detections in *i*,
+true and false.
+
+- **Purity** (micro): Σ<sub>*i*</sub> max<sub>*a*</sub> *n*(*i*,*a*) / Σ<sub>*i*</sub> |*i*|.
+  - The sum covers every incident, including those with no true detection, whose max term is 0.
+  - False detections in an incident lower its purity.
+- **Completeness** (micro): Σ<sub>*a*</sub> max<sub>*i*</sub> *n*(*i*,*a*) / Σ<sub>*a*</sub>
+  Σ<sub>*i*</sub> *n*(*i*,*a*).
+  - The sum covers malicious actors with at least one true detection.
+  - It is 1 when each actor's true detections fall in a single incident.
+- Both are also reported per family. Undefined when the denominator is 0 (§8.3).
+
+### 7.5 Background false positives
+
+- **Background false detections per inventory entity-day.**
+  - Numerator: false detections whose trigger belongs to a background actor (`bg-*`).
+  - Denominator: Σ over runs of (number of distinct hosts plus users in the variant's inventory) ×
+    (detection-window length in days).
+  - The denominator is exposure. It does not exclude compromised entities, and the name says
+    "inventory" to make that explicit.
+- Computed separately for `background_only` runs and for all runs.
+- Also reported: false incidents per run.
+
+### 7.6 Look-alike false positives
+
+For each look-alike actor instance, four binary outcomes:
+
+| Outcome | True when |
+| --- | --- |
+| detection-flagged | a detection's trigger belongs to it |
+| incident-flagged | an incident contains such a detection |
+| verdict-flagged | such an incident's verdict is `malicious` |
+| action-proposed | such an incident has an evidence-based proposed action |
+
+Each rate is instances flagged / look-alike instances, per look-alike family.
+
+A detection-flagged look-alike with a benign verdict is the intended Phase 1 behaviour for
+`admin_typo`. That is why detection-level and verdict-level outcomes are reported separately.
+
+### 7.7 Time to detect, with misses
+
+- **Time to detect** for each malicious actor *a* with at least one true detection: the earliest
+  `time` of a true detection attributed to *a*, minus the time of *a*'s first malicious event, in
+  simulated seconds.
+- **Reported together:**
+  - detected actors and missed actors, with counts and shares;
+  - p50, p95 and maximum by nearest rank, over detected actors only, with *n*.
+- Misses are never imputed into the percentiles. A percentile over fewer than 5 detected actors
+  is not reported; the individual values are listed instead.
+- Also per phase: the time from the first event of the phase that a detector covers, e.g.
+  `command_and_control`, to its first true detection.
+
+### 7.8 Verdicts and hypotheses
+
+- **Verdict confusion matrix:** rows are the incident's ground-truth class: matched to a malicious
+  actor, look-alike incident, false incident, fragment. Columns are the verdict: `malicious`,
+  `benign`, `undetermined`.
+- **Hypothesis top-1 accuracy:**
+  - For matched malicious incidents: the rank-1 hypothesis's `template_id` equals the actor's
+    `expected_hypothesis`.
+  - For look-alike incidents: the expected benign template.
+  - Reported separately for the two groups, with *n*.
+  - Missed actors are excluded from the denominator, because §7.3 already counts them.
+
+### 7.9 Technique mapping (PR #2 cases)
+
+- **Predicted set** per case: the union of `technique_id`s over the case's detections.
+- **Per case:** TP, FP and FN set sizes, plus the false-positive and false-negative technique
+  lists. Exact match when the predicted set equals the expected set.
+- **Aggregate:** micro precision, recall and F1 over all cases, and the exact-match rate.
+- Computed for both the original and the transformed input (§3.4).
+- **Deviation from PR #2:** PR #2 returned 0.0 for an undefined ratio. Here it is undefined
+  (§8.3).
+
+### 7.10 Response proposals
+
+- **Units:** evidence-based proposals (`basis=evidence`) as deduplicated (`action_type`,
+  normalised `target`) pairs. Normalised target: canonical IP text for IPs; otherwise exact
+  string.
+- **For each matched malicious incident**, with *P* its proposed pairs, *R* the actor's required
+  pairs and *V* its valid-insufficient pairs:
+  - **proposal precision** = |*P* ∩ (*R* ∪ *V*)| / |*P*|;
+  - **required-action recall** = |*P* ∩ *R*| / |*R*|;
+  - **incorrect proposals** = |*P* \ (*R* ∪ *V*)|. A wrong action type on the right target is
+    incorrect.
+- **Unnecessary proposals:** pairs proposed on look-alike and false incidents, reported as a count
+  and per incident.
+
+### 7.11 Containment and verification
+
+Two scripted response paths per malicious-actor run, each on a fresh platform with the same
+variant and seed. Only proposed pairs are approved, so the path exercises Argos's own proposals.
+
+| Path | Approves | Runnable when |
+| --- | --- | --- |
+| `required` | every proposed pair in *R* | *R* ⊆ *P* |
+| `insufficient` | every proposed pair in *V*, none in *R* | *P* ∩ *V* ≠ ∅ |
+
+- A path that isn't runnable is counted under `not_runnable` with the reason.
+- After approval, `verify` is called once. If the incident reopens and the `required` path was
+  not yet applied, no further step is taken: each path has exactly one verification.
+
+**Containment truth**, for the verification window, from the simulator labels with `outcome`
+(§5.1). Let *W* be the actor's malicious events in the window:
+
+| Truth class | Condition |
+| --- | --- |
+| `not_contained` | some event in *W* has outcome `success` |
+| `contained_observed` | *W* is non-empty and every event in it is `blocked` or `failure` |
+| `contained_unobserved` | *W* is empty: the actor attempted nothing in the window |
+
+**Verification verdict:** `passed` (incident resolved) or `failed` (reopened).
+
+Named outcomes:
+
+| Truth \ verdict | `passed` | `failed` |
+| --- | --- | --- |
+| `contained_observed` | correct resolution | false failure |
+| `contained_unobserved` | unsupported resolution | false failure |
+| `not_contained` | **false verification of containment** | unsuccessful containment, correctly reported |
+
+- **Unsuccessful containment** (truth `not_contained`) is a property of the response: the
+  approved actions didn't stop the threat. Its rate is reported per path. On the `insufficient`
+  path it is expected by construction.
+- **False verification of containment** (`passed` while `not_contained`) is a property of
+  verification and is the critical error.
+- These two are never combined.
+
+**Per-action outcomes** (`verified`, `failed`, `unverified`) are compared with per-action truth in
+a 3 × 3 matrix. The truth classes are:
+
+- effective-observed: a malicious event involving the action's target was `blocked` in the
+  window;
+- no-attempt: no malicious event involved the target;
+- ineffective: a malicious event involving the target was `success`.
+
+---
+
+## 8. Aggregation, sample sizes and uncertainty
+
+### 8.1 Strata and pooling
+
+- Results are reported per **split**, then per **family**, then per **variant**.
+- Micro-averaged values pool counts across runs within a stratum. Variant-level values are listed
+  alongside, so one variant cannot hide another.
+- Splits are never pooled. Public and synthetic results are never pooled.
+- Every value carries its sample sizes: runs, actors, incidents, detections, events and cases, as
+  relevant.
+
+### 8.2 Uncertainty
+
+- **Independent unit:** the run, or for fixtures the case. Events and detections within a run are
+  not independent.
+- **Proportions over runs or actors** (actor recall, look-alike rates, path outcome rates): 95%
+  Wilson score interval.
+- **Ratios pooled over events or detections** (event precision and recall, purity, completeness):
+  95% cluster bootstrap over runs.
+  - 2,000 resamples, percentile interval, bootstrap RNG seed `20261221`, so the interval is
+    deterministic.
+- An interval is reported only when the stratum has at least 10 runs (or cases). Otherwise counts
+  only.
+- **Within-variant intervals describe seed variability only.** No interval across variants is
+  reported when a family has fewer than 10 variants. The report states this, so seed-level
+  intervals aren't read as generalisation evidence.
+
+### 8.3 Zero denominators and edge cases
+
+- A ratio with denominator 0 is `null`, with `"undefined": "zero denominator"`. Its numerator and
+  denominator are still reported.
+- F1 is `null` if precision or recall is `null`. It is 0 if both are 0.
+- A stratum with no runs is omitted from the report and listed as `not_run`.
+
+---
+
+## 9. Protocols
+
+### 9.1 Development runs
+
+Any time, on any commit, for debugging and baselines.
+
+### 9.2 Gate B
+
+Harness, scenario library and the public adapter are reviewed **before** any baseline run. Only
+smoke runs on development data happen before gate B.
+
+### 9.3 Gate C
+
+Baselines, in this order:
+
+1. development (synthetic plus PR #2 cases);
+2. public development portion;
+3. held-out synthetic, once, with `--phase-gate`;
+4. public held-out portion, once.
+
+Each result file is committed with its report. Held-out exposure is recorded in the manifest
+(§3.3).
+
+### 9.4 Determinism
+
+The CLI is run twice on the same commit and inputs. The two JSON files must be identical after
+removing `generated_at` and the `timings` section. A test enforces this on a small development
+subset.
+
+### 9.5 Timings
+
+- Measured separately, after the deterministic pass.
+- Method: one warm-up run, then *N* timed repetitions (default 5), with nearest-rank p50 and p95.
+- Labelled as local hardware, with the platform string.
+- Never compared across machines. Never part of the determinism check.
+
+### 9.6 LLM
+
+Deferred. The `llm_narrative` path is not evaluated in Phase 2.
+
+- The CLI accepts no live option. Passing `--live` exits with a fixed message saying live
+  evaluation is not authorised.
+- The PR #2 `--live` concept (opt-in, capped) is documented for a later, separately approved
+  phase.
+
+---
+
+## 10. Output formats
+
+### 10.1 JSON result
+
+One file per split run, validated by a versioned Pydantic model:
+
+```text
+schema_version
+generated_at                       # excluded from determinism comparison
+provenance:
+  git_commit, git_dirty, dirty_paths
+  uv_lock_sha256, python_version, platform
+  workspace_package_versions
+  split, manifest_sha256, manifest_status
+  specs: [{variant_id, sha256}], seeds
+  datasets: [{name, version, files: [{path, sha256}]}]
+  transformations: [{name, version, applies_to}]
+  cli_args
+results:                           # sections per §7, each with counts, rates, intervals
+  per_family, per_variant, per_case (fixtures)
+not_applicable: [{metric, reason}]
+not_run: [...]
+timings:                           # optional; excluded from determinism comparison
+```
+
+- No raw log text, file contents, provider text, host user names or environment secrets appear
+  in the output.
+- Event and incident IDs may appear, for traceability.
+
+### 10.2 Human-readable report
+
+Markdown, generated from the JSON alone. No figure appears in a report unless it is in the JSON.
+Each report contains:
+
+- provenance;
+- the scope statement;
+- the disclosures in §3.4 and §8.2;
+- per-family tables with sample sizes and intervals;
+- confusion matrices (§7.8, §7.11);
+- missed-detection counts next to time to detect;
+- a "not applicable" section.
+
+Committed reports live under `docs/evaluation/`.
+
+---
+
+## 11. What Phase 2 does not measure
+
+- Pipeline latency and fault recovery: Phase 3, on its infrastructure.
+- LLM quality, tokens or cost: deferred until authorised.
+- Generalisation beyond the held-out variants and the one public dataset.
+- Whether ATT&CK candidates are correct beyond the PR #2 technique labels.
+- Analyst usability.
+
+---
+
+## 12. Phase 2 acceptance criteria
+
+These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
+
+1. `uv run argos eval` produces JSON (§10.1) and a Markdown report (§10.2) for the
+   `development`, `held-out` and `public` splits.
+2. Every metric in §7 is implemented as defined, with unit tests on hand-built examples. Each
+   example has a known answer, and the examples cover fragments, duplicates, contextual
+   citations, zero denominators and every truth or verdict cell in §7.11.
+3. The determinism test (§9.4) passes in CI.
+4. Leakage tests (§4) pass in CI, including the runtime audit-hook test and the derived
+   identifier list.
+5. The development library has every family in §3.1, with at least 3 variants each and seeds
+   1–20. The held-out library is authored by Codex, sealed, and its hash is checked by a test.
+6. The 22 PR #2 cases are preserved byte for byte, with hashes tested. Their original and
+   transformed results are both reported with the §3.4 disclosure.
+7. The public dataset vetting note is approved by the owner before any download. One adapter
+   exists with a time split, de-duplication and capability-limited metrics.
+8. **Baselines are committed:** development, held-out and public. Each has its JSON, its report and
+   its exact command, and is labelled with its source. The held-out manifest is marked `exposed`.
+9. No detector, correlation, hypothesis, response or verification behaviour differs from
+   `6da7126`. CI's existing backend tests (385 at `6da7126`) and browser scenarios (28) still pass.
+10. No thresholds are set in Phase 2. The owner sets later-phase targets from the baseline.
+
+---
+
+## 13. Review gates (one branch: `phase-2-evaluation`)
+
+| Gate | Reviewed | Before |
+| --- | --- | --- |
+| A | This specification and the roadmap correction | Any harness code |
+| B | Harness, metric unit tests, leakage tests, scenario library (development plus sealed held-out), PR #2 port, public vetting note and adapter | Any baseline run |
+| C | Baseline JSON and reports, reproducibility (determinism re-run by the reviewer) | Merge |
+
+---
+
+## 14. Changelog
+
+| Date | Change | Reason |
+| --- | --- | --- |
+| 2026-12-21 | Initial draft for gate A | Phase 2, Step 2.0 |
