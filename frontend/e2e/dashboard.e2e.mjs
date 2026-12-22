@@ -181,7 +181,7 @@ await scenario(
     await start();
     await page.goto(UI);
     await page
-      .getByText(/Prerecorded simulation · seed/)
+      .getByText(/Prerecorded simulation · not live/)
       .first()
       .waitFor();
     await capture(page, "landing-1440");
@@ -358,6 +358,209 @@ await scenario(
     assert.equal(await page.locator(".eventrow").count(), 40);
     await page.getByLabel("Search events").fill("repeat-419");
     assert.equal(await page.locator(".eventrow").count(), 1);
+  },
+);
+await scenario(
+  "MacBook Air sizes fold hypotheses so the ledger stays whole beside the inspector",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    for (const [width, height, folds] of [
+      [1440, 760, true],
+      [1280, 720, true],
+      [1920, 1080, false],
+    ]) {
+      const size = width + "x" + height;
+      await page.setViewportSize({ width, height });
+      await page.goto(route(id));
+      await page.locator(".panels > .hyp").waitFor();
+      await page.locator(".marking.success").first().click();
+      await page.locator(".inspector").getByText("Original log line").waitFor();
+      assert.equal(await page.locator(".panels > .fold").count(), folds ? 1 : 0, size + " fold");
+      if (folds) await capture(page, "inspector-" + size);
+      const geo = await page.evaluate(() => {
+        const scroll = document.querySelector(".ledger .scroll"),
+          side = document.querySelector(".side").getBoundingClientRect();
+        return {
+          overflow: scroll.scrollWidth - scroll.clientWidth,
+          left: side.left,
+          right: side.right,
+          bottom: side.bottom,
+          targets: [...document.querySelectorAll(".targets button")].map(
+            (b) => b.getBoundingClientRect().right,
+          ),
+        };
+      });
+      assert.ok(geo.overflow <= 1, size + " ledger scrolls sideways by " + geo.overflow + "px");
+      assert.ok(geo.targets.length > 0, size + " response column rendered");
+      assert.ok(
+        geo.targets.every((r) => r <= geo.left),
+        size + " response column hidden under the inspector",
+      );
+      assert.ok(geo.right <= width && geo.bottom <= height, size + " inspector off screen");
+      await page.keyboard.press("Escape");
+      await page.locator(".panels > .hyp").waitFor();
+    }
+    // An explicit choice wins over the automatic fold, and survives reopening the inspector.
+    await page.setViewportSize({ width: 1440, height: 760 });
+    await page.locator(".marking.success").first().click();
+    await page.getByRole("button", { name: /^Show hypotheses/ }).click();
+    await page.locator(".panels > .hyp").waitFor();
+    assert.equal(await page.locator(".inspector").count(), 1);
+    await button(page, "Close inspector").click();
+    await page.locator(".marking.success").first().click();
+    assert.equal(await page.locator(".panels > .hyp").count(), 1);
+  },
+);
+
+await scenario(
+  "selecting evidence dims the rest and detection labels come from the backend",
+  async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const s = await start(),
+      id = s.incident_ids[0];
+    const detail = (await otherClient("/api/incidents/" + id)).body;
+    await page.goto(route(id));
+    await state(page, "malicious");
+    const brackets = page.locator(".brackets button");
+    for (const det of detail.detections)
+      assert.equal(await brackets.filter({ hasText: det.title }).count(), 1, det.title);
+    // Keyboard focus shows the bracket's tooltip.
+    await brackets.first().focus();
+    await brackets.first().getByRole("tooltip").waitFor({ state: "visible" });
+    await page.locator(".marking.success").first().click();
+    await button(page, "Raw JSON").click();
+    const focused = JSON.parse(await page.locator(".inspector pre").innerText()).event_id;
+    await page.mouse.move(0, 0);
+    await page.locator(".matrix.focused").waitFor();
+    const opacity = (locator) => locator.evaluate((e) => Number(getComputedStyle(e).opacity));
+    assert.equal(await opacity(page.locator(".marking.current")), 1);
+    assert.ok((await opacity(page.locator(".marking:not(.current)").first())) < 1);
+    const citing = detail.detections.filter((d) => d.event_ids.includes(focused));
+    assert.equal(await page.locator(".brackets button.lit").count(), citing.length);
+    if (citing.length < detail.detections.length)
+      assert.ok((await opacity(page.locator(".brackets button:not(.lit)").first())) < 1);
+    // At 1440px the hypotheses fold beside the inspector; the rail still says how many checks cite it.
+    const cites = detail.hypotheses.flatMap((h) => h.predicates).filter((p) => p.event_ids.includes(focused));
+    await page
+      .locator(".fold")
+      .getByText(cites.length + " cite this event")
+      .waitFor();
+    await page
+      .getByRole("button", { name: "Show hypotheses, " + cites.length + " checks cite this event" })
+      .click();
+    const checks = detail.hypotheses[0].predicates.filter((p) => p.event_ids.includes(focused));
+    assert.equal(await page.locator(".hyp .check.highlight").count(), checks.length);
+    await button(page, "Close inspector").click();
+    await page.locator(".matrix.focused").waitFor({ state: "detached" });
+  },
+);
+
+await scenario("network nodes and their event citations open the inspector", async (page) => {
+  await page.setViewportSize({ width: 1440, height: 760 });
+  const s = await start(),
+    id = s.incident_ids[0];
+  const detail = (await otherClient("/api/incidents/" + id)).body;
+  await page.goto(route(id));
+  await button(page, "Network").click();
+  await page.locator(".react-flow__node.kind-event").first().click();
+  const inspector = page.locator(".inspector");
+  await inspector.getByText("Original log line").waitFor();
+  const log = await inspector.locator("pre").innerText();
+  assert.ok(detail.events.some((e) => e.metadata.original === log));
+  await button(page, "Close inspector").click();
+  await inspector.waitFor({ state: "hidden" });
+  const det = detail.detections.at(-1);
+  await page
+    .locator(".react-flow__node.kind-detection")
+    .filter({ hasText: det.title.slice(0, 20) })
+    .click();
+  const about = page.locator(".graph-detail");
+  await about.getByText(det.title).waitFor();
+  assert.match(await about.innerText(), /^detection/);
+  assert.equal(await inspector.count(), 0, "a detection node is described, not inspected as an event");
+});
+
+await scenario("phone navigation menu, single-close inspector and no sideways scroll", async (page) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const s = await start(),
+    id = s.incident_ids[0];
+  await page.goto(UI + "/#/incidents");
+  await button(page, "Navigation").click();
+  await page.getByRole("dialog", { name: "Navigation" }).getByRole("link", { name: "Audit trail" }).click();
+  await page.getByRole("heading", { name: "Audit trail" }).waitFor();
+  assert.equal(await page.getByRole("dialog", { name: "Navigation" }).count(), 0);
+  for (const k of ["investigation", "evidence", "response", "timeline", "audit"]) {
+    await page.goto(route(id, k));
+    await state(page, "malicious");
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      k + " scrolls sideways",
+    );
+  }
+  await page.goto(route(id, "evidence"));
+  await page.locator(".vertical .chip").first().click();
+  const dialog = page.getByRole("dialog", { name: "Evidence" });
+  await dialog.getByText("Original log line").waitFor();
+  await capture(page, "inspector-390");
+  assert.equal(await dialog.getByRole("button", { name: /close|dismiss/i }).count(), 1);
+  await button(page, "Next citation").click();
+  await dialog.getByText(/Citation 2 \//).waitFor();
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "detached" });
+});
+
+await scenario("the response column keeps every action for an entity, newest first", async (page) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const s = await start(),
+    id = s.incident_ids[0];
+  await page.goto(route(id, "response"));
+  await action(page, C2).getByText("Reject").click();
+  await confirm(page, "Confirm rejection");
+  await action(page, C2)
+    .getByText(/rejected/)
+    .waitFor();
+  await button(page, "+ Propose an action").click();
+  await page.getByPlaceholder("IP address or account").fill(C2);
+  await confirm(page, "Propose");
+  await tab(page, "investigation");
+  const lane = page.getByRole("button", {
+    name: new RegExp("Review response for " + C2.replaceAll(".", "\\.")),
+  });
+  assert.match(await lane.getAttribute("aria-label"), /: block_ip proposed, block_ip rejected$/);
+  assert.equal(await lane.locator("span:has(code)").count(), 2);
+});
+
+await scenario(
+  "a resolved investigation reads as complete and the landing example as prerecorded",
+  async (page) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(UI);
+    const label = page.locator(".record header .recorded");
+    assert.match(await label.innerText(), /prerecorded simulation · not live/i);
+    assert.ok(await label.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight));
+    const s = await start(),
+      id = s.incident_ids[0];
+    const approve = async (target) => {
+      const { body } = await otherClient("/api/incidents/" + id);
+      const a = body.actions.find((x) => x.target === target && x.status === "proposed");
+      await otherClient("/api/actions/" + a.action_id + "/approve", {
+        approver: "Reviewer",
+        reason: "test",
+        generation_id: s.generation_id,
+      });
+      await otherClient("/api/incidents/" + id + "/verify", { generation_id: s.generation_id });
+    };
+    await approve("185.220.101.45");
+    await approve(C2);
+    await page.goto(route(id));
+    await state(page, "malicious");
+    await page
+      .locator(".life .final")
+      .getByText(/resolved/i)
+      .waitFor();
+    assert.equal(await page.locator(".life .active").count(), 0);
+    assert.match(await page.locator(".prompt").innerText(), /^Resolved\./);
   },
 );
 await browser.close();
