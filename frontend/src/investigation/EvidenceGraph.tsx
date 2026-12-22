@@ -82,6 +82,13 @@ export function EvidenceGraph({
   const [selectionRef, setSelectionRef] = useState<SelectionRef>(null);
   const byId = useMemo(() => new Map(graph.nodes.map((n) => [n.node_id, n])), [graph]);
   const selection = resolve(selectionRef, byId, graph.edges);
+  // One handler for pointer and keyboard activation of a node.
+  const choose = (id: string) => {
+    const found = byId.get(id);
+    if (!found) return;
+    setSelectionRef({ type: "node", id: found.node_id });
+    if (found.kind === "event") onFocusEvent(found.node_id);
+  };
 
   const { nodes, edges } = useMemo(() => {
     const visible = graph.nodes.filter((n) => showEvents || n.kind !== "event");
@@ -151,19 +158,24 @@ export function EvidenceGraph({
           Event nodes
         </label>
       </div>
-      <div className="graph-canvas">
+      <div
+        className="graph-canvas"
+        onKeyDown={(e) => {
+          // React Flow only selects a focused node on Enter or Space; treat that as a click.
+          if (e.key !== "Enter" && e.key !== " ") return;
+          const node = (e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
+          if (!node?.dataset.id) return;
+          e.preventDefault();
+          choose(node.dataset.id);
+        }}
+      >
         <ReactFlow
           nodes={nodes}
           edges={edges}
           fitView
           minZoom={0.1}
           nodesConnectable={false}
-          onNodeClick={(_, node) => {
-            const found = byId.get(node.id);
-            if (!found) return;
-            setSelectionRef({ type: "node", id: found.node_id });
-            if (found.kind === "event") onFocusEvent(found.node_id);
-          }}
+          onNodeClick={(_, node) => choose(node.id)}
           onEdgeClick={(_, edge) => setSelectionRef({ type: "edge", id: edge.id })}
           colorMode="dark"
         >
