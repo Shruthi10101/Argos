@@ -28,7 +28,7 @@ def data_copy(tmp_path):
 def test_development_manifest_matches_its_files():
     manifest = load_manifest("development")
     assert manifest.status == "open"
-    assert {e.spec.bundled for e in manifest.variants} == {
+    assert {e.spec.bundled for e in manifest.variants if e.spec.bundled} == {
         "brute_force_c2",
         "admin_typo_lookalike",
         "background_only",
@@ -90,7 +90,7 @@ def test_cli_writes_result_and_report(tmp_path):
     )
     result = EvaluationResult.model_validate_json((tmp_path / "result.json").read_text())
     report = (tmp_path / "report.md").read_text()
-    assert result.overall.sample_sizes.runs == 6
+    assert result.overall.sample_sizes.runs == 2 * len(load_manifest("development").variants)
     assert DISCLOSURE in report
     assert report == render(result)
     assert not (tmp_path / "timings.json").exists()
@@ -102,7 +102,10 @@ def test_provenance_is_complete():
     assert re.fullmatch(r"[0-9a-f]{64}", p.uv_lock_sha256)
     assert re.fullmatch(r"[0-9a-f]{64}", p.manifest_sha256)
     assert p.packages["argos-evaluation"] != "not installed" or p.packages
-    assert len(p.files) == 6 and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in p.files.values())
+    variants = len(load_manifest("development").variants)  # a spec and a label file each
+    assert len(p.files) == 2 * variants and all(
+        re.fullmatch(r"[0-9a-f]{64}", h) for h in p.files.values()
+    )
     assert p.seeds == (1,) and p.split == "development" and p.python_version
 
 
@@ -116,7 +119,7 @@ def test_results_are_deterministic():
 def test_timings_are_separate_from_results():
     timings = measure("development", seeds=[1], repetitions=2)
     assert len(timings.seconds_per_repetition) == 2
-    assert timings.runs_per_repetition == 3
+    assert timings.runs_per_repetition == len(load_manifest("development").variants)
     assert "timings" not in EvaluationResult.model_fields
 
 

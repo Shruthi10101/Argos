@@ -15,10 +15,10 @@ from argos_evaluation.manifest import (
     Manifest,
     ManifestError,
     Split,
-    bundled_spec_text,
     check_seeds,
     load_manifest,
     sha256_bytes,
+    spec_bytes,
 )
 from argos_evaluation.metrics import RunCounts, score_run
 from argos_evaluation.ratios import Ratio, ratio
@@ -70,7 +70,7 @@ def evaluate(
     files = {entry.labels: entry.labels_sha256 for entry in manifest.variants}
     files.update(
         {
-            f"bundled:{entry.spec.bundled}": sha256_bytes(bundled_spec_text(entry.spec.bundled))
+            entry.spec.describe(): sha256_bytes(spec_bytes(entry.spec, data))
             for entry in manifest.variants
         }
     )

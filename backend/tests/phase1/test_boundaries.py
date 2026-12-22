@@ -22,7 +22,12 @@ def _manifest_identifiers() -> set[str]:
     found: set[str] = set()
     for manifest in sorted((EVALUATION_DATA / "manifests").glob("*.yaml")):
         for entry in yaml.safe_load(manifest.read_text()).get("variants", []):
-            found.add(entry["spec"]["bundled"])
+            spec = entry["spec"]
+            if "bundled" in spec:
+                found.add(spec["bundled"])
+            else:  # an evaluation-only spec file: guard its scenario ID too
+                text = (EVALUATION_DATA / spec["path"]).read_text()
+                found.add(yaml.safe_load(text)["scenario_id"])
             labels = yaml.safe_load((EVALUATION_DATA / entry["labels"]).read_text())
             found.update({labels["variant_id"], labels["family"]})
     return found

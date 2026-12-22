@@ -17,13 +17,14 @@ from argos_evaluation.harness import check_observed_actors
 from argos_evaluation.manifest import (
     DATA,
     ManifestError,
+    SpecRef,
     VariantLabels,
-    bundled_spec_text,
     check_actor_inventory,
     listing_hash,
     load_manifest,
     load_variants,
     sha256_bytes,
+    spec_bytes,
 )
 from argos_evaluation.metrics import LabelError
 from argos_evaluation.observe import EventLabel
@@ -54,7 +55,7 @@ def _rewrite(data, *, seeds=None, variants=None):
         raw["variants"] = variants
     for entry in raw["variants"]:
         entry["labels_sha256"] = sha256_bytes((data / entry["labels"]).read_bytes())
-        entry["spec_sha256"] = sha256_bytes(bundled_spec_text(entry["spec"]["bundled"]))
+        entry["spec_sha256"] = sha256_bytes(spec_bytes(SpecRef(**entry["spec"]), data))
     raw["manifest_sha256"] = listing_hash(raw)
     path.write_text(yaml.safe_dump(raw, sort_keys=False))
     _assert_hashes_valid(data)
@@ -65,7 +66,7 @@ def _assert_hashes_valid(data):
     assert listing_hash(raw) == raw["manifest_sha256"]
     for entry in raw["variants"]:
         assert sha256_bytes((data / entry["labels"]).read_bytes()) == entry["labels_sha256"]
-        assert sha256_bytes(bundled_spec_text(entry["spec"]["bundled"])) == entry["spec_sha256"]
+        assert sha256_bytes(spec_bytes(SpecRef(**entry["spec"]), data)) == entry["spec_sha256"]
 
 
 def _edit_labels(data, relative, change):
@@ -87,13 +88,11 @@ def _refused(data, match):
 
 
 def test_rewritten_valid_manifest_loads(data):
+    original = [labels.variant_id for _, labels, _ in load_variants(load_manifest("development"))]
     _rewrite(data)
     found = load_variants(load_manifest("development", data), data)
-    assert [labels.variant_id for _, labels, _ in found] == [
-        "brute_force_c2",
-        "admin_typo_lookalike",
-        "background_only",
-    ]
+    assert [labels.variant_id for _, labels, _ in found] == original
+    assert original[:3] == ["brute_force_c2", "admin_typo_lookalike", "background_only"]
 
 
 # --- seeds and evaluation units ---------------------------------------------------------------
@@ -278,11 +277,15 @@ def result_json():
 
 def test_generated_result_reconciles(result_json):
     EvaluationResult.model_validate(result_json)
-    assert result_json["variant_family"] == {
-        "admin_typo_lookalike": "admin_typo",
-        "background_only": "background_only",
-        "brute_force_c2": "credential_brute_force",
-    }
+    assert (
+        result_json["variant_family"].items()
+        >= {
+            "admin_typo_lookalike": "admin_typo",
+            "background_only": "background_only",
+            "brute_force_c2": "credential_brute_force",
+        }.items()
+    )
+    assert len(result_json["variant_family"]) == len(load_manifest("development").variants)
 
 
 def _tampered(result_json, change):
@@ -306,7 +309,7 @@ def _tampered(result_json, change):
         (lambda d: d["overall"]["sample_sizes"].update(detections=0), "overall detections"),
         (lambda d: d["overall"]["sample_sizes"].update(variants=4), "overall counts 4 variants"),
         (lambda d: d["variant_family"].pop("background_only"), "variant-family map"),
-        (lambda d: d["variant_family"].update(background_only="admin_typo"), "variant-family map"),
+        (lambda d: d["variant_family"].update(background_only="no_family"), "variant-family map"),
         (lambda d: d["per_family"].pop("admin_typo"), "variant-family map"),
         (lambda d: d["provenance"].update(seeds=[1, 1]), "distinct"),
     ],

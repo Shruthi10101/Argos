@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from argos_ingestion.scenario import ScenarioSpec, parse_scenario
+from argos_ingestion.scenario import ScenarioSpec, list_scenarios, parse_scenario
 from argos_ingestion.simulator import BACKGROUND_PREFIX, actor_inventory
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
@@ -77,7 +77,22 @@ class VariantLabels(_Model):
 
 
 class SpecRef(_Model):
-    bundled: str  # a scenario bundled with argos_ingestion
+    """Exactly one of: a scenario bundled with argos_ingestion, or a spec file under the data
+    directory (evaluation-only variants, which the API never lists)."""
+
+    bundled: str | None = None
+    path: str | None = None
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> SpecRef:
+        if (self.bundled is None) == (self.path is None):
+            raise ValueError("a spec reference names exactly one of bundled or path")
+        if self.path is not None and (self.path.startswith("/") or ".." in self.path.split("/")):
+            raise ValueError("a spec path must stay inside the data directory")
+        return self
+
+    def describe(self) -> str:
+        return f"bundled:{self.bundled}" if self.bundled is not None else str(self.path)
 
 
 class VariantEntry(_Model):
@@ -139,6 +154,17 @@ def bundled_spec_text(scenario_id: str) -> bytes:
     return folder.joinpath(f"{scenario_id}.yaml").read_bytes()
 
 
+def spec_bytes(spec: SpecRef, data: Path = DATA) -> bytes:
+    if spec.bundled is not None:
+        if spec.bundled not in list_scenarios():
+            raise ManifestError(f"no bundled scenario {spec.bundled}")
+        return bundled_spec_text(spec.bundled)
+    path = data / str(spec.path)
+    if not path.is_file():
+        raise ManifestError(f"missing spec file {spec.path}")
+    return path.read_bytes()
+
+
 def listing_hash(manifest_fields: dict[str, object]) -> str:
     """Hash of the manifest content other than ``manifest_sha256``, as canonical JSON."""
     body = {k: v for k, v in manifest_fields.items() if k != "manifest_sha256"}
@@ -171,8 +197,8 @@ def load_manifest(split: Split, data: Path = DATA) -> Manifest:
     for entry in manifest.variants:
         if sha256_bytes((data / entry.labels).read_bytes()) != entry.labels_sha256:
             raise ManifestError(f"label file hash mismatch: {entry.labels}")
-        if sha256_bytes(bundled_spec_text(entry.spec.bundled)) != entry.spec_sha256:
-            raise ManifestError(f"scenario spec hash mismatch: {entry.spec.bundled}")
+        if sha256_bytes(spec_bytes(entry.spec, data)) != entry.spec_sha256:
+            raise ManifestError(f"scenario spec hash mismatch: {entry.spec.describe()}")
     return manifest
 
 
@@ -194,10 +220,22 @@ def load_labels(entry: VariantEntry, data: Path = DATA) -> VariantLabels:
         raise ManifestError(f"{entry.labels} is invalid: {_first_error(exc)}") from exc
 
 
-def load_spec(entry: VariantEntry) -> ScenarioSpec:
-    spec = parse_scenario(bundled_spec_text(entry.spec.bundled).decode("utf-8"))
-    if spec.scenario_id != entry.spec.bundled:
+def load_spec(entry: VariantEntry, labels: VariantLabels, data: Path = DATA) -> ScenarioSpec:
+    """Parse a variant's spec. A bundled spec keeps its ID; a file spec's ``scenario_id`` must be
+    the variant ID and must not shadow a bundled scenario."""
+    try:
+        spec = parse_scenario(spec_bytes(entry.spec, data).decode("utf-8"))
+    except ManifestError:
+        raise
+    except ValueError as exc:
+        raise ManifestError(f"{entry.spec.describe()} is invalid: {_first_error(exc)}") from exc
+    if entry.spec.bundled is not None and spec.scenario_id != entry.spec.bundled:
         raise ManifestError(f"scenario {entry.spec.bundled} declares a different scenario_id")
+    if entry.spec.path is not None:
+        if spec.scenario_id != labels.variant_id:
+            raise ManifestError(f"{entry.spec.path}: scenario_id must equal the variant ID")
+        if spec.scenario_id in list_scenarios():
+            raise ManifestError(f"{entry.spec.path} reuses bundled scenario ID {spec.scenario_id}")
     return spec
 
 
@@ -240,7 +278,7 @@ def load_variants(
         if labels.variant_id in seen:
             raise ManifestError(f"variant ID {labels.variant_id} is used more than once")
         seen.add(labels.variant_id)
-        spec = load_spec(entry)
+        spec = load_spec(entry, labels, data)
         check_actor_inventory(spec, labels)
         found.append((entry, labels, spec))
     return found
@@ -261,12 +299,18 @@ def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
         if not isinstance(item, dict):
             raise ManifestError("each variant must be a mapping")
         labels, spec = str(item["labels"]), dict(item["spec"])
+        try:
+            ref = SpecRef.model_validate(spec)
+        except ValueError as exc:
+            raise ManifestError(f"invalid spec reference: {_first_error(exc)}") from exc
+        if not (data / labels).is_file():
+            raise ManifestError(f"missing file {labels}")
         variants.append(
             {
                 "labels": labels,
                 "labels_sha256": sha256_bytes((data / labels).read_bytes()),
                 "spec": spec,
-                "spec_sha256": sha256_bytes(bundled_spec_text(str(spec["bundled"]))),
+                "spec_sha256": sha256_bytes(spec_bytes(ref, data)),
             }
         )
     fields: dict[str, object] = {

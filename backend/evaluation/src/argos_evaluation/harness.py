@@ -20,6 +20,7 @@ from argos_api.platform import Platform
 from argos_core.detections import Detection
 from argos_core.events import Event, EventClass
 from argos_detection.detectors import Detector
+from argos_ingestion.scenario import ScenarioSpec
 from argos_ingestion.simulator import actor_inventory
 
 from argos_evaluation.manifest import DATA, Manifest, load_variants
@@ -78,6 +79,7 @@ class Variant:
     scenario_id: str
     actors: dict[str, ActorTruth]
     inventory: frozenset[str]  # every actor the spec defines, background and scripted
+    spec: ScenarioSpec  # parsed before any run, so the pipeline never opens evaluation files
 
 
 def variants(manifest: Manifest, data: Path = DATA) -> list[Variant]:
@@ -86,12 +88,13 @@ def variants(manifest: Manifest, data: Path = DATA) -> list[Variant]:
         Variant(
             variant_id=labels.variant_id,
             family=labels.family,
-            scenario_id=entry.spec.bundled,
+            scenario_id=spec.scenario_id,
             actors={
                 name: ActorTruth(a.malicious, a.expected_hypothesis)
                 for name, a in sorted(labels.actors.items())
             },
             inventory=frozenset(actor.name for actor in actor_inventory(spec)),
+            spec=spec,
         )
         for entry, labels, spec in load_variants(manifest, data)
     ]
@@ -107,7 +110,7 @@ def check_observed_actors(labels: dict[str, EventLabel], inventory: frozenset[st
 def observe(variant: Variant, seed: int) -> RunObs:
     """Run one variant with one seed (detection window only) and collect observations."""
     platform = EvaluationPlatform(generation_ids=lambda: GENERATION)
-    platform.run_scenario(variant.scenario_id, seed)
+    platform.run_spec(variant.spec, seed)
     simulator = platform.simulator
     if simulator is None:  # pragma: no cover - run_scenario always sets it
         raise RuntimeError("simulation did not start")
