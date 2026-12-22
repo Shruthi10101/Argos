@@ -3,22 +3,16 @@ import { api, ApiError, shortId, type Schemas } from "../api/client";
 import { Chips } from "./Evidence";
 import { clock, human } from "./format";
 import { Modal, State, type Detail, type Inspect } from "./shared";
+import type { Command } from "./useWorkspace";
 
 type Decision = { kind: "approve" | "reject"; action: Schemas["Action"] } | { kind: "propose" };
 export type Commands = {
   name: string;
   rename: (name: string) => void;
-  reload: () => Promise<void>;
-  stale: () => void;
+  // Bound to the incident and generation this view shows (useWorkspace).
+  command: Command;
 };
-export function Response({
-  d,
-  inspect,
-  name,
-  rename,
-  reload,
-  stale,
-}: Commands & { d: Detail; inspect: Inspect }) {
+export function Response({ d, inspect, name, rename, command }: Commands & { d: Detail; inspect: Inspect }) {
   const [decision, choose] = useState<Decision | null>(null),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -38,10 +32,14 @@ export function Response({
     fail("");
     try {
       await work();
+      // The user may have moved to another incident or simulation meanwhile: then do nothing.
+      if (!command.current()) return;
       choose(null);
-      await reload();
+      await command.reload();
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && /generation|replaced/i.test(e.message)) stale();
+      if (!command.current()) return;
+      if (e instanceof ApiError && e.status === 409 && /generation|replaced/i.test(e.message))
+        command.stale();
       else fail(e instanceof Error ? e.message : "Command failed. Refresh to check the current state.");
     } finally {
       wait(false);

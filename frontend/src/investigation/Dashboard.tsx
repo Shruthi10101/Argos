@@ -36,7 +36,7 @@ export function Dashboard({ route }: { route: string[] }) {
     scenarios,
     run,
     reload,
-    stale,
+    command,
   } = useWorkspace(id);
   const [rail, toggle] = useState<boolean | null>(null),
     [menu, open] = useState(false),
@@ -164,6 +164,17 @@ export function Dashboard({ route }: { route: string[] }) {
               Try again
             </button>
           </div>
+        ) : status === "unsettled" ? (
+          <div className="center" role="alert">
+            <h2>The investigation changed while loading</h2>
+            <p>
+              Another client kept changing it, so Argos could not assemble a consistent view. Nothing was
+              decided. Load it again to see the current state.
+            </p>
+            <button className="primary" onClick={() => void reload(id)}>
+              Try again
+            </button>
+          </div>
         ) : status === "stale" ? (
           <div className="center" role="alert">
             <h2>This simulation was replaced</h2>
@@ -196,8 +207,7 @@ export function Dashboard({ route }: { route: string[] }) {
               tab={tab}
               name={name}
               rename={rename}
-              reload={() => reload(id, detail.generation_id)}
-              stale={stale}
+              command={command(id, detail.generation_id)}
             />
           ) : (
             <div className="center">Loading incident…</div>
