@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from argos_evaluation.metrics import INCIDENT_CLASSES, VERDICTS, RunCounts
 from argos_evaluation.ratios import PRF, Ratio, prf, proportion, ratio
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
 
 DISCLOSURE = (
     "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and "
@@ -37,16 +37,29 @@ class SampleSizes(_Model):
 
 
 class Attribution(_Model):
-    true_detections: int
-    false_detections: int
+    """Primary behaviour-supported attribution, then secondary trigger diagnostics."""
+
+    supported_detections: int
+    unsupported_detections: int
+    mixed_support_detections: int
+    attribution_ties: int
     duplicate_emissions: int
     triggers_recorded: int
     triggers_proxy: int
     trigger_proxy_disagreements: int
-    false_detections_citing_malicious_events: int
-    true_detections_citing_other_actors: int
-    context_citations: int
-    cross_actor_citations: int
+    supported_with_benign_trigger: int
+    unsupported_with_malicious_trigger: int
+    trigger_actor_differs: int
+
+
+class CitationComposition(_Model):
+    """Partition of the predicted-positive event set P (every event cited by any detection)."""
+
+    cited_events: int
+    attributed_malicious: int
+    other_malicious: int
+    benign_context: int
+    benign_unsupported: int
 
 
 class IncidentBreakdown(_Model):
@@ -69,6 +82,8 @@ class Section(_Model):
     sample_sizes: SampleSizes
     detection: PRF
     event: PRF
+    malicious_evidence_coverage: Ratio
+    citation_composition: CitationComposition
     incident: PRF
     incident_breakdown: IncidentBreakdown
     grouping_purity: Ratio
@@ -78,7 +93,7 @@ class Section(_Model):
     hypothesis_top1: Ratio
     hypothesis_no_template: int
     verdict_confusion: dict[str, dict[str, int]]
-    per_phase_event_recall: dict[str, Ratio]
+    per_phase_evidence_coverage: dict[str, Ratio]
     attribution: Attribution
     between_variant_actor_recall: Spread
 
@@ -120,7 +135,10 @@ class EvaluationResult(_Model):
 
 APPLICABILITY: tuple[MetricStatus, ...] = (
     MetricStatus(metric="detection precision/recall/F1 (§7.1)", status="implemented"),
-    MetricStatus(metric="event precision/recall/F1 (§7.2)", status="implemented"),
+    MetricStatus(
+        metric="event precision/recall/F1 over cited events; evidence coverage (§7.2)",
+        status="implemented",
+    ),
     MetricStatus(metric="incident precision/recall/F1, one-to-one (§7.3)", status="implemented"),
     MetricStatus(metric="grouping purity and completeness (§7.4)", status="implemented"),
     MetricStatus(metric="look-alike detection and verdict rates (§7.6)", status="implemented"),
@@ -177,14 +195,20 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
             incidents=c.incidents,
         ),
         detection=prf(
-            ratio(c.true_detections, c.detections),
+            ratio(c.supported_detections, c.detections),
             proportion(c.detected_actors, c.malicious_actors, runs=c.runs),
         ),
         event=prf(
-            ratio(
-                c.detected_malicious_events, c.detected_malicious_events + c.falsely_flagged_events
-            ),
-            ratio(c.detected_malicious_events, c.malicious_events),
+            ratio(c.cited_malicious_events, c.cited_events),
+            ratio(c.cited_malicious_events, c.malicious_events),
+        ),
+        malicious_evidence_coverage=ratio(c.attributed_malicious_events, c.malicious_events),
+        citation_composition=CitationComposition(
+            cited_events=c.cited_events,
+            attributed_malicious=c.attributed_malicious_events,
+            other_malicious=c.other_malicious_citations,
+            benign_context=c.benign_context_citations,
+            benign_unsupported=c.benign_unsupported_citations,
         ),
         incident=prf(
             ratio(c.matched_incidents, c.incidents),
@@ -207,21 +231,22 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
         hypothesis_top1=ratio(c.hypothesis_top1_correct, c.hypothesis_scored),
         hypothesis_no_template=c.hypothesis_no_template,
         verdict_confusion={k: {v: c.verdicts[k][v] for v in VERDICTS} for k in INCIDENT_CLASSES},
-        per_phase_event_recall={
-            phase: ratio(c.per_phase_detected[phase], total)
+        per_phase_evidence_coverage={
+            phase: ratio(c.per_phase_attributed[phase], total)
             for phase, total in sorted(c.per_phase_total.items())
         },
         attribution=Attribution(
-            true_detections=c.true_detections,
-            false_detections=c.false_detections,
+            supported_detections=c.supported_detections,
+            unsupported_detections=c.unsupported_detections,
+            mixed_support_detections=c.mixed_support_detections,
+            attribution_ties=c.attribution_ties,
             duplicate_emissions=c.duplicate_emissions,
             triggers_recorded=c.triggers_recorded,
             triggers_proxy=c.triggers_proxy,
             trigger_proxy_disagreements=c.trigger_proxy_disagreements,
-            false_detections_citing_malicious_events=c.false_citing_malicious,
-            true_detections_citing_other_actors=c.true_citing_other_actor,
-            context_citations=c.context_citations,
-            cross_actor_citations=c.cross_actor_citations,
+            supported_with_benign_trigger=c.supported_with_benign_trigger,
+            unsupported_with_malicious_trigger=c.unsupported_with_malicious_trigger,
+            trigger_actor_differs=c.trigger_actor_differs,
         ),
         between_variant_actor_recall=spread,
     )

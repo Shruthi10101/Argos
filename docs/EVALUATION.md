@@ -272,81 +272,93 @@ For a run:
 - *A*<sub>m</sub>: malicious actors. *A*<sub>l</sub>: look-alike actors.
 - *D*: detections.
 - For a detection *d*, cites(*d*) is its `event_ids`.
-- **Trigger** trig(*d*): the event the detector was processing when it emitted *d*.
-  - **Recorded trigger.** On scenario runs the harness wraps each production detector in a
-    pass-through recorder that notes this event. The wrapper returns the detector's output
-    unchanged; a test checks that detections, incidents, hypotheses and actions are identical to
-    the unwrapped platform.
-  - **Proxy.** When no trigger was recorded, or the recorded event is not among cites(*d*), the
-    newest cited event by (`time`, ingestion order) is used as a **trigger-attribution proxy**.
-    In order-preserving streams the two coincide; with delayed or out-of-order delivery they need
-    not.
-  - Both are kept. The report counts recorded triggers, proxy triggers and recorded-versus-proxy
-    disagreements.
+- cites⁺(*d*): the distinct events in cites(*d*). Repeated citations count once.
+- *M*<sub>*a*</sub> ⊆ *M*: malicious events of actor *a*.
 
-**Detection truth:** *d* is a **true detection** if label(trig(*d*)).malicious. Otherwise it is a
-**false detection**. A true detection is **attributed** to actor(*d*) = label(trig(*d*)).actor.
+**Detection truth (primary): behaviour-supported attribution.**
 
-**Three kinds of cited evidence.** Every event in cites(*d*) of a true detection is exactly one of:
+- support(*d*, *a*) = |cites⁺(*d*) ∩ *M*<sub>*a*</sub>|, the number of actor *a*'s malicious events
+  that *d* cites.
+- *d* is **supported** when some actor's support is at least half of its distinct citations:
+  max<sub>*a*</sub> support(*d*, *a*) ≥ ½ |cites⁺(*d*)|. It is then **attributed** to that actor,
+  actor(*d*). A tie between actors goes to the smallest actor name and is counted.
+- Otherwise *d* is **unsupported**. Its **source** is the actor (background, look-alike or
+  malicious) with the most cited events, ties to the smallest name. Look-alike flags (§7.6) and
+  incident classes (§7.3) use the source.
+- Rationale: a detection is credited only when the evidence it relies on is predominantly one
+  malicious actor's behaviour. A single malicious event, even the one the detector was
+  processing, cannot make a detection whose evidence is mostly benign correct. In a
+  two-event detection (a login plus a connection), one malicious event is enough; such
+  detections are counted as **mixed support**.
+- The ½ share is a methodological choice made before any result, not a tuned threshold. It is an
+  open point for review.
+
+**Cited evidence of a supported detection.** Every event in cites⁺(*d*) is exactly one of:
 
 | Kind | Definition |
 | --- | --- |
-| triggering event | trig(*d*) |
-| malicious supporting evidence | malicious, same actor as the trigger (includes the trigger) |
+| malicious supporting evidence | in *M*<sub>actor(*d*)</sub> |
+| cross-actor evidence | malicious, another actor (an ambiguous case, below) |
 | benign contextual evidence | labelled benign |
-| cross-actor evidence | malicious, a different actor (an ambiguous case, below) |
+
+**Trigger diagnostics (secondary, never used to score).** The trigger trig(*d*) is the event the
+detector was processing when it emitted *d*.
+
+- **Recorded trigger.** On scenario runs the harness wraps each production detector in a
+  pass-through recorder that notes this event. The wrapper returns the detector's output
+  unchanged; a test checks that every production output is identical to the unwrapped platform.
+- **Proxy.** When no trigger was recorded, or the recorded event is not among cites(*d*), the
+  newest cited event by (`time`, ingestion order) stands in.
+- The report counts recorded and proxy triggers, recorded-versus-proxy disagreements, supported
+  detections with a benign trigger, unsupported detections with a malicious trigger, and
+  supported detections whose trigger is another actor's.
 
 **Ambiguous attribution cases.** These are counted and reported, never silently resolved:
 
-1. A false detection (benign trigger) that cites malicious events, e.g. a first-seen-destination
-   detection triggered by a benign connection but anchored to an attacker's login. It counts as
-   false; its malicious citations do not enter DM.
-2. A true detection that cites another malicious actor's events. Only the trigger's actor gets
-   credit; the other actor's events are cross-actor citations.
-3. A recorded trigger that differs from the newest-cited proxy. The recorded trigger decides.
-4. A detection emitted more than once with the same ID. It is scored once; the extra emissions
-   are counted as duplicate emissions.
+1. A supported detection with a benign trigger, e.g. a first-seen-destination detection on a
+   benign connection anchored to the attacker's login. Support decides: it is supported (mixed).
+2. An unsupported detection with a malicious trigger. It is unsupported; its malicious citations
+   are reported as other malicious citations (§7.2), not attributed evidence.
+3. A supported detection that cites another malicious actor's events. Only actor(*d*) gets credit.
+4. Equal support from two actors. Attributed to the smallest actor name and counted.
+5. A detection emitted more than once with the same ID. Scored once; extra emissions counted.
 
 ### 7.1 Detection level
 
-- **Detection precision:** true detections / |*D*|.
-- **Actor recall:** malicious actors with at least one attributed true detection / |*A*<sub>m</sub>|.
-- Also reported: false detections split by trigger source (background or look-alike actor), and
-  per-detector counts of true and false detections.
+- **Detection precision:** supported detections / |*D*|.
+- **Detection (actor) recall:** malicious actors with at least one supported detection attributed
+  to them / |*A*<sub>m</sub>|.
+- Also reported: mixed-support detections, attribution ties and the trigger diagnostics.
 
-### 7.2 Event level: detection versus contextual citation
+### 7.2 Event level: predicted positives, evidence coverage and citation composition
 
-Detections cite context as well as the behaviour they detect. For example, the first-seen
-destination detector cites the preceding login. The two are counted separately:
-
-- **Detected malicious events:** DM = { *e* ∈ *M* : some true detection *d* with *e* ∈ cites(*d*)
-  and actor(*d*) = label(*e*).actor }.
-- **Contextual citations:** CTX = benign events cited by true detections. Reported as a count.
-  Neither true nor false positives.
-- **Cross-actor citations:** malicious events cited by a true detection attributed to a different
-  actor. Reported as a count. Not in DM.
-- **Falsely flagged events:** FF = events cited by any false detection, minus DM.
-
-Then:
-
-- **Event recall:** |DM| / |*M*|.
-- **Event precision:** |DM| / (|DM| + |FF|).
-- **Event F1:** harmonic mean; see §8.3 for zero cases.
-
-**Per-phase event recall:** |DM ∩ *M*<sub>phase</sub>| / |*M*<sub>phase</sub>| for each label
-phase. This makes "no detector exists for this behaviour" visible, e.g. discovery and insider
-phases.
+- **Predicted-positive event set:** *P* = ⋃<sub>*d*∈*D*</sub> cites⁺(*d*). Every event any
+  detection cites is an event Argos flags as evidence.
+- **Event precision:** |*P* ∩ *M*| / |*P*|. **Event recall:** |*P* ∩ *M*| / |*M*|.
+  **Event F1:** harmonic mean (§8.3 for zero cases). Benign context counts against precision
+  here, because it is in *P*.
+- **Malicious evidence coverage**, reported separately: DM / |*M*|, where
+  DM = { *e* ∈ *M* : *e* is malicious supporting evidence of a supported detection attributed to
+  label(*e*).actor }. It answers how much of each attack is cited, by detections credited to that
+  attacker.
+- **Citation composition:** a partition of *P* into
+  - attributed malicious (DM);
+  - other malicious (*P* ∩ *M* \ DM: cross-actor, or cited only by unsupported detections);
+  - benign context (benign, cited by at least one supported detection);
+  - benign unsupported (benign, cited only by unsupported detections).
+- **Per-phase evidence coverage:** |DM ∩ *M*<sub>phase</sub>| / |*M*<sub>phase</sub>| for each label
+  phase. This shows behaviour no detector covers, e.g. discovery.
 
 ### 7.3 Incident level: one-to-one matching
 
 - **Ground-truth units:** malicious actors, one per actor instance per run.
-- **Overlap:** for a predicted incident *i* and malicious actor *a*, *n*(*i*,*a*) is the number of
-  true detections in *i* attributed to *a*.
-- **Matching:** a deterministic **maximum-weight** one-to-one matching between predicted
-  incidents and ground-truth incidents (malicious actors), over pairs with *n*(*i*,*a*) > 0, with
-  weight *n*(*i*,*a*). Among all such matchings the chosen one:
-  1. maximises the total weight Σ*n*(*i*,*a*); then
-  2. maximises the number of matched pairs; then
+- **Supported evidence overlap:** for a predicted incident *i* and malicious actor *a*,
+  *w*(*i*,*a*) is the number of distinct events of *M*<sub>*a*</sub> cited as supporting evidence by
+  supported detections in *i* attributed to *a*. A pair is eligible when *w*(*i*,*a*) > 0.
+- **Matching:** a deterministic one-to-one matching between predicted incidents and ground-truth
+  incidents over eligible pairs. Among all such matchings the chosen one:
+  1. maximises the number of matched pairs (cardinality); then
+  2. maximises the total supported evidence overlap Σ*w*(*i*,*a*); then
   3. is the lexicographically smallest assignment when incidents are read in (`first_seen`,
      `incident_id`) order and actors are ordered by name, an unmatched incident comparing after
      every actor.
@@ -356,20 +368,21 @@ phases.
 - **Incident recall:** matched actors / |*A*<sub>m</sub>|.
 - **Incident precision:** matched incidents / all incidents.
 - **Unmatched incidents**, reported by kind:
-  - *fragment*: has a true detection of an actor already matched to another incident;
-  - *look-alike incident*: every true-or-false detection's trigger belongs to look-alike actors;
-  - *false incident*: everything else with only false detections.
+  - *fragment*: has supported evidence overlap with some actor (necessarily an already-matched
+    one, below);
+  - *look-alike incident*: every detection in it is unsupported and has a look-alike source;
+  - *false incident*: everything else.
 
 A fragmented or duplicated incident can therefore never raise recall above one per actor, and it
 lowers precision. Two kinds of miss are listed by run:
 
-- **missed:** a malicious actor with no true detection at all;
-- **merged:** a malicious actor with true detections, all of them in incidents matched to other
-  actors. It counts against incident recall but not detection recall.
+- **missed:** a malicious actor with no supported detection at all;
+- **merged:** a malicious actor with supported detections, all of them in incidents matched to
+  other actors. It counts against incident recall but not detection recall.
 
-With maximum-weight matching, an unmatched incident holding a true detection of an *unmatched*
-actor cannot occur (matching it would add weight), so every unmatched incident with true
-detections is a fragment.
+Because cardinality comes first, an unmatched incident with overlap with an *unmatched* actor
+cannot occur (matching that pair would add a pair), so every unmatched incident with overlap is a
+fragment.
 
 Look-alike incidents count against incident precision even when their verdict is benign. That is
 deliberate: precision here measures grouping into incidents, and the verdict confusion matrix
@@ -377,22 +390,23 @@ deliberate: precision here measures grouping into incidents, and the verdict con
 
 ### 7.4 Grouping purity and completeness
 
-The unit is the detection. Let *n*(*i*,*a*) be as above, and |*i*| the number of detections in *i*,
-true and false.
+The unit is the detection. Let *n*(*i*,*a*) be the number of supported detections in *i*
+attributed to *a*, and |*i*| the number of detections in *i*, supported or not.
 
 - **Purity** (micro): Σ<sub>*i*</sub> max<sub>*a*</sub> *n*(*i*,*a*) / Σ<sub>*i*</sub> |*i*|.
-  - The sum covers every incident, including those with no true detection, whose max term is 0.
-  - False detections in an incident lower its purity.
+  - The sum covers every incident, including those with no supported detection, whose max term
+    is 0.
+  - Unsupported detections in an incident lower its purity.
 - **Completeness** (micro): Σ<sub>*a*</sub> max<sub>*i*</sub> *n*(*i*,*a*) / Σ<sub>*a*</sub>
   Σ<sub>*i*</sub> *n*(*i*,*a*).
-  - The sum covers malicious actors with at least one true detection.
-  - It is 1 when each actor's true detections fall in a single incident.
+  - The sum covers malicious actors with at least one supported detection.
+  - It is 1 when each actor's supported detections fall in a single incident.
 - Both are also reported per family. Undefined when the denominator is 0 (§8.3).
 
 ### 7.5 Background false positives
 
-- **Background false detections per inventory entity-day.**
-  - Numerator: false detections whose trigger belongs to a background actor (`bg-*`).
+- **Background unsupported detections per inventory entity-day.**
+  - Numerator: unsupported detections whose source is a background actor (`bg-*`).
   - Denominator: Σ over runs of (number of distinct hosts plus users in the variant's inventory) ×
     (detection-window length in days).
   - The denominator is exposure. It does not exclude compromised entities, and the name says
@@ -406,7 +420,7 @@ For each look-alike actor instance, four binary outcomes:
 
 | Outcome | True when |
 | --- | --- |
-| detection-flagged | a detection's trigger belongs to it |
+| detection-flagged | an unsupported detection has it as its source (§7) |
 | incident-flagged | an incident contains such a detection |
 | verdict-flagged | such an incident's verdict is `malicious` |
 | action-proposed | such an incident has an evidence-based proposed action |
@@ -418,8 +432,8 @@ A detection-flagged look-alike with a benign verdict is the intended Phase 1 beh
 
 ### 7.7 Time to detect, with misses
 
-- **Time to detect** for each malicious actor *a* with at least one true detection: the earliest
-  `time` of a true detection attributed to *a*, minus the time of *a*'s first malicious event, in
+- **Time to detect** for each malicious actor *a* with at least one supported detection: the
+  earliest `time` of a supported detection attributed to *a*, minus the time of *a*'s first malicious event, in
   simulated seconds.
 - **Reported together:**
   - detected actors and missed actors, with counts and shares;
@@ -427,7 +441,7 @@ A detection-flagged look-alike with a benign verdict is the intended Phase 1 beh
 - Misses are never imputed into the percentiles. A percentile over fewer than 5 detected actors
   is not reported; the individual values are listed instead.
 - Also per phase: the time from the first event of the phase that a detector covers, e.g.
-  `command_and_control`, to its first true detection.
+  `command_and_control`, to its first supported detection.
 
 ### 7.8 Verdicts and hypotheses
 
@@ -717,4 +731,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Incident matching changed from maximum-cardinality-then-weight to maximum-weight-then-cardinality, with a lexicographic tie-break (§7.3); missed versus merged attacks defined | Owner's methodological corrections |
 | 2026-12-22 | Seed variability distinguished from variant variability; neither treated as generalisation (§8.2) | Owner's methodological corrections |
 | 2026-12-22 | Handling of unsupported metrics, missing labels, duplicates and misses (§8.4); determinism compares whole files (§9.4) | Owner's methodological corrections |
+| 2026-12-22 | Primary detection truth changed from "malicious trigger" to behaviour-supported attribution (½ share of distinct citations); trigger kept as a secondary diagnostic (§7, §7.1) | Owner remediation request 1 |
+| 2026-12-22 | Matching order restored to cardinality first, then total supported evidence overlap (now counted in events), then lexicographic (§7.3); this reverses the earlier same-day change | Owner remediation request 2 |
+| 2026-12-22 | Event precision and recall defined over the predicted-positive set *P* (all cited events); attributed coverage and citation composition reported separately (§7.2) | Owner remediation request 4 |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

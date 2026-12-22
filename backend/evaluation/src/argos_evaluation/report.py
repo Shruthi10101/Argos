@@ -35,9 +35,19 @@ def _section(lines: list[str], s: Section) -> None:
     b = s.incident_breakdown
     lines += [
         "",
-        "Detection precision = true detections / detections. Detection recall = malicious actors "
-        "with at least one true detection / malicious actors. Incident precision and recall use "
-        "the one-to-one matching (§7.3).",
+        "Detection precision = behaviour-supported detections / detections. Detection recall = "
+        "malicious actors with at least one supported detection / malicious actors. Event "
+        "precision and recall are over the predicted-positive set P = every cited event. "
+        "Incident precision and recall use the one-to-one matching (§7.3).",
+        "",
+        f"- Malicious evidence coverage (malicious events cited as supporting evidence of a "
+        f"detection attributed to their own actor / malicious events): "
+        f"{_r(s.malicious_evidence_coverage)}.",
+        f"- Citation composition of P ({s.citation_composition.cited_events} events): "
+        f"{s.citation_composition.attributed_malicious} attributed malicious, "
+        f"{s.citation_composition.other_malicious} other malicious, "
+        f"{s.citation_composition.benign_context} benign context in supported detections, "
+        f"{s.citation_composition.benign_unsupported} benign in unsupported detections only.",
         "",
         f"- Incidents: {b.matched} matched, {b.fragment} fragment, {b.lookalike} look-alike, "
         f"{b.false} false.",
@@ -64,19 +74,24 @@ def _section(lines: list[str], s: Section) -> None:
     for kind in INCIDENT_CLASSES:
         row = s.verdict_confusion[kind]
         lines.append(f"| {kind} | {row['malicious']} | {row['benign']} | {row['undetermined']} |")
-    if s.per_phase_event_recall:
-        lines += ["", "Event recall per attack phase:", ""]
-        phases = sorted(s.per_phase_event_recall)
-        lines += [f"- {phase}: {_r(s.per_phase_event_recall[phase])}" for phase in phases]
+    if s.per_phase_evidence_coverage:
+        lines += ["", "Malicious evidence coverage per attack phase:", ""]
+        phases = sorted(s.per_phase_evidence_coverage)
+        lines += [f"- {phase}: {_r(s.per_phase_evidence_coverage[phase])}" for phase in phases]
     a = s.attribution
     lines += [
         "",
-        f"Attribution: {a.true_detections} true and {a.false_detections} false detections; "
-        f"triggers recorded {a.triggers_recorded}, proxy {a.triggers_proxy}, recorded-vs-proxy "
-        f"disagreements {a.trigger_proxy_disagreements}; false detections citing malicious "
-        f"events {a.false_detections_citing_malicious_events}; true detections citing another "
-        f"actor {a.true_detections_citing_other_actors}; benign context citations "
-        f"{a.context_citations}; duplicate emissions {a.duplicate_emissions}.",
+        f"Attribution (primary, behaviour-supported): {a.supported_detections} supported and "
+        f"{a.unsupported_detections} unsupported detections; {a.mixed_support_detections} "
+        f"supported with some evidence not the actor's; {a.attribution_ties} actor ties; "
+        f"{a.duplicate_emissions} duplicate emissions.",
+        "",
+        f"Trigger diagnostics (secondary, not used to score): recorded {a.triggers_recorded}, "
+        f"proxy {a.triggers_proxy}, recorded-vs-proxy disagreements "
+        f"{a.trigger_proxy_disagreements}; supported with a benign trigger "
+        f"{a.supported_with_benign_trigger}; unsupported with a malicious trigger "
+        f"{a.unsupported_with_malicious_trigger}; trigger from another actor "
+        f"{a.trigger_actor_differs}.",
         "",
     ]
 

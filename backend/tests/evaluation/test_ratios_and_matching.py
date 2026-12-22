@@ -58,14 +58,20 @@ def test_fragment_cannot_inflate_recall():
     assert match([[3], [2]]) == {0: 0}
 
 
-def test_maximum_weight_not_greedy():
-    # Greedy (incident 0 takes actor 0) totals 2; optimum pairs 0->1 and 1->0 for 3.
+def test_not_greedy():
+    # Greedy (incident 0 takes actor 0) matches one pair; the optimum matches two.
     assert match([[2, 1], [2, 0]]) == {0: 1, 1: 0}
 
 
-def test_equal_weight_prefers_more_pairs():
-    # 0->0 alone weighs 2; 0->1 plus 1->0 also weighs 2 with two pairs.
-    assert match([[2, 1], [1, 0]]) == {0: 1, 1: 0}
+def test_cardinality_before_weight():
+    # 0->0 alone weighs 5; 0->1 plus 1->0 weighs only 2 but matches two pairs, which wins.
+    assert match([[5, 1], [1, 0]]) == {0: 1, 1: 0}
+
+
+def test_weight_breaks_cardinality_ties():
+    # Either incident can take the one actor; the larger evidence overlap wins.
+    assert match([[1], [3]]) == {1: 0}
+    assert match([[2, 0], [0, 1], [3, 0]]) == {1: 1, 2: 0}
 
 
 def test_full_tie_breaks_by_incident_then_actor_order():

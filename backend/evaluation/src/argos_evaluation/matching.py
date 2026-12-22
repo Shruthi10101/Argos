@@ -1,10 +1,11 @@
-"""Deterministic maximum-weight one-to-one matching (docs/EVALUATION.md §7.3).
+"""Deterministic one-to-one matching (docs/EVALUATION.md §7.3).
 
-Predicted incidents are matched to ground-truth incidents (malicious actor instances). Among all
-one-to-one matchings over pairs with positive weight, the chosen one:
+Predicted incidents are matched to ground-truth incidents (malicious actor instances). The weight
+of a pair is its supported evidence overlap. Among all one-to-one matchings over pairs with
+positive weight, the chosen one:
 
-1. maximises the total weight;
-2. then maximises the number of matched pairs;
+1. maximises the number of matched pairs (cardinality);
+2. then maximises the total weight;
 3. then is the lexicographically smallest assignment, reading incidents in the given order and
    comparing the index of the actor each is matched to (an unmatched incident compares after
    every actor).
@@ -36,7 +37,7 @@ def match(weights: Sequence[Sequence[int]]) -> dict[int, int]:
 
     @cache
     def best(i: int, used: int) -> tuple[int, int, tuple[int, ...]]:
-        """Best (-weight, -pairs, assignment) for incidents i.. with actors in ``used`` taken."""
+        """Best (-pairs, -weight, assignment) for incidents i.. with actors in ``used`` taken."""
         if i == rows:
             return 0, 0, ()
         rest = best(i + 1, used)
@@ -44,7 +45,7 @@ def match(weights: Sequence[Sequence[int]]) -> dict[int, int]:
         for a in range(cols):
             if weights[i][a] > 0 and not used & (1 << a):
                 sub = best(i + 1, used | (1 << a))
-                options.append((sub[0] - weights[i][a], sub[1] - 1, (a, *sub[2])))
+                options.append((sub[0] - 1, sub[1] - weights[i][a], (a, *sub[2])))
         return min(options)
 
     _, _, assignment = best(0, 0)
