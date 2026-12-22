@@ -51,6 +51,9 @@ uv add <pkg> / uv add --dev <pkg>  # never edit uv.lock by hand
 uv add --package argos-detection <pkg>  # dependency of one workspace member
 uv run python scripts/export_openapi.py   # after API model changes; then `npm run gen:api`
 uv run python scripts/scenario_sweep.py   # development-scenario outcomes (not a benchmark)
+uv run argos eval --split development --out DIR   # evaluation harness (docs/EVALUATION.md)
+uv run argos compare A/result.json B/result.json  # same results apart from provenance?
+uv run argos manifest check                       # label and spec hashes match the manifest
 ```
 
 On macOS, if workspace packages fail to import outside pytest (`No module named 'argos_core'`),
@@ -142,11 +145,12 @@ backend/services/ingestion/   normaliser, scenarios (YAML), simulator (the only 
 backend/services/detection/   detectors, correlation
 backend/services/investigation/ hypotheses, verdicts, proposals, verification, approval workflow
 backend/services/api/         composition root, graph projection, /api routes, /analyze mapping
+backend/evaluation/           argos-evaluation (dev-only): metrics, matching, CLI; data/ holds labels and manifests
 backend/scripts/              export_openapi.py, scenario_sweep.py
-backend/tests/                v1 tests; tests/phase1 for the slice
+backend/tests/                v1 tests; tests/phase1 for the slice; tests/evaluation for the harness
 frontend/                     React + TypeScript (strict) + Vite + React Flow; openapi.json, src/api/schema.d.ts (generated)
 sample-data/                  synthetic v1 scenario logs
-docs/                         ARCHITECTURE.md, ROADMAP.md
+docs/                         ARCHITECTURE.md, ROADMAP.md, EVALUATION.md; evaluation/ holds generated results
 scripts/ci/                   container smoke test
 .github/workflows/            CI
 render.yaml                   Render blueprint

@@ -18,7 +18,7 @@ Acceptance criteria are written so a reviewer can check each one.
 | 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
 | 1 | Functional vertical slice (in-process) | Approved; merged in `35ccfd4` (PR #4) |
 | 1.5 | Interface redesign (graph-first workspace) | Approved; merged in `6da7126` (PR #5); closed |
-| 2 | Evaluation harness and data integrity | **In progress on `phase-2-evaluation`: specification ([EVALUATION.md](EVALUATION.md)) awaiting gate A review** |
+| 2 | Evaluation harness and data integrity | **In progress on `phase-2-evaluation`: specification provisionally approved; first harness milestone implemented; methodology and implementation review pending** |
 | 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
 | 4 | Detection depth (statistical and ML) | Not started |
 | 5 | Investigation depth (stateful hypotheses, retrieval, optional LLM) | Not started |
@@ -599,7 +599,7 @@ definitions, splits, leakage controls, label formats and protocols.
 | Step | Content | Gate |
 | --- | --- | --- |
 | 2.0 | Roadmap status correction; EVALUATION.md | A |
-| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests | B |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); later metrics (§7.5, §7.7, §7.9–§7.11) pending | B |
 | 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex | B |
 | 2.3 | PR #2 fixture port and technique-mapping evaluation | B |
 | 2.4 | Public dataset vetting note → owner approval → download → adapter | B |
