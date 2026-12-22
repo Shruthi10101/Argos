@@ -775,6 +775,218 @@ await scenario("keyboard activation of network nodes inspects evidence like a cl
   await page.keyboard.press(" ");
   await page.locator(".graph-detail").getByText(det.title).waitFor();
 });
+// Review of deaa784, H1-R: a command completion must never supersede a newer workspace request,
+// including a refresh already in flight, and must still reconcile its own current view.
+const flush = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 100)));
+const notReplaced = async (page) => {
+  await page.waitForTimeout(800);
+  assert.equal(await page.getByText("This simulation was replaced").count(), 0, "misleading stale warning");
+};
+
+await scenario(
+  "a verification completing during a refresh after replacement does not supersede it",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await decide(s, SOURCE);
+    await page.goto(route(id, "response"));
+    const verify = hold();
+    await page.route(
+      "**/api/incidents/*/verify",
+      async (r) => {
+        const response = await r.fetch();
+        verify.reached();
+        await verify.gate;
+        await r.fulfill({ response }).catch(() => {});
+      },
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: /Verify containment/ }).click();
+    await verify.sent;
+    const next = await start(); // same scenario and seed: same incident ID, new generation
+    assert.equal(next.incident_ids[0], id);
+    const graph = hold();
+    await page.route(
+      "**/api/incidents/" + id + "/graph",
+      async (r) => {
+        graph.reached();
+        await graph.gate;
+        await r.continue().catch(() => {}); // the scenario may have ended
+      },
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await graph.sent;
+    const delivered = page.waitForResponse("**/api/incidents/*/verify");
+    verify.release();
+    await delivered;
+    await flush(page);
+    graph.release();
+    await action(page, SOURCE)
+      .getByText(/proposed/)
+      .waitFor();
+    await notReplaced(page);
+    assert.equal(await page.locator(".result").count(), 0, "the new generation has no verification");
+  },
+);
+
+await scenario(
+  "an approval refused during a refresh after replacement does not supersede it",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await page.goto(route(id, "response"));
+    const approve = hold();
+    await page.route(
+      "**/api/actions/*/approve",
+      async (r) => {
+        approve.reached();
+        await approve.gate;
+        await r.continue().catch(() => {}); // the scenario may have ended // reaches the backend after the replacement: 409
+      },
+      { times: 1 },
+    );
+    await action(page, C2).getByText("Approve & run").click();
+    await page.getByPlaceholder("your name").fill("Reviewer");
+    await page.locator("dialog .primary").click();
+    await approve.sent;
+    await page.keyboard.press("Escape");
+    await start();
+    const graph = hold();
+    await page.route(
+      "**/api/incidents/" + id + "/graph",
+      async (r) => {
+        graph.reached();
+        await graph.gate;
+        await r.continue().catch(() => {}); // the scenario may have ended
+      },
+      { times: 1 },
+    );
+    await button(page, "Refresh").click();
+    await graph.sent;
+    const refused = page.waitForResponse("**/api/actions/*/approve");
+    approve.release();
+    assert.equal((await refused).status(), 409);
+    await flush(page);
+    graph.release();
+    await action(page, C2)
+      .getByText(/proposed/)
+      .waitFor();
+    await notReplaced(page);
+  },
+);
+
+await scenario(
+  "a current-generation command completing during a refresh is reconciled after it",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await page.goto(route(id, "response"));
+    await action(page, C2).getByText("Approve & run").waitFor();
+    const approve = hold(),
+      forward = hold();
+    await page.route(
+      "**/api/actions/*/approve",
+      async (r) => {
+        approve.reached();
+        await forward.gate; // sent to the backend only once the refresh has read its last watermark
+        const response = await r.fetch();
+        forward.reached();
+        await approve.gate;
+        await r.fulfill({ response }).catch(() => {});
+      },
+      { times: 1 },
+    );
+    await action(page, C2).getByText("Approve & run").click();
+    await page.getByPlaceholder("your name").fill("Reviewer");
+    await page.locator("dialog .primary").click();
+    await approve.sent;
+    await page.keyboard.press("Escape");
+    let audits = 0;
+    const late = async (r) => {
+      // The refresh's second audit read: the approval lands after it, then completes in the browser.
+      if (++audits !== 2) return r.continue().catch(() => {});
+      const response = await r.fetch();
+      forward.release();
+      await forward.sent;
+      const delivered = page.waitForResponse("**/api/actions/*/approve");
+      approve.release();
+      await delivered;
+      await flush(page);
+      await r.fulfill({ response }).catch(() => {});
+    };
+    await page.route("**/api/audit", late);
+    await button(page, "Refresh").click();
+    await action(page, C2)
+      .getByText(/executed/)
+      .waitFor();
+    await page.unroute("**/api/audit", late);
+    await notReplaced(page);
+    assert.equal(await page.locator('.life [aria-current="step"]').innerText(), "Executing");
+  },
+);
+
+await scenario(
+  "a command completing after the user left and returned to the incident is reconciled",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await page.goto(route(id, "response"));
+    const approve = hold();
+    await page.route(
+      "**/api/actions/*/approve",
+      async (r) => {
+        approve.reached();
+        await approve.gate; // still unsent while the user navigates away and back
+        await r.continue().catch(() => {}); // the scenario may have ended
+      },
+      { times: 1 },
+    );
+    await action(page, C2).getByText("Approve & run").click();
+    await page.getByPlaceholder("your name").fill("Reviewer");
+    await page.locator("dialog .primary").click();
+    await approve.sent;
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Incidents", exact: true }).click();
+    await page.getByRole("link", { name: /Open investigation/ }).click(); // in-app, same document
+    await state(page, "malicious");
+    await tab(page, "response");
+    await action(page, C2)
+      .getByText(/proposed/)
+      .waitFor();
+    assert.equal(await page.evaluate(() => history.length > 1), true);
+    const done = page.waitForResponse("**/api/actions/*/approve");
+    approve.release();
+    assert.equal((await done).status(), 200);
+    await action(page, C2)
+      .getByText(/executed/)
+      .waitFor();
+    await notReplaced(page);
+  },
+);
+
+// Review of deaa784, H2-R: simulation metadata belongs inside the change watermark.
+await scenario(
+  "a verification between the simulation read and the first watermark keeps the clock coherent",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    await decide(s, SOURCE);
+    const first = async (r) => {
+      // The first audit read of the load: verify from another client just before it.
+      await otherClient("/api/incidents/" + id + "/verify", { generation_id: s.generation_id });
+      await r.continue().catch(() => {}); // the scenario may have ended
+    };
+    await page.route("**/api/audit", first, { times: 1 });
+    await page.goto(route(id, "response"));
+    await page.getByText(/Verification failed, incident reopened/).waitFor();
+    const now = (await otherClient("/api/simulations/current")).body.now;
+    assert.match(
+      await page.locator(".sim-info").innerText(),
+      new RegExp("sim. clock " + now.slice(11, 19) + "Z"),
+    );
+  },
+);
 await browser.close();
 console.log(results.join("\n"));
 if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
