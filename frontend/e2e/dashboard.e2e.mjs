@@ -526,9 +526,13 @@ await scenario("the response column keeps every action for an entity, newest fir
   await page.getByPlaceholder("IP address or account").fill(C2);
   await confirm(page, "Propose");
   await tab(page, "investigation");
+  // The dialog closes before the reconciling reload lands (Response.tsx: choose(null), then
+  // command.settle()), so wait for the lane to show the new proposal instead of reading the
+  // label straight after the dialog hides.
   const lane = page.getByRole("button", {
-    name: new RegExp("Review response for " + C2.replaceAll(".", "\\.")),
+    name: new RegExp("Review response for " + C2.replaceAll(".", "\\.") + ": block_ip proposed"),
   });
+  await lane.waitFor();
   assert.match(await lane.getAttribute("aria-label"), /: block_ip proposed, block_ip rejected$/);
   assert.equal(await lane.locator("span:has(code)").count(), 2);
 });
