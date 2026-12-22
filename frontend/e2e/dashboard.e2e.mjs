@@ -14,6 +14,7 @@ import { chromium } from "playwright-core";
 const API = (process.env.ARGOS_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 const UI = (process.env.ARGOS_UI_URL ?? "http://127.0.0.1:4173").replace(/\/$/, "");
 const SHOTS = process.env.ARGOS_E2E_SHOTS; // optional screenshot directory
+const ONLY = process.env.ARGOS_E2E_ONLY && new RegExp(process.env.ARGOS_E2E_ONLY, "i"); // optional name filter
 const C2 = "91.234.33.20";
 
 // A second API client, standing in for another analyst using the same backend.
@@ -30,6 +31,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 const results = [];
 
 async function scenario(name, run) {
+  if (ONLY && !ONLY.test(name)) return;
   const context = await browser.newContext({ viewport: { width: 1600, height: 1100 } });
   const page = await context.newPage();
   page.setDefaultTimeout(7500);
@@ -563,6 +565,216 @@ await scenario(
     assert.match(await page.locator(".prompt").innerText(), /^Resolved\./);
   },
 );
+// Review of f48bb10, H1: a command that completes after the user has moved to a newer simulation
+// must not reload, warn or supersede anything in the view the user is now looking at.
+const SOURCE = "185.220.101.45";
+const decide = async (s, target, verb = "approve") => {
+  const { body } = await otherClient("/api/incidents/" + s.incident_ids[0]);
+  const a = body.actions.find((x) => x.target === target && x.status === "proposed");
+  return otherClient("/api/actions/" + a.action_id + "/" + verb, {
+    approver: "Other analyst",
+    reason: "independent client",
+    generation_id: s.generation_id,
+  });
+};
+const hold = () => {
+  let release, reached;
+  const gate = new Promise((r) => (release = r)),
+    sent = new Promise((r) => (reached = r));
+  return { gate, sent, release, reached };
+};
+const settled = async (page) => {
+  await page.waitForTimeout(800);
+  assert.equal(await page.getByText("This simulation was replaced").count(), 0, "misleading stale warning");
+  await state(page, "benign");
+  assert.match(await page.locator(".sim-info").innerText(), /admin_typo_lookalike · seed 7/);
+};
+
+await scenario(
+  "a delayed verification for a replaced simulation leaves the newer view alone",
+  async (page) => {
+    const s = await start();
+    await decide(s, SOURCE);
+    await page.goto(route(s.incident_ids[0], "response"));
+    const h = hold();
+    await page.route(
+      "**/api/incidents/*/verify",
+      async (r) => {
+        const response = await r.fetch(); // the backend completes the verification
+        h.reached();
+        await h.gate;
+        await r.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    await page.getByRole("button", { name: /Verify containment/ }).click();
+    await h.sent;
+    await runInUi(page, "Admin mistypes", 7);
+    await state(page, "benign");
+    h.release();
+    await settled(page);
+  },
+);
+
+for (const [when, forward] of [
+  ["succeeds", true],
+  ["is refused", false],
+]) {
+  await scenario(
+    `an approval that ${when} after the simulation was replaced leaves the newer view alone`,
+    async (page) => {
+      const s = await start();
+      await page.goto(route(s.incident_ids[0], "response"));
+      const h = hold();
+      await page.route(
+        "**/api/actions/*/approve",
+        async (r) => {
+          if (forward) {
+            const response = await r.fetch(); // approved in the old generation
+            h.reached();
+            await h.gate;
+            await r.fulfill({ response });
+          } else {
+            h.reached();
+            await h.gate;
+            await r.continue(); // reaches the backend after the replacement: 409
+          }
+        },
+        { times: 1 },
+      );
+      await action(page, C2).getByText("Approve & run").click();
+      await page.getByPlaceholder("your name").fill("Reviewer");
+      await page.locator("dialog .primary").click();
+      await h.sent;
+      await page.keyboard.press("Escape");
+      await page.locator("dialog").waitFor({ state: "hidden" });
+      await runInUi(page, "Admin mistypes", 7);
+      await state(page, "benign");
+      h.release();
+      await settled(page);
+    },
+  );
+}
+
+// Review of f48bb10, H2: reads within one generation must describe one investigation state.
+await scenario(
+  "a mutation by another client between reads is never published as a mixed snapshot",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    let mutated;
+    const done = new Promise((r) => (mutated = r));
+    await page.route(
+      "**/api/incidents/" + id,
+      async (r) => {
+        const response = await r.fetch(); // detail before the approval
+        await decide(s, SOURCE); // another analyst approves between the frontend's reads
+        mutated();
+        await r.fulfill({ response });
+      },
+      { times: 1 },
+    );
+    await page.route(
+      "**/api/incidents/" + id + "/graph",
+      async (r) => {
+        await done; // graph after the approval
+        await r.continue();
+      },
+      { times: 1 },
+    );
+    await page.goto(route(id, "response"));
+    await action(page, SOURCE)
+      .getByText(/executed/)
+      .waitFor();
+    assert.equal(await page.locator('.life [aria-current="step"]').innerText(), "Executing");
+    await tab(page, "investigation");
+    const lane = page.getByRole("button", {
+      name: new RegExp("Review response for " + SOURCE.replaceAll(".", "\\.")),
+    });
+    assert.match(await lane.getAttribute("aria-label"), /block_ip executed$/);
+  },
+);
+
+await scenario(
+  "reads that never settle end in a bounded retry and a refresh-required state",
+  async (page) => {
+    const s = await start(),
+      id = s.incident_ids[0];
+    let reads = 0;
+    const churn = async (r) => {
+      reads++;
+      await otherClient("/api/incidents/" + id + "/actions", {
+        generation_id: s.generation_id,
+        action_type: "block_ip",
+        target: "203.0.113." + reads,
+        analyst: "Other analyst",
+        rationale: "independent client",
+      });
+      await r.continue();
+    };
+    await page.route("**/api/incidents/" + id + "/graph", churn);
+    await page.goto(route(id));
+    await page.getByText("The investigation changed while loading").waitFor();
+    assert.equal(reads, 3, "bounded attempts, got " + reads);
+    await page.unroute("**/api/incidents/" + id + "/graph", churn);
+    await button(page, "Try again").click();
+    await state(page, "malicious");
+    const detail = (await otherClient("/api/incidents/" + id)).body;
+    await tab(page, "response");
+    await page
+      .locator(".action")
+      .nth(detail.actions.length - 1)
+      .waitFor();
+    assert.equal(await page.locator(".action").count(), detail.actions.length);
+  },
+);
+
+await scenario("a graph whose actions disagree with the detail is never published", async (page) => {
+  const s = await start(),
+    id = s.incident_ids[0];
+  let reads = 0;
+  // The audit does not move, so only the detail/graph cross-check can catch this.
+  const disagree = async (r) => {
+    reads++;
+    const response = await r.fetch();
+    const graph = await response.json();
+    const node = graph.nodes.find((n) => n.kind === "action");
+    node.properties.status = "executed";
+    await r.fulfill({ response, json: graph });
+  };
+  await page.route("**/api/incidents/" + id + "/graph", disagree);
+  await page.goto(route(id));
+  await page.getByText("The investigation changed while loading").waitFor();
+  assert.equal(reads, 3, "bounded attempts, got " + reads);
+  await page.unroute("**/api/incidents/" + id + "/graph", disagree);
+  await button(page, "Try again").click();
+  await state(page, "malicious");
+});
+
+// Review of f48bb10, M1: keyboard activation of graph nodes uses the pointer handlers.
+await scenario("keyboard activation of network nodes inspects evidence like a click", async (page) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const s = await start(),
+    id = s.incident_ids[0];
+  const detail = (await otherClient("/api/incidents/" + id)).body;
+  await page.goto(route(id));
+  await button(page, "Network").click();
+  await page.locator(".react-flow__node.kind-event").first().focus();
+  await page.keyboard.press("Enter");
+  const inspector = page.locator(".inspector");
+  await inspector.getByText("Original log line").waitFor();
+  const log = await inspector.locator("pre").innerText();
+  assert.ok(detail.events.some((e) => e.metadata.original === log));
+  await page.keyboard.press("Escape");
+  await inspector.waitFor({ state: "hidden" });
+  const det = detail.detections.at(-1);
+  await page
+    .locator(".react-flow__node.kind-detection")
+    .filter({ hasText: det.title.slice(0, 20) })
+    .focus();
+  await page.keyboard.press(" ");
+  await page.locator(".graph-detail").getByText(det.title).waitFor();
+});
 await browser.close();
 console.log(results.join("\n"));
 if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);
