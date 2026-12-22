@@ -18,26 +18,69 @@ is a backend change outside this phase.
 
 ## Consistent views and late commands
 
-The workspace reads the simulation, incident list, audit trail, incident detail and graph
-separately. It publishes them only as one coherent snapshot:
+The workspace (`frontend/src/investigation/useWorkspace.ts`) reads the simulation, incident list,
+audit trail, incident detail and graph as separate requests. Two sets of invariants keep the
+screen honest.
 
-1. Read the simulation, then the audit trail, then the list, detail and graph, then the audit
-   trail and the simulation again.
-2. Every part must carry the generation read first. Otherwise the view reports that the
-   simulation was replaced, as before.
-3. Every command that changes an investigation appends an audit record while holding the server
-   lock, and the sequence only grows within a generation. An unchanged highest sequence therefore
-   means nothing changed between the reads. `backend/tests/phase1/test_audit_watermark.py` pins
-   that contract without changing it.
-4. The parts must also agree. The list, detail and graph must report the same investigation
-   state, the graph's proposed actions must match the detail's action IDs and statuses, and the
-   detail's audit records must match the trail.
-5. A failed check retries, up to three attempts. If another client keeps changing the
-   investigation, the view says so and offers **Try again** rather than showing mixed data.
+### Snapshot consistency
 
-Approvals, rejections, proposals and verification are bound to the incident, generation and view
-that started them. A command that completes after the user has moved to another incident or
-simulation neither reloads, warns nor supersedes the newer view's requests.
+One load attempt reads, in order:
+
+1. the simulation;
+2. the audit trail;
+3. the simulation again, the list, the detail and the graph, in parallel;
+4. the audit trail again;
+5. the simulation again.
+
+An attempt is published only if all of these hold:
+
+- **Generation:** the first and last simulation reads, the simulation read in step 3, the detail
+  and the graph all carry one generation. Generation IDs are never reused, so this rules out a
+  replacement during the attempt. Otherwise the view reports that the simulation was replaced,
+  as before.
+- **No change:** the highest audit sequence is the same in steps 2 and 4. Every investigation
+  command, and every change to the simulation's clock, event count or incidents, appends an
+  audit record while holding the server lock. Reads append nothing, and each generation starts a
+  new sequence. `backend/tests/phase1/test_audit_watermark.py` pins this contract without
+  changing it. Everything read between steps 2 and 4, including the published simulation clock,
+  therefore describes one state.
+- **Agreement:** the list matches the simulation's incident IDs; the list, detail and graph
+  report one investigation state; the graph's proposed actions match the detail's action IDs and
+  statuses; and the detail's audit records match the trail.
+
+A failed check retries, up to three attempts. If another client keeps changing the investigation,
+the view says so and offers **Try again**. It never shows mixed data.
+
+### Request ownership
+
+- **Newest request wins:** every load, and every simulation start, takes a new request token.
+  Only the newest token may publish data or change the page's state. A navigation, refresh,
+  retry or reconciling load supersedes older loads.
+- **A command belongs to a view:** an approval, rejection, proposal or verification belongs to the
+  incident in the route and the generation on screen when it was sent. It is live only while
+  both still match. Starting a simulation ends every view. Leaving an incident and returning to
+  the same generation makes its commands live again.
+- **Completion never supersedes:** a live command's success, or a refusal because its simulation
+  was replaced, requests reconciliation rather than starting a load directly:
+  - With nothing loading, it reloads its own view, expecting its own generation. If that
+    generation was replaced meanwhile, the view reports it.
+  - With a load in flight, it waits for that load. Afterwards it reloads only if that load began
+    before the completion and still shows the command's incident and generation. A newer
+    generation on screen, or a newer load, makes the completion obsolete.
+- **Obsolete completions do nothing:** no load, no message and no token.
+- **Busy until settled:** the command's buttons stay busy until the reconciling load finishes.
+
+### Limitations
+
+- **Request cost:** each attempt makes eight requests: three simulation reads, two audit reads,
+  the list, the detail and the graph. Each load also reads the scenario list once.
+- **The audit contract:** a future backend command that changes an investigation or the
+  simulation's metadata without writing an audit record would escape the change check. The
+  backend tests above are the guard.
+- **Refused for other reasons:** a command refused for another reason shows its error message
+  but does not reload. Use **Refresh**.
+- **Changes after publication:** the view is coherent when published. Later changes by other
+  clients appear on the next refresh or command. Nothing polls.
 
 All decisions affect the simulator only. An approver name is self-declared. One simulation is
 shared by the process. Every decision, verification and proposal carries its original generation.
