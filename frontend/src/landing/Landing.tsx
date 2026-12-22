@@ -23,8 +23,8 @@ function Recording() {
   return (
     <aside className="record">
       <header>
-        <strong>An investigation, start to finish</strong>
-        <code>Prerecorded simulation · seed 7</code>
+        <strong>An investigation, start to finish · seed 7</strong>
+        <code className="recorded">Prerecorded simulation · not live</code>
       </header>
       <ol>
         <li>

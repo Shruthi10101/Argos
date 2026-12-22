@@ -387,3 +387,11 @@
     height: 66px;
   }
 }
+/* The recording must never read as live activity. */
+.record header code.recorded {
+  border: 1px dashed #8a6a1f;
+  color: #6b5216;
+  padding: 2px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
