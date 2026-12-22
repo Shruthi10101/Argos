@@ -1539,7 +1539,7 @@
       "development/background_only.labels.yaml": "6a43f6222be956419aef0e1b97af6f8d20b2a43aafc1041a23edd9c61e6012e0",
       "development/brute_force_c2.labels.yaml": "3511527fca9c2ab4ae0afd39abf8711a8edf8ada76ab34fc055711cf010daa97"
     },
-    "git_commit": "800c03425326ccbf30b80d2e5caf3a0d1a31584c",
+    "git_commit": "a858d20bd041759cb89b96c78c51bedeb41b04cd",
     "git_dirty": false,
     "manifest_sha256": "a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da",
     "manifest_status": "open",
@@ -1578,6 +1578,11 @@
     "split": "development",
     "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc"
   },
-  "schema_version": "3",
-  "split": "development"
+  "schema_version": "4",
+  "split": "development",
+  "variant_family": {
+    "admin_typo_lookalike": "admin_typo",
+    "background_only": "background_only",
+    "brute_force_c2": "credential_brute_force"
+  }
 }

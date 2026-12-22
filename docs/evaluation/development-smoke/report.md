@@ -4,12 +4,12 @@
 
 ## Provenance
 
-- Commit `800c03425326ccbf30b80d2e5caf3a0d1a31584c`
+- Commit `a858d20bd041759cb89b96c78c51bedeb41b04cd`
 - Command: `argos eval --split development --out ../docs/evaluation/development-smoke --timings 5`
 - Manifest `a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
-- Result schema version 3
+- Result schema version 4
 
 ## Overall
 
