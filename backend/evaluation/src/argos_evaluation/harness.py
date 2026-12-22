@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from argos_api.platform import Platform
 from argos_core.detections import Detection
-from argos_core.events import Event
+from argos_core.events import Event, EventClass
 from argos_detection.detectors import Detector
 
 from argos_evaluation.manifest import Manifest, load_labels
@@ -61,6 +61,13 @@ class EvaluationPlatform(Platform):
         ]
 
 
+def _host(event: Event) -> str | None:
+    """Where an event happened: a login's target host, otherwise the event's own host."""
+    if event.class_name is EventClass.AUTHENTICATION and event.dst_endpoint:
+        return event.dst_endpoint.hostname or event.host
+    return event.host
+
+
 @dataclass(frozen=True)
 class Variant:
     variant_id: str
@@ -96,7 +103,7 @@ def observe(variant: Variant, seed: int) -> RunObs:
         raise RuntimeError("simulation did not start")
     inv = platform.investigator
     events = [
-        EventObs(event_id=e.event_id, time=e.time, order=index)
+        EventObs(event_id=e.event_id, time=e.time, order=index, host=_host(e))
         for index, e in enumerate(platform.events.all())
     ]
     labels = {
@@ -109,6 +116,7 @@ def observe(variant: Variant, seed: int) -> RunObs:
             detector_id=d.detector_id,
             event_ids=d.event_ids,
             trigger_event_id=platform.triggers.get(d.detection_id),
+            attributes=dict(d.attributes),
         )
         for d in inv.detections.values()
     ]

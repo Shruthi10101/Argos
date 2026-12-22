@@ -9,9 +9,9 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 from argos_evaluation.metrics import INCIDENT_CLASSES, VERDICTS, RunCounts
-from argos_evaluation.ratios import PRF, Ratio, prf, proportion, ratio
+from argos_evaluation.ratios import F1, PRF, Ratio, prf, proportion, ratio
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 
 DISCLOSURE = (
     "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and "
@@ -37,13 +37,18 @@ class SampleSizes(_Model):
 
 
 class Attribution(_Model):
-    """Primary behaviour-supported attribution, then secondary trigger diagnostics."""
+    """Primary behavioural support, then the secondary citation-share and trigger diagnostics."""
 
     supported_detections: int
     unsupported_detections: int
-    mixed_support_detections: int
-    attribution_ties: int
+    supported_with_context: int
+    supported_with_unrelated: int
     duplicate_emissions: int
+    unsupported_reasons: dict[str, int]
+    per_detector_support: dict[str, Ratio]
+    share_supported: int
+    share_yes_behaviour_no: int
+    share_no_behaviour_yes: int
     triggers_recorded: int
     triggers_proxy: int
     trigger_proxy_disagreements: int
@@ -56,10 +61,26 @@ class CitationComposition(_Model):
     """Partition of the predicted-positive event set P (every event cited by any detection)."""
 
     cited_events: int
-    attributed_malicious: int
-    other_malicious: int
-    benign_context: int
-    benign_unsupported: int
+    essential: int
+    legitimate_context: int
+    unrelated: int
+    unsupported_only: int
+    malicious_outside_essential: int
+
+
+class DetectionLevel(_Model):
+    """Detection precision and actor recall use different units (detections and actors), so no
+    F1 is formed from them (§7.1)."""
+
+    precision: Ratio
+    actor_recall: Ratio
+    f1: F1
+
+
+DETECTION_F1_UNAVAILABLE = (
+    "not computed: precision is over detections and recall over actors; a detection-level F1 "
+    "needs independently labelled detection opportunities"
+)
 
 
 class IncidentBreakdown(_Model):
@@ -80,7 +101,7 @@ class Spread(_Model):
 
 class Section(_Model):
     sample_sizes: SampleSizes
-    detection: PRF
+    detection: DetectionLevel
     event: PRF
     malicious_evidence_coverage: Ratio
     citation_composition: CitationComposition
@@ -134,7 +155,12 @@ class EvaluationResult(_Model):
 
 
 APPLICABILITY: tuple[MetricStatus, ...] = (
-    MetricStatus(metric="detection precision/recall/F1 (§7.1)", status="implemented"),
+    MetricStatus(metric="detection precision and actor recall (§7.1)", status="implemented"),
+    MetricStatus(
+        metric="detection-level F1 (§7.1)",
+        status="not_applicable",
+        reason="precision and recall use different units; needs labelled detection opportunities",
+    ),
     MetricStatus(
         metric="event precision/recall/F1 over cited events; evidence coverage (§7.2)",
         status="implemented",
@@ -194,21 +220,23 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
             lookalike_actors=c.lookalike_actors,
             incidents=c.incidents,
         ),
-        detection=prf(
-            ratio(c.supported_detections, c.detections),
-            proportion(c.detected_actors, c.malicious_actors, runs=c.runs),
+        detection=DetectionLevel(
+            precision=ratio(c.supported_detections, c.detections),
+            actor_recall=proportion(c.detected_actors, c.malicious_actors, runs=c.runs),
+            f1=F1(value=None, undefined=DETECTION_F1_UNAVAILABLE),
         ),
         event=prf(
             ratio(c.cited_malicious_events, c.cited_events),
             ratio(c.cited_malicious_events, c.malicious_events),
         ),
-        malicious_evidence_coverage=ratio(c.attributed_malicious_events, c.malicious_events),
+        malicious_evidence_coverage=ratio(c.essential_events, c.malicious_events),
         citation_composition=CitationComposition(
             cited_events=c.cited_events,
-            attributed_malicious=c.attributed_malicious_events,
-            other_malicious=c.other_malicious_citations,
-            benign_context=c.benign_context_citations,
-            benign_unsupported=c.benign_unsupported_citations,
+            essential=c.essential_events,
+            legitimate_context=c.context_events,
+            unrelated=c.unrelated_events,
+            unsupported_only=c.unsupported_only_events,
+            malicious_outside_essential=c.malicious_outside_essential,
         ),
         incident=prf(
             ratio(c.matched_incidents, c.incidents),
@@ -232,15 +260,22 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
         hypothesis_no_template=c.hypothesis_no_template,
         verdict_confusion={k: {v: c.verdicts[k][v] for v in VERDICTS} for k in INCIDENT_CLASSES},
         per_phase_evidence_coverage={
-            phase: ratio(c.per_phase_attributed[phase], total)
+            phase: ratio(c.per_phase_essential[phase], total)
             for phase, total in sorted(c.per_phase_total.items())
         },
         attribution=Attribution(
             supported_detections=c.supported_detections,
             unsupported_detections=c.unsupported_detections,
-            mixed_support_detections=c.mixed_support_detections,
-            attribution_ties=c.attribution_ties,
+            supported_with_context=c.supported_with_context,
+            supported_with_unrelated=c.supported_with_unrelated,
             duplicate_emissions=c.duplicate_emissions,
+            unsupported_reasons=dict(sorted(c.unsupported_reasons.items())),
+            per_detector_support={
+                d: ratio(c.detector_supported[d], n) for d, n in sorted(c.detector_total.items())
+            },
+            share_supported=c.share_supported,
+            share_yes_behaviour_no=c.share_yes_behaviour_no,
+            share_no_behaviour_yes=c.share_no_behaviour_yes,
             triggers_recorded=c.triggers_recorded,
             triggers_proxy=c.triggers_proxy,
             trigger_proxy_disagreements=c.trigger_proxy_disagreements,

@@ -16,6 +16,7 @@ class EventObs:
     event_id: str
     time: datetime
     order: int  # ingestion position; breaks ties between equal timestamps
+    host: str | None = None  # target host of a login; host of any other event
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class DetectionObs:
     event_ids: tuple[str, ...]
     # The event being processed when the detector emitted it, if the run recorded it.
     trigger_event_id: str | None = None
+    attributes: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

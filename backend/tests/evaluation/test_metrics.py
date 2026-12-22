@@ -3,6 +3,7 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from argos_evaluation.behaviour import BENIGN_CORE, SHORT_SERIES, TOO_FEW_GUESSES
 from argos_evaluation.metrics import LabelError, RunCounts, attribute, score_run
 from argos_evaluation.observe import (
     ActorTruth,
@@ -30,54 +31,70 @@ C2 = EventLabel("actor-0", True, "command_and_control")
 DISCOVERY = EventLabel("actor-0", True, "discovery")
 TYPO = EventLabel("actor-1", False, "typo_login")
 BG = EventLabel("bg-login-alice", False, "background")
+BG_NET = EventLabel("bg-net-web", False, "background")
+
+LOGIN, FIRST_SEEN, BEACON = (
+    "auth.failed_then_successful_login",
+    "net.first_seen_destination_after_login",
+    "net.beacon_periodicity",
+)
+
+
+def login(did, ids, trigger=None):
+    return DetectionObs(did, LOGIN, ids, trigger or ids[-1], {"success_event_id": ids[-1]})
+
+
+def first_seen(did, login_id, connection, trigger=None):
+    return DetectionObs(
+        did, FIRST_SEEN, (login_id, connection), trigger or connection, {"login_event_id": login_id}
+    )
+
+
+def beacon(did, ids, trigger=None):
+    return DetectionObs(did, BEACON, ids, trigger or ids[-1])
 
 
 def worked_example() -> RunObs:
     """The example worked by hand in ``test_worked_example_counts``.
 
-    Events: e1-e3 brute force (actor-0), e4 benign login, e5-e6 beacons (actor-0), e7-e8 typo
-    look-alike (actor-1), e9 benign connection, e10 discovery (actor-0).
+    Events (one per minute; host web unless noted): e1-e3 attacker guesses, e4 attacker success,
+    e5 benign login, e6 attacker C2, e7-e9 typo failures and e10 typo success (look-alike, host db),
+    e11-e15 attacker C2, e16 attacker discovery (never cited), e17 benign connection.
 
-    Detections and their behaviour support (share of cited events that are actor-0's):
-      d1 e1 e2 e3   3/3 supported
-      d2 e4 e5      1/2 supported (mixed; e4 is benign context)
-      d3 e5 e6      2/2 supported
-      d4 e7 e8      0/2 unsupported (look-alike source)
-      d5 e6 e9      1/2 supported (mixed), although its recorded trigger e9 is benign
-      d6 e9 e4 e10  1/3 unsupported, although its recorded trigger e10 is malicious
+    Behavioural support:
+      d1 login e1-e4         supported (4 essential)
+      d2 first-seen e5 e6    supported (e6 essential, e5 legitimate context)
+      d3 beacon e6 e11-e15   supported (6 essential)
+      d4 login e7-e10        unsupported: benign success (look-alike)
+      d5 first-seen e4 e17   unsupported: benign connection, though half the citations are malicious
+      d6 beacon e11-e15 e17  unsupported: 5-connection series, though 5 of 6 citations are malicious
     """
-    labels = {
-        "e1": ATTACKER,
-        "e2": ATTACKER,
-        "e3": ATTACKER,
-        "e4": BG,
-        "e5": C2,
-        "e6": C2,
-        "e7": TYPO,
-        "e8": TYPO,
-        "e9": BG,
-        "e10": DISCOVERY,
-    }
+    labels = {f"e{k}": ATTACKER for k in range(1, 5)}
+    labels |= {"e5": BG, "e6": C2, "e7": TYPO, "e8": TYPO, "e9": TYPO, "e10": TYPO}
+    labels |= {f"e{k}": C2 for k in range(11, 16)}
+    labels |= {"e16": DISCOVERY, "e17": BG_NET}
+    events = [EventObs(f"e{k}", _t(k), k, "db" if 7 <= k <= 10 else "web") for k in range(1, 18)]
+    c2 = ("e11", "e12", "e13", "e14", "e15")
     detections = [
-        DetectionObs("d1", "login", ("e1", "e2", "e3"), "e3"),
-        DetectionObs("d2", "first_seen", ("e4", "e5"), "e5"),
-        DetectionObs("d3", "beacon", ("e5", "e6"), "e6"),
-        DetectionObs("d4", "login", ("e7", "e8"), "e8"),
-        DetectionObs("d5", "first_seen", ("e6", "e9"), "e9"),
-        DetectionObs("d6", "other", ("e9", "e4", "e10"), "e10"),
+        login("d1", ("e1", "e2", "e3", "e4")),
+        first_seen("d2", "e5", "e6"),
+        beacon("d3", ("e6", *c2)),
+        login("d4", ("e7", "e8", "e9", "e10")),
+        first_seen("d5", "e4", "e17"),
+        beacon("d6", (*c2, "e17"), trigger="e15"),  # recorded trigger differs from the proxy
     ]
     incidents = [
         IncidentObs("I1", ("d1", "d2"), _t(1), "malicious", "credential_compromise"),
-        IncidentObs("I2", ("d3",), _t(5), "malicious", "credential_compromise"),
+        IncidentObs("I2", ("d3",), _t(6), "malicious", "credential_compromise"),
         IncidentObs("I3", ("d4",), _t(7), "benign", "user_typo"),
-        IncidentObs("I4", ("d5",), _t(6), "undetermined", "credential_compromise"),
-        IncidentObs("I5", ("d6",), _t(8), "undetermined", "credential_compromise"),
+        IncidentObs("I4", ("d5",), _t(4), "undetermined", "credential_compromise"),
+        IncidentObs("I5", ("d6",), _t(11), "undetermined", "credential_compromise"),
     ]
     return RunObs(
         variant_id="v",
         family="f",
         seed=1,
-        events=_events(10),
+        events=events,
         labels=labels,
         detections=detections,
         incidents=incidents,
@@ -90,20 +107,26 @@ def worked_example() -> RunObs:
 
 def test_worked_example_counts():
     c = score_run(worked_example())
-    assert c.malicious_events == 6  # e1 e2 e3 e5 e6 e10
-    # Primary attribution
-    assert (c.detections, c.supported_detections, c.unsupported_detections) == (6, 4, 2)
-    assert (c.mixed_support_detections, c.attribution_ties) == (2, 0)  # d2, d5
-    # Secondary trigger diagnostics
-    assert (c.triggers_recorded, c.triggers_proxy, c.trigger_proxy_disagreements) == (6, 0, 0)
-    assert c.supported_with_benign_trigger == 1  # d5
+    assert c.malicious_events == 11  # e1-e4, e6, e11-e16
+    # Primary: behavioural support
+    assert (c.detections, c.supported_detections, c.unsupported_detections) == (6, 3, 3)
+    assert (c.supported_with_context, c.supported_with_unrelated) == (1, 0)  # d2
+    assert dict(c.unsupported_reasons) == {BENIGN_CORE: 2, SHORT_SERIES: 1}
+    assert dict(c.detector_total) == {LOGIN: 2, FIRST_SEEN: 2, BEACON: 2}
+    assert dict(c.detector_supported) == {LOGIN: 1, FIRST_SEEN: 1, BEACON: 1}
+    # Secondary: citation share accepts d1 d2 d3 d5 d6; d5 and d6 are behaviourally unsupported
+    assert (c.share_supported, c.share_yes_behaviour_no, c.share_no_behaviour_yes) == (5, 2, 0)
+    # Secondary: trigger
+    assert (c.triggers_recorded, c.trigger_proxy_disagreements) == (6, 1)  # d6: e15 vs e17
     assert c.unsupported_with_malicious_trigger == 1  # d6
-    # Events: P = all 10 cited events, 6 of them malicious
-    assert (c.cited_events, c.cited_malicious_events) == (10, 6)
-    assert c.attributed_malicious_events == 5  # e1 e2 e3 e5 e6
-    assert c.other_malicious_citations == 1  # e10, cited only by unsupported d6
-    assert c.benign_context_citations == 2  # e4 (d2), e9 (d5)
-    assert c.benign_unsupported_citations == 2  # e7 e8
+    assert c.supported_with_benign_trigger == 0
+    # Events: P = e1-e15 and e17 (16), 10 malicious
+    assert (c.cited_events, c.cited_malicious_events) == (16, 10)
+    assert c.essential_events == 10  # e1-e4, e6, e11-e15
+    assert c.context_events == 1  # e5
+    assert c.unrelated_events == 0
+    assert c.unsupported_only_events == 5  # e7-e10, e17
+    assert c.malicious_outside_essential == 0
     # Actors
     assert (c.malicious_actors, c.detected_actors) == (1, 1)
     assert (c.lookalike_actors, c.lookalike_detection_flagged, c.lookalike_verdict_flagged) == (
@@ -111,68 +134,64 @@ def test_worked_example_counts():
         1,
         0,
     )
-    # Incidents: evidence overlap with actor-0 is I1 4, I2 2, I4 1; I1 wins the single slot.
+    # Incidents: essential overlap with actor-0 is I1 5, I2 6; one slot, so I2 (6) is matched.
     assert (c.incidents, c.matched_incidents) == (5, 1)
-    assert (c.fragment_incidents, c.lookalike_incidents, c.false_incidents) == (2, 1, 1)
-    assert (c.purity_numerator, c.purity_denominator) == (4, 6)  # 2+1+0+1+0 over 6
-    assert (c.completeness_numerator, c.completeness_denominator) == (2, 4)
+    assert (c.fragment_incidents, c.lookalike_incidents, c.false_incidents) == (1, 1, 2)
+    assert (c.purity_numerator, c.purity_denominator) == (3, 6)  # 2+1+0+0+0 over 6
+    assert (c.completeness_numerator, c.completeness_denominator) == (2, 3)
     assert (c.hypothesis_scored, c.hypothesis_top1_correct) == (1, 1)
     assert c.verdicts["matched"]["malicious"] == 1
-    assert dict(c.verdicts["fragment"]) == {"malicious": 1, "undetermined": 1}
+    assert c.verdicts["fragment"]["malicious"] == 1
     assert c.verdicts["lookalike"]["benign"] == 1
-    assert c.verdicts["false"]["undetermined"] == 1
+    assert c.verdicts["false"]["undetermined"] == 2
     assert dict(c.per_phase_total) == {
-        "credential_access": 3,
-        "command_and_control": 2,
+        "credential_access": 4,
+        "command_and_control": 6,
         "discovery": 1,
     }
-    assert dict(c.per_phase_attributed) == {"credential_access": 3, "command_and_control": 2}
+    assert dict(c.per_phase_essential) == {"credential_access": 4, "command_and_control": 6}
     assert c.missed == [] and c.merged == []
 
 
 def test_worked_example_ratios():
     s = section(score_run(worked_example()), variants=1, variant_recalls=[])
-    assert s.detection.precision.value == pytest.approx(4 / 6)
-    assert s.detection.recall.value == 1.0
-    assert s.event.precision.value == pytest.approx(6 / 10)
-    assert s.event.recall.value == 1.0
-    assert s.event.f1.value == pytest.approx(0.75)
-    assert s.malicious_evidence_coverage.value == pytest.approx(5 / 6)
+    assert s.detection.precision.value == pytest.approx(3 / 6)
+    assert s.detection.actor_recall.value == 1.0
+    assert s.detection.f1.value is None
+    assert "recall over actors" in (s.detection.f1.undefined or "")
+    assert s.event.precision.value == pytest.approx(10 / 16)
+    assert s.event.recall.value == pytest.approx(10 / 11)
+    assert s.event.f1.value == pytest.approx(20 / 27)
+    assert s.malicious_evidence_coverage.value == pytest.approx(10 / 11)
     composition = s.citation_composition
     assert (
-        composition.attributed_malicious
-        + composition.other_malicious
-        + composition.benign_context
-        + composition.benign_unsupported
+        composition.essential
+        + composition.legitimate_context
+        + composition.unrelated
+        + composition.unsupported_only
         == composition.cited_events
     )
     assert s.incident.precision.value == pytest.approx(1 / 5)
     assert s.incident.recall.value == 1.0
     assert s.incident.f1.value == pytest.approx(1 / 3)
-    assert s.grouping_purity.value == pytest.approx(4 / 6)
-    assert s.grouping_completeness.value == pytest.approx(0.5)
+    assert s.grouping_purity.value == pytest.approx(0.5)
+    assert s.grouping_completeness.value == pytest.approx(2 / 3)
     assert s.per_phase_evidence_coverage["discovery"].value == 0.0
+    assert s.attribution.per_detector_support[LOGIN].value == 0.5
 
 
 def _attr(run, index):
     return attribute(run.detections[index], {e.event_id: e for e in run.events}, run.labels)
 
 
-def test_supported_detection_partitions_citations():
-    a = _attr(worked_example(), 1)  # d2
-    assert a.supported and a.actor == "actor-0" and a.support == 1
-    assert a.supporting == {"e5"} and a.context == {"e4"} and not a.cross_actor
-
-
-def test_malicious_trigger_alone_does_not_make_a_detection_correct():
-    a = _attr(worked_example(), 5)  # d6: trigger e10 malicious, 1 of 3 cited events
-    assert a.trigger_malicious and not a.supported and a.actor is None
-    assert a.source == "bg-login-alice" and not a.supporting and not a.context
-
-
-def test_benign_trigger_does_not_make_supported_evidence_wrong():
-    a = _attr(worked_example(), 4)  # d5: trigger e9 benign, half the evidence actor-0's
-    assert a.supported and not a.trigger_malicious and a.actor == "actor-0"
+def test_attribution_records_roles_and_diagnostics():
+    run = worked_example()
+    d2 = _attr(run, 1)
+    assert d2.supported and d2.actor == "actor-0"
+    assert d2.essential == {"e6"} and d2.context == {"e5"} and not d2.unrelated
+    d5 = _attr(run, 4)
+    assert not d5.supported and d5.reason == BENIGN_CORE and d5.share_supported
+    assert d5.source == "actor-0"  # tie between actor-0 and bg-net-web goes to the smaller name
 
 
 def test_proxy_trigger_is_the_newest_cited_event():
@@ -180,25 +199,7 @@ def test_proxy_trigger_is_the_newest_cited_event():
     labels = {"a": BG, "b": BG, "c": ATTACKER}
     a = attribute(DetectionObs("d", "x", ("a", "b", "c")), {e.event_id: e for e in events}, labels)
     assert a.trigger_source == "proxy" and a.trigger_event_id == "c"  # same time, later order
-    assert a.trigger_malicious and not a.supported  # 1 of 3
-
-
-def test_recorded_trigger_disagreeing_with_proxy_is_counted():
-    # Out-of-order delivery: the detector fired on e1 after a newer e2 had arrived.
-    run = RunObs(
-        variant_id="v",
-        family="f",
-        seed=1,
-        events=_events(2),
-        labels={"e1": ATTACKER, "e2": BG},
-        detections=[DetectionObs("d", "x", ("e1", "e2"), "e1")],
-        incidents=[IncidentObs("I", ("d",), _t(1), "malicious", None)],
-        actors={"actor-0": ActorTruth(True)},
-    )
-    c = score_run(run)
-    assert c.supported_detections == 1
-    assert (c.triggers_recorded, c.trigger_proxy_disagreements) == (1, 1)
-    assert c.hypothesis_no_template == 1  # expected_hypothesis is None
+    assert a.trigger_malicious and not a.supported
 
 
 def test_uncited_recorded_trigger_falls_back_to_proxy():
@@ -212,60 +213,72 @@ def test_uncited_recorded_trigger_falls_back_to_proxy():
 
 
 def test_repeated_citations_count_once():
-    events = _events(2)
+    events = _events(4)
+    labels = {"e1": ATTACKER, "e2": ATTACKER, "e3": ATTACKER, "e4": ATTACKER}
     a = attribute(
-        DetectionObs("d", "x", ("e1", "e2", "e2", "e2")),
-        {e.event_id: e for e in events},
-        {"e1": ATTACKER, "e2": BG},
+        login("d", ("e1", "e1", "e2", "e3", "e3", "e4")), {e.event_id: e for e in events}, labels
     )
-    assert a.cited == ("e1", "e2") and a.supported  # 1 of 2 distinct events
+    assert a.cited == ("e1", "e2", "e3", "e4") and a.supported
 
 
 def _two_attackers(incidents, detections):
     other = EventLabel("actor-1", True, "credential_access")
+    labels = {f"a{k}": ATTACKER for k in range(4)} | {f"b{k}": other for k in range(4)}
+    events = [EventObs(eid, _t(k), k, "web") for k, eid in enumerate(labels)]
     return RunObs(
         variant_id="v",
         family="f",
         seed=3,
-        events=_events(4),
-        labels={"e1": ATTACKER, "e2": ATTACKER, "e3": other, "e4": BG},
+        events=events,
+        labels=labels,
         detections=detections,
         incidents=incidents,
         actors={"actor-0": ActorTruth(True), "actor-1": ActorTruth(True)},
     )
 
 
+A_LOGIN = ("a0", "a1", "a2", "a3")
+B_LOGIN = ("b0", "b1", "b2", "b3")
+
+
 def test_merged_actor_is_detected_but_not_matched():
-    detections = [
-        DetectionObs("d1", "x", ("e1",), "e1"),
-        DetectionObs("d2", "x", ("e2",), "e2"),
-        DetectionObs("d3", "x", ("e3",), "e3"),
-    ]
-    incident = IncidentObs("I", ("d1", "d2", "d3"), _t(1), "malicious", None)
+    detections = [login("d1", A_LOGIN), login("d2", B_LOGIN)]
+    incident = IncidentObs("I", ("d1", "d2"), _t(0), "malicious", None)
     c = score_run(_two_attackers([incident], detections))
     assert (c.detected_actors, c.matched_incidents) == (2, 1)
-    assert c.merged == ["v/seed-3/actor-1"] and c.missed == []  # overlap 2 beats 1
-    assert (c.purity_numerator, c.purity_denominator) == (2, 3)
+    # Equal overlap (4 and 4): the lexicographic tie-break gives the incident to actor-0.
+    assert c.merged == ["v/seed-3/actor-1"] and c.missed == []
+    assert (c.purity_numerator, c.purity_denominator) == (1, 2)
+
+
+def test_two_incidents_two_actors_both_matched():
+    detections = [login("d1", A_LOGIN), login("d2", B_LOGIN)]
+    incidents = [
+        IncidentObs("I1", ("d1",), _t(0), "malicious", None),
+        IncidentObs("I2", ("d2",), _t(4), "malicious", None),
+    ]
+    c = score_run(_two_attackers(incidents, detections))
+    assert c.matched_incidents == 2 and c.merged == [] and c.missed == []
 
 
 def test_missed_actor_is_listed():
     run = _two_attackers(
-        [IncidentObs("I", ("d1",), _t(1), "malicious", None)],
-        [DetectionObs("d1", "x", ("e1",), "e1")],
+        [IncidentObs("I", ("d1",), _t(0), "malicious", None)], [login("d1", A_LOGIN)]
     )
     assert score_run(run).missed == ["v/seed-3/actor-1"]
 
 
-def test_actor_tie_goes_to_smallest_name_and_is_counted():
+def test_mixed_actor_login_is_an_unsupported_finding():
+    # actor-1 succeeds after 2 of its own guesses; 2 guesses are actor-0's.
     run = _two_attackers(
-        [IncidentObs("I", ("d1",), _t(1), "malicious", None)],
-        [DetectionObs("d1", "x", ("e2", "e3"), "e3")],
+        [IncidentObs("I", ("d1",), _t(0), "malicious", None)],
+        [login("d1", ("a0", "a1", "b0", "b1", "b3"))],
     )
-    a = _attr(run, 0)
-    assert a.supported and a.actor == "actor-0" and a.actor_tie and a.cross_actor == {"e3"}
     c = score_run(run)
-    assert (c.attribution_ties, c.trigger_actor_differs) == (1, 1)
-    assert c.other_malicious_citations == 1 and c.missed == ["v/seed-3/actor-1"]
+    assert c.supported_detections == 0 and dict(c.unsupported_reasons) == {TOO_FEW_GUESSES: 1}
+    assert c.share_yes_behaviour_no == 1
+    assert sorted(c.missed) == ["v/seed-3/actor-0", "v/seed-3/actor-1"]
+    assert c.false_incidents == 1
 
 
 def test_quiet_run_gives_undefined_not_zero():
@@ -273,7 +286,7 @@ def test_quiet_run_gives_undefined_not_zero():
     s = section(score_run(run), variants=1, variant_recalls=[])
     for value in (
         s.detection.precision,
-        s.detection.recall,
+        s.detection.actor_recall,
         s.event.precision,
         s.incident.precision,
     ):
@@ -307,4 +320,5 @@ def test_counts_add_up_across_runs():
     total.add(score_run(worked_example()))
     assert (total.runs, total.detections, total.matched_incidents) == (2, 12, 2)
     assert total.verdicts["lookalike"]["benign"] == 2
-    assert total.per_phase_total["credential_access"] == 6
+    assert total.per_phase_total["credential_access"] == 8
+    assert total.unsupported_reasons[BENIGN_CORE] == 4

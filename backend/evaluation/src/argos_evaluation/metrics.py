@@ -4,16 +4,17 @@ Per run, ``score_run`` produces integer counts (``RunCounts``). Counts from seve
 before any ratio is formed (micro-averaging, §8.1), so ratios are always reported with the counts
 behind them.
 
-Primary attribution is **behaviour-supported** (§7, "Detection truth"). For a detection *d* and
-actor *a*, support(d, a) is the number of *a*'s malicious events among the distinct events *d*
-cites. *d* is **supported**, and attributed to the actor with the most support, when that actor's
-malicious events make up at least half of the cited events (``SUPPORT_SHARE``). One malicious
-event therefore cannot carry a detection whose evidence is mostly benign. Ties between actors go to
-the smallest actor name and are counted.
+Primary detection truth is **behavioural support** (``argos_evaluation.behaviour``):
+evaluator-owned, detector-specific criteria that decide whether one malicious actor actually
+performed the claimed behaviour, and give every cited event a role (essential, context or
+unrelated).
 
-The **recorded trigger** (the event being processed when the detector emitted *d*) and the
-newest-cited proxy are secondary diagnostics only. Their disagreements with the primary
-attribution are counted, never used to score.
+Two secondary diagnostics are counted, never used to score:
+
+* the **citation share**: whether one actor's malicious events are at least half of the distinct
+  citations (the earlier heuristic), and where it disagrees with behavioural support;
+* the **trigger**: the event being processed when the detector emitted the detection (recorded),
+  or the newest cited event (proxy).
 """
 
 from __future__ import annotations
@@ -21,12 +22,13 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 
+from argos_evaluation import behaviour
 from argos_evaluation.matching import match
 from argos_evaluation.observe import DetectionObs, EventLabel, EventObs, RunObs
 
 VERDICTS = ("malicious", "benign", "undetermined")
 INCIDENT_CLASSES = ("matched", "fragment", "lookalike", "false")
-SUPPORT_SHARE = 0.5
+SHARE = 0.5  # secondary citation-share diagnostic only
 
 
 class LabelError(ValueError):
@@ -36,16 +38,19 @@ class LabelError(ValueError):
 @dataclass(frozen=True)
 class Attribution:
     detection_id: str
+    detector_id: str
     cited: tuple[str, ...]  # distinct cited events, in citation order
+    # Primary: behavioural support
     supported: bool
-    actor: str | None  # attributed actor when supported
-    source: str  # actor with most cited events (attributed actor when supported)
-    support: int  # cited malicious events of the attributed actor (0 when unsupported)
-    actor_tie: bool
-    supporting: frozenset[str]  # malicious events of the attributed actor
-    cross_actor: frozenset[str]  # malicious events of other actors, in a supported detection
-    context: frozenset[str]  # benign events, in a supported detection
-    # Secondary diagnostics
+    actor: str | None  # the actor shown performing the claimed behaviour, when supported
+    essential: frozenset[str]
+    context: frozenset[str]
+    unrelated: frozenset[str]
+    reason: str | None  # why the finding is unsupported
+    source: str  # supported: the actor; otherwise the actor with most cited events
+    # Secondary: citation share (earlier heuristic)
+    share_supported: bool
+    # Secondary: trigger
     trigger_event_id: str
     trigger_source: str  # recorded | proxy
     proxy_event_id: str
@@ -59,14 +64,21 @@ class RunCounts:
     runs: int = 0
     events: int = 0
     malicious_events: int = 0
-    # detections (primary: behaviour-supported)
+    # detections (primary: behavioural support)
     detections: int = 0
     supported_detections: int = 0
     unsupported_detections: int = 0
-    mixed_support_detections: int = 0  # supported, but some cited events are not the actor's
-    attribution_ties: int = 0
+    supported_with_context: int = 0
+    supported_with_unrelated: int = 0
     duplicate_emissions: int = 0
-    # detections (secondary: trigger diagnostics)
+    unsupported_reasons: Counter[str] = field(default_factory=Counter)
+    detector_total: Counter[str] = field(default_factory=Counter)
+    detector_supported: Counter[str] = field(default_factory=Counter)
+    # detections (secondary: citation share)
+    share_supported: int = 0
+    share_yes_behaviour_no: int = 0  # majority malicious citations, behaviourally unsupported
+    share_no_behaviour_yes: int = 0
+    # detections (secondary: trigger)
     triggers_recorded: int = 0
     triggers_proxy: int = 0
     trigger_proxy_disagreements: int = 0
@@ -76,11 +88,12 @@ class RunCounts:
     # events: predicted positives P = every event cited by any detection
     cited_events: int = 0
     cited_malicious_events: int = 0
-    # events: citation composition (partition of P) and attributed coverage
-    attributed_malicious_events: int = 0  # DM: supporting evidence of supported detections
-    other_malicious_citations: int = 0  # cited malicious events outside DM
-    benign_context_citations: int = 0  # benign, cited by at least one supported detection
-    benign_unsupported_citations: int = 0  # benign, cited only by unsupported detections
+    # events: partition of P, and essential coverage (DM = essential events)
+    essential_events: int = 0
+    context_events: int = 0
+    unrelated_events: int = 0  # cited by supported detections, neither essential nor context
+    unsupported_only_events: int = 0  # cited only by unsupported findings
+    malicious_outside_essential: int = 0
     # actors
     malicious_actors: int = 0
     detected_actors: int = 0
@@ -107,7 +120,7 @@ class RunCounts:
         default_factory=lambda: {c: Counter() for c in INCIDENT_CLASSES}
     )
     per_phase_total: Counter[str] = field(default_factory=Counter)
-    per_phase_attributed: Counter[str] = field(default_factory=Counter)
+    per_phase_essential: Counter[str] = field(default_factory=Counter)
     missed: list[str] = field(default_factory=list)
     merged: list[str] = field(default_factory=list)
 
@@ -125,37 +138,22 @@ class RunCounts:
                 mine.extend(value)
 
 
-def _leader(counts: Counter[str]) -> tuple[str, int, bool]:
+def _leader(counts: Counter[str]) -> tuple[str, int]:
     top = max(counts.values())
-    leaders = sorted(name for name, n in counts.items() if n == top)
-    return leaders[0], top, len(leaders) > 1
+    return sorted(name for name, n in counts.items() if n == top)[0], top
 
 
 def attribute(
     detection: DetectionObs, events: dict[str, EventObs], labels: dict[str, EventLabel]
 ) -> Attribution:
+    found = behaviour.support(detection, events, labels)
     cited = tuple(dict.fromkeys(detection.event_ids))
-    malicious_by_actor = Counter(labels[e].actor for e in cited if labels[e].malicious)
-    supported, actor, support, tie = False, None, 0, False
-    if malicious_by_actor:
-        leader, top, tie = _leader(malicious_by_actor)
-        if top >= SUPPORT_SHARE * len(cited):
-            supported, actor, support = True, leader, top
-    if actor is not None:
-        source = actor
+    if found.actor is not None:
+        source = found.actor
     else:
-        source, _, _ = _leader(Counter(labels[e].actor for e in cited))
-        tie = False  # ties only matter for attribution
-    supporting, cross, context = set(), set(), set()
-    if supported:
-        for event_id in cited:
-            label = labels[event_id]
-            if not label.malicious:
-                context.add(event_id)
-            elif label.actor == actor:
-                supporting.add(event_id)
-            else:
-                cross.add(event_id)
+        source, _ = _leader(Counter(labels[e].actor for e in cited))
+    malicious_by_actor = Counter(labels[e].actor for e in cited if labels[e].malicious)
+    share = bool(malicious_by_actor) and _leader(malicious_by_actor)[1] >= SHARE * len(cited)
     proxy = max((events[i] for i in cited), key=lambda e: (e.time, e.order)).event_id
     recorded = detection.trigger_event_id
     if recorded is not None and recorded in cited:
@@ -164,15 +162,16 @@ def attribute(
         trigger, trigger_source = proxy, "proxy"
     return Attribution(
         detection_id=detection.detection_id,
+        detector_id=detection.detector_id,
         cited=cited,
-        supported=supported,
-        actor=actor,
+        supported=found.supported,
+        actor=found.actor,
+        essential=found.essential,
+        context=found.context,
+        unrelated=found.unrelated,
+        reason=found.reason,
         source=source,
-        support=support,
-        actor_tie=tie,
-        supporting=frozenset(supporting),
-        cross_actor=frozenset(cross),
-        context=frozenset(context),
+        share_supported=share,
         trigger_event_id=trigger,
         trigger_source=trigger_source,
         proxy_event_id=proxy,
@@ -213,8 +212,15 @@ def _score_detections(
     for a in attributions.values():
         c.supported_detections += a.supported
         c.unsupported_detections += not a.supported
-        c.mixed_support_detections += a.supported and a.support < len(a.cited)
-        c.attribution_ties += a.actor_tie
+        c.supported_with_context += a.supported and bool(a.context)
+        c.supported_with_unrelated += a.supported and bool(a.unrelated)
+        if a.reason is not None:
+            c.unsupported_reasons[a.reason] += 1
+        c.detector_total[a.detector_id] += 1
+        c.detector_supported[a.detector_id] += a.supported
+        c.share_supported += a.share_supported
+        c.share_yes_behaviour_no += a.share_supported and not a.supported
+        c.share_no_behaviour_yes += a.supported and not a.share_supported
         c.triggers_recorded += a.trigger_source == "recorded"
         c.triggers_proxy += a.trigger_source == "proxy"
         c.trigger_proxy_disagreements += (
@@ -230,17 +236,20 @@ def _score_detections(
 def _score_events(
     c: RunCounts, attributions: dict[str, Attribution], run: RunObs, malicious: set[str]
 ) -> None:
+    supported = [a for a in attributions.values() if a.supported]
     cited = {i for a in attributions.values() for i in a.cited}
-    attributed = {i for a in attributions.values() if a.supported for i in a.supporting}
-    in_supported = {i for a in attributions.values() if a.supported for i in a.cited}
+    essential = {i for a in supported for i in a.essential}
+    context = {i for a in supported for i in a.context} - essential
+    in_supported = {i for a in supported for i in a.cited}
     c.cited_events = len(cited)
     c.cited_malicious_events = len(cited & malicious)
-    c.attributed_malicious_events = len(attributed)
-    c.other_malicious_citations = len((cited & malicious) - attributed)
-    c.benign_context_citations = len((cited - malicious) & in_supported)
-    c.benign_unsupported_citations = len((cited - malicious) - in_supported)
-    for event_id in attributed:
-        c.per_phase_attributed[run.labels[event_id].phase] += 1
+    c.essential_events = len(essential)
+    c.context_events = len(context)
+    c.unrelated_events = len(in_supported - essential - context)
+    c.unsupported_only_events = len(cited - in_supported)
+    c.malicious_outside_essential = len((cited & malicious) - essential)
+    for event_id in essential:
+        c.per_phase_essential[run.labels[event_id].phase] += 1
 
 
 def score_run(run: RunObs) -> RunCounts:
@@ -267,7 +276,7 @@ def score_run(run: RunObs) -> RunCounts:
     c.lookalike_actors = len(lookalikes)
 
     # Incident level (§7.3). n(i, a): supported detections in i attributed to a (grouping unit).
-    # w(i, a): distinct malicious events of a cited by those detections (evidence overlap).
+    # w(i, a): distinct essential events of a in those detections (supported evidence overlap).
     incidents = sorted(run.incidents, key=lambda i: (i.first_seen, i.incident_id))
     counts: list[list[int]] = []
     weights: list[list[int]] = []
@@ -278,7 +287,7 @@ def score_run(run: RunObs) -> RunCounts:
         )
         weights.append(
             [
-                len({i for a in mine if a.supported and a.actor == actor for i in a.supporting})
+                len({i for a in mine if a.supported and a.actor == actor for i in a.essential})
                 for actor in malicious_actors
             ]
         )

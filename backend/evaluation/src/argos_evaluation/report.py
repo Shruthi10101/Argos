@@ -30,24 +30,31 @@ def _section(lines: list[str], s: Section) -> None:
         "| Level | Precision | Recall | F1 |",
         "| --- | --- | --- | --- |",
     ]
-    for name, prf in (("Detection", s.detection), ("Event", s.event), ("Incident", s.incident)):
+    det = s.detection
+    lines.append(
+        f"| Detection (recall over actors) | {_r(det.precision)} | {_r(det.actor_recall)} | "
+        "not computed (different units) |"
+    )
+    for name, prf in (("Event", s.event), ("Incident", s.incident)):
         lines.append(f"| {name} | {_r(prf.precision)} | {_r(prf.recall)} | {_f1(prf)} |")
     b = s.incident_breakdown
     lines += [
         "",
-        "Detection precision = behaviour-supported detections / detections. Detection recall = "
-        "malicious actors with at least one supported detection / malicious actors. Event "
+        "Detection precision = behaviourally supported detections / detections (§7). Actor "
+        "recall = malicious actors with at least one supported detection / malicious actors. No "
+        "detection F1 is formed from them: they count different units. Event "
         "precision and recall are over the predicted-positive set P = every cited event. "
         "Incident precision and recall use the one-to-one matching (§7.3).",
         "",
-        f"- Malicious evidence coverage (malicious events cited as supporting evidence of a "
-        f"detection attributed to their own actor / malicious events): "
-        f"{_r(s.malicious_evidence_coverage)}.",
+        f"- Malicious evidence coverage (essential evidence of supported detections / malicious "
+        f"events): {_r(s.malicious_evidence_coverage)}.",
         f"- Citation composition of P ({s.citation_composition.cited_events} events): "
-        f"{s.citation_composition.attributed_malicious} attributed malicious, "
-        f"{s.citation_composition.other_malicious} other malicious, "
-        f"{s.citation_composition.benign_context} benign context in supported detections, "
-        f"{s.citation_composition.benign_unsupported} benign in unsupported detections only.",
+        f"{s.citation_composition.essential} essential, "
+        f"{s.citation_composition.legitimate_context} legitimate context, "
+        f"{s.citation_composition.unrelated} unrelated (in supported detections), "
+        f"{s.citation_composition.unsupported_only} cited only by unsupported findings; "
+        f"{s.citation_composition.malicious_outside_essential} malicious events cited but not "
+        f"essential.",
         "",
         f"- Incidents: {b.matched} matched, {b.fragment} fragment, {b.lookalike} look-alike, "
         f"{b.false} false.",
@@ -81,10 +88,23 @@ def _section(lines: list[str], s: Section) -> None:
     a = s.attribution
     lines += [
         "",
-        f"Attribution (primary, behaviour-supported): {a.supported_detections} supported and "
-        f"{a.unsupported_detections} unsupported detections; {a.mixed_support_detections} "
-        f"supported with some evidence not the actor's; {a.attribution_ties} actor ties; "
-        f"{a.duplicate_emissions} duplicate emissions.",
+        f"Behavioural support (primary): {a.supported_detections} supported, "
+        f"{a.unsupported_detections} unsupported findings; {a.supported_with_context} supported "
+        f"with legitimate context; {a.supported_with_unrelated} supported with unrelated "
+        f"evidence; {a.duplicate_emissions} duplicate emissions.",
+        "",
+        "Per detector (supported / detections): "
+        + ("; ".join(f"{d} {_r(r)}" for d, r in a.per_detector_support.items()) or "no detections")
+        + ".",
+        "",
+        "Unsupported findings by reason: "
+        + ("; ".join(f"{k}: {n}" for k, n in a.unsupported_reasons.items()) or "none")
+        + ".",
+        "",
+        f"Citation-share diagnostic (secondary, not used to score): {a.share_supported} detections "
+        f"with at least half their citations from one malicious actor; {a.share_yes_behaviour_no} "
+        f"of those behaviourally unsupported; {a.share_no_behaviour_yes} supported without that "
+        f"share.",
         "",
         f"Trigger diagnostics (secondary, not used to score): recorded {a.triggers_recorded}, "
         f"proxy {a.triggers_proxy}, recorded-vs-proxy disagreements "

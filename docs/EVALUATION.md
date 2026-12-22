@@ -275,60 +275,95 @@ For a run:
 - cites⁺(*d*): the distinct events in cites(*d*). Repeated citations count once.
 - *M*<sub>*a*</sub> ⊆ *M*: malicious events of actor *a*.
 
-**Detection truth (primary): behaviour-supported attribution.**
+**Detection truth (primary): behavioural support.** A detection makes a claim about behaviour.
+It is **behaviourally supported** only when ground truth shows one malicious actor performing the
+behaviour the detector claims, with the events the claim depends on. A majority of malicious
+citations does not make a detection correct.
 
-- support(*d*, *a*) = |cites⁺(*d*) ∩ *M*<sub>*a*</sub>|, the number of actor *a*'s malicious events
-  that *d* cites.
-- *d* is **supported** when some actor's support is at least half of its distinct citations:
-  max<sub>*a*</sub> support(*d*, *a*) ≥ ½ |cites⁺(*d*)|. It is then **attributed** to that actor,
-  actor(*d*). A tie between actors goes to the smallest actor name and is counted.
-- Otherwise *d* is **unsupported**. Its **source** is the actor (background, look-alike or
-  malicious) with the most cited events, ties to the smallest name. Look-alike flags (§7.6) and
-  incident classes (§7.3) use the source.
-- Rationale: a detection is credited only when the evidence it relies on is predominantly one
-  malicious actor's behaviour. A single malicious event, even the one the detector was
-  processing, cannot make a detection whose evidence is mostly benign correct. In a
-  two-event detection (a login plus a connection), one malicious event is enough; such
-  detections are counted as **mixed support**.
-- The ½ share is a methodological choice made before any result, not a tuned threshold. It is an
-  open point for review.
+- The criteria are owned by the evaluator (`argos_evaluation/behaviour.py`). They use only
+  ground-truth labels, the cited events (time, host) and the detection's attributes. They never
+  import or read production code or thresholds.
+- Each criterion names a **core event** (the event the claim is about) and gives every event in
+  cites⁺(*d*) exactly one role:
 
-**Cited evidence of a supported detection.** Every event in cites⁺(*d*) is exactly one of:
+  | Role | Meaning |
+  | --- | --- |
+  | essential | the actor's malicious events, in a claimed phase, that the claim depends on |
+  | legitimate context | benign events the claim legitimately references |
+  | unrelated | anything else cited: another actor's events, another behaviour's events, a login on another host |
 
-| Kind | Definition |
+- A detection that fails its criterion is an **unsupported finding**, with a reason code. It has
+  no essential or context events; all its citations are unrelated. Its **source** is the actor
+  (background, look-alike or malicious) with the most cited events, ties to the smallest name.
+  Look-alike flags (§7.6) and incident classes (§7.3) use the source.
+- A supported detection is **attributed** to the actor of its core event, actor(*d*).
+
+**Criteria for the existing detectors.** Claimed phases are ground-truth label phases.
+
+| Detector | Core event | Supported when | Essential | Legitimate context | Unrelated |
+| --- | --- | --- | --- | --- | --- |
+| `auth.failed_then_successful_login` | `success_event_id` | the success is malicious in `credential_access`, and at least 3 of the cited failures are the same actor's `credential_access` events | the success and that actor's cited `credential_access` events | none | every other cited event |
+| `net.first_seen_destination_after_login` | the cited event that is not `login_event_id` (the connection) | the connection is malicious in `command_and_control` | the connection; the login too if it is the same actor's malicious event on the same host at or before the connection | the login, if it is benign, on the same host, at or before the connection | the login otherwise (another actor's, another host, or later) |
+| `net.beacon_periodicity` | the actor with the most cited `command_and_control` events (ties to the smallest name) | that actor has at least 6 cited `command_and_control` events | that actor's cited `command_and_control` events | none | every other cited event |
+| `ext.sensor_alert` | the single cited event | it is malicious in the phase its `alert_type` names (`brute_force`: `credential_access`; `possible_c2_beacon`: `command_and_control`) | the event | none | none |
+
+The host of an authentication event is its destination host; of any other event, its `host`.
+
+**Reason codes for unsupported findings.**
+
+| Code | Meaning |
 | --- | --- |
-| malicious supporting evidence | in *M*<sub>actor(*d*)</sub> |
-| cross-actor evidence | malicious, another actor (an ambiguous case, below) |
-| benign contextual evidence | labelled benign |
+| benign core | the core event is benign (e.g. a look-alike's typo login, or a benign connection after an attacker's login) |
+| wrong behaviour | the core event is malicious but in a phase the detector does not claim |
+| too few guesses | the actor's own cited failed guesses number fewer than 3 |
+| short series | one actor's cited beacon connections number fewer than 6 |
+| missing attribute | the detection lacks an attribute its criterion needs |
+| no criterion | no criterion exists for the detector or alert type; an unknown detector is always an unsupported finding, never silently credited |
 
-**Trigger diagnostics (secondary, never used to score).** The trigger trig(*d*) is the event the
-detector was processing when it emitted *d*.
+**Status of the criteria.** They were written before results and are not tuned. The minimums (3
+guesses, 6 connections) describe the behaviour the rules claim ("repeated guesses, then success";
+"a periodic series"). They happen to equal the production defaults. Production fires only after
+counting its own events, so these minimums bind only when the citations mix actors or behaviours;
+they are not an independent check of the production threshold. This is an open point for review.
 
-- **Recorded trigger.** On scenario runs the harness wraps each production detector in a
-  pass-through recorder that notes this event. The wrapper returns the detector's output
-  unchanged; a test checks that every production output is identical to the unwrapped platform.
-- **Proxy.** When no trigger was recorded, or the recorded event is not among cites(*d*), the
-  newest cited event by (`time`, ingestion order) stands in.
-- The report counts recorded and proxy triggers, recorded-versus-proxy disagreements, supported
-  detections with a benign trigger, unsupported detections with a malicious trigger, and
-  supported detections whose trigger is another actor's.
+**Secondary diagnostics (never used to score).**
+
+- **Citation share** (the earlier primary rule): a detection is share-supported when at least
+  half its distinct citations are one malicious actor's events. The report counts share-supported
+  detections and the two disagreements with behavioural support: share yes but behaviour no
+  (e.g. three attacker failures plus a benign success) and share no but behaviour yes.
+- **Trigger.** The trigger trig(*d*) is the event the detector was processing when it emitted *d*.
+  - **Recorded trigger.** On scenario runs the harness wraps each production detector in a
+    pass-through recorder that notes this event. The wrapper returns the detector's output
+    unchanged; a test checks that every production output is identical to the unwrapped platform.
+  - **Proxy.** When no trigger was recorded, or the recorded event is not among cites(*d*), the
+    newest cited event by (`time`, ingestion order) stands in.
+  - The report counts recorded and proxy triggers, recorded-versus-proxy disagreements, supported
+    detections with a benign trigger, unsupported detections with a malicious trigger, and
+    supported detections whose trigger is another actor's.
 
 **Ambiguous attribution cases.** These are counted and reported, never silently resolved:
 
-1. A supported detection with a benign trigger, e.g. a first-seen-destination detection on a
-   benign connection anchored to the attacker's login. Support decides: it is supported (mixed).
-2. An unsupported detection with a malicious trigger. It is unsupported; its malicious citations
-   are reported as other malicious citations (§7.2), not attributed evidence.
-3. A supported detection that cites another malicious actor's events. Only actor(*d*) gets credit.
-4. Equal support from two actors. Attributed to the smallest actor name and counted.
+1. A supported detection citing legitimate context, e.g. a first-seen-destination detection on
+   the attacker's connection anchored to a benign login on the same host.
+2. A supported detection citing unrelated events, e.g. another actor's failed login. Only
+   actor(*d*) gets credit; the unrelated events count against event precision.
+3. An unsupported finding whose citations are mostly malicious. Its malicious citations are
+   reported as malicious outside essential evidence (§7.2), never as attributed evidence.
+4. Two actors with equally many beacon connections. The smallest actor name is the core actor.
 5. A detection emitted more than once with the same ID. Scored once; extra emissions counted.
 
 ### 7.1 Detection level
 
-- **Detection precision:** supported detections / |*D*|.
-- **Detection (actor) recall:** malicious actors with at least one supported detection attributed
-  to them / |*A*<sub>m</sub>|.
-- Also reported: mixed-support detections, attribution ties and the trigger diagnostics.
+- **Detection precision:** supported detections / |*D*|. The unit is the detection.
+- **Actor recall:** malicious actors with at least one supported detection attributed to them /
+  |*A*<sub>m</sub>|. The unit is the malicious actor.
+- **Detection-level F1 is not computed.** Precision and recall here have different units, so
+  their harmonic mean is not an F1. A detection-level F1 needs independently labelled detection
+  opportunities (the detections a perfect system should emit), which the labels do not define.
+  The result reports it as undefined with this reason.
+- Also reported: supported and unsupported counts, supported detections with context or
+  unrelated citations, unsupported reasons, support per detector, and the secondary diagnostics.
 
 ### 7.2 Event level: predicted positives, evidence coverage and citation composition
 
@@ -337,24 +372,29 @@ detector was processing when it emitted *d*.
 - **Event precision:** |*P* ∩ *M*| / |*P*|. **Event recall:** |*P* ∩ *M*| / |*M*|.
   **Event F1:** harmonic mean (§8.3 for zero cases). Benign context counts against precision
   here, because it is in *P*.
-- **Malicious evidence coverage**, reported separately: DM / |*M*|, where
-  DM = { *e* ∈ *M* : *e* is malicious supporting evidence of a supported detection attributed to
-  label(*e*).actor }. It answers how much of each attack is cited, by detections credited to that
-  attacker.
-- **Citation composition:** a partition of *P* into
-  - attributed malicious (DM);
-  - other malicious (*P* ∩ *M* \ DM: cross-actor, or cited only by unsupported detections);
-  - benign context (benign, cited by at least one supported detection);
-  - benign unsupported (benign, cited only by unsupported detections).
-- **Per-phase evidence coverage:** |DM ∩ *M*<sub>phase</sub>| / |*M*<sub>phase</sub>| for each label
-  phase. This shows behaviour no detector covers, e.g. discovery.
+- **Malicious evidence coverage**, reported separately: |*ESS*| / |*M*|, where *ESS* is the
+  union of the essential events (§7) of all supported detections. An essential event is always
+  the attributed actor's own malicious event, so coverage answers how much of each attack is cited
+  as evidence by detections credited to that attacker.
+- **Citation composition:** a partition of *P*. An event that has several roles across detections
+  takes the first that applies:
+  1. essential (*ESS*);
+  2. legitimate context (context of some supported detection);
+  3. unrelated (cited by some supported detection, in neither role above);
+  4. unsupported only (cited only by unsupported findings).
+
+  Also reported: malicious events outside essential evidence, |(*P* ∩ *M*) \ *ESS*|. They are
+  another actor's events, events of an unclaimed behaviour, or malicious citations of
+  unsupported findings.
+- **Per-phase evidence coverage:** |*ESS* ∩ *M*<sub>phase</sub>| / |*M*<sub>phase</sub>| for each
+  label phase. This shows behaviour no detector covers, e.g. discovery.
 
 ### 7.3 Incident level: one-to-one matching
 
 - **Ground-truth units:** malicious actors, one per actor instance per run.
 - **Supported evidence overlap:** for a predicted incident *i* and malicious actor *a*,
-  *w*(*i*,*a*) is the number of distinct events of *M*<sub>*a*</sub> cited as supporting evidence by
-  supported detections in *i* attributed to *a*. A pair is eligible when *w*(*i*,*a*) > 0.
+  *w*(*i*,*a*) is the number of distinct essential events of supported detections in *i*
+  attributed to *a*. A pair is eligible when *w*(*i*,*a*) > 0.
 - **Matching:** a deterministic one-to-one matching between predicted incidents and ground-truth
   incidents over eligible pairs. Among all such matchings the chosen one:
   1. maximises the number of matched pairs (cardinality); then
@@ -577,7 +617,9 @@ a 3 × 3 matrix. The truth classes are:
 | A metric the data or the current implementation cannot support | Listed under `applicability` as `not_applicable` or `not_implemented`, with a reason; never a number |
 | An event with no ground-truth label, a scripted actor missing from the label file, or a label file that disagrees with the simulator about maliciousness | The run is refused (`LabelError`); nothing is scored from it |
 | A detection or incident referring to unknown events or detections | The run is refused |
-| A detection emitted more than once | Scored once; extra emissions counted (§7, case 4) |
+| A detection emitted more than once | Scored once; extra emissions counted (§7, case 5) |
+| A detector or alert type with no evaluator criterion | An unsupported finding with reason "no criterion"; counted, never credited (§7) |
+| Detection-level F1 | Not computed: precision is over detections, recall over actors (§7.1) |
 | Duplicate detection IDs in the scored list | Refused; the harness deduplicates first |
 | Missed and merged attacks | Listed individually by variant, seed and actor (§7.3), next to every recall figure |
 
@@ -734,4 +776,6 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Primary detection truth changed from "malicious trigger" to behaviour-supported attribution (½ share of distinct citations); trigger kept as a secondary diagnostic (§7, §7.1) | Owner remediation request 1 |
 | 2026-12-22 | Matching order restored to cardinality first, then total supported evidence overlap (now counted in events), then lexicographic (§7.3); this reverses the earlier same-day change | Owner remediation request 2 |
 | 2026-12-22 | Event precision and recall defined over the predicted-positive set *P* (all cited events); attributed coverage and citation composition reported separately (§7.2) | Owner remediation request 4 |
+| 2026-12-22 | Behavioural support replaces the ½ citation share as primary detection truth: evaluator-owned per-detector criteria with essential, legitimate context and unrelated roles and reason codes for unsupported findings; citation share and trigger kept as secondary diagnostics (§7, §7.2, §7.3) | Owner correction: a malicious majority must not make a conclusion correct |
+| 2026-12-22 | Detection F1 removed; detection precision and actor recall reported separately, detection-level F1 undefined until detection opportunities are labelled (§7.1) | Owner correction: different evaluation units |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |
