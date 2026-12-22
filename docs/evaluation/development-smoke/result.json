@@ -6,7 +6,7 @@
       "status": "implemented"
     },
     {
-      "metric": "event precision/recall/F1 (\u00a77.2)",
+      "metric": "event precision/recall/F1 over cited events; evidence coverage (\u00a77.2)",
       "reason": null,
       "status": "implemented"
     },
@@ -66,22 +66,30 @@
   "missed_attacks": [],
   "overall": {
     "attribution": {
-      "context_citations": 3,
-      "cross_actor_citations": 0,
+      "attribution_ties": 0,
       "duplicate_emissions": 0,
-      "false_detections": 20,
-      "false_detections_citing_malicious_events": 0,
+      "mixed_support_detections": 3,
+      "supported_detections": 60,
+      "supported_with_benign_trigger": 0,
+      "trigger_actor_differs": 0,
       "trigger_proxy_disagreements": 0,
       "triggers_proxy": 0,
       "triggers_recorded": 80,
-      "true_detections": 60,
-      "true_detections_citing_other_actors": 0
+      "unsupported_detections": 20,
+      "unsupported_with_malicious_trigger": 0
     },
     "between_variant_actor_recall": {
       "maximum": null,
       "minimum": null,
       "undefined": "fewer than 2 variants with malicious actors",
       "variants": 1
+    },
+    "citation_composition": {
+      "attributed_malicious": 420,
+      "benign_context": 3,
+      "benign_unsupported": 80,
+      "cited_events": 503,
+      "other_malicious": 0
     },
     "detection": {
       "f1": {
@@ -111,14 +119,14 @@
     "event": {
       "f1": {
         "undefined": null,
-        "value": 0.6536964980544747
+        "value": 0.6521739130434783
       },
       "precision": {
-        "denominator": 500,
+        "denominator": 503,
         "interval": null,
         "numerator": 420,
         "undefined": null,
-        "value": 0.84
+        "value": 0.8349900596421471
       },
       "recall": {
         "denominator": 785,
@@ -205,7 +213,14 @@
       "undefined": null,
       "value": 0.0
     },
-    "per_phase_event_recall": {
+    "malicious_evidence_coverage": {
+      "denominator": 785,
+      "interval": null,
+      "numerator": 420,
+      "undefined": null,
+      "value": 0.535031847133758
+    },
+    "per_phase_evidence_coverage": {
       "command_and_control": {
         "denominator": 465,
         "interval": null,
@@ -264,22 +279,30 @@
   "per_family": {
     "admin_typo": {
       "attribution": {
-        "context_citations": 0,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 20,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 20,
-        "true_detections": 0,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 20,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 0
+      },
+      "citation_composition": {
+        "attributed_malicious": 0,
+        "benign_context": 0,
+        "benign_unsupported": 80,
+        "cited_events": 80,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -393,7 +416,14 @@
         "undefined": null,
         "value": 0.0
       },
-      "per_phase_event_recall": {},
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
       "sample_sizes": {
         "detections": 20,
         "events": 5003,
@@ -429,22 +459,30 @@
     },
     "background_only": {
       "attribution": {
-        "context_citations": 0,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 0,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 0,
-        "true_detections": 0,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 0,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 0
+      },
+      "citation_composition": {
+        "attributed_malicious": 0,
+        "benign_context": 0,
+        "benign_unsupported": 0,
+        "cited_events": 0,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -548,7 +586,14 @@
         "undefined": "zero denominator",
         "value": null
       },
-      "per_phase_event_recall": {},
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
       "sample_sizes": {
         "detections": 0,
         "events": 4923,
@@ -584,22 +629,30 @@
     },
     "credential_brute_force": {
       "attribution": {
-        "context_citations": 3,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 0,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 3,
+        "supported_detections": 60,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 60,
-        "true_detections": 60,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 0,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 1
+      },
+      "citation_composition": {
+        "attributed_malicious": 420,
+        "benign_context": 3,
+        "benign_unsupported": 0,
+        "cited_events": 423,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -629,14 +682,14 @@
       "event": {
         "f1": {
           "undefined": null,
-          "value": 0.6970954356846474
+          "value": 0.695364238410596
         },
         "precision": {
-          "denominator": 420,
+          "denominator": 423,
           "interval": null,
           "numerator": 420,
           "undefined": null,
-          "value": 1.0
+          "value": 0.9929078014184397
         },
         "recall": {
           "denominator": 785,
@@ -713,7 +766,14 @@
         "undefined": "zero denominator",
         "value": null
       },
-      "per_phase_event_recall": {
+      "malicious_evidence_coverage": {
+        "denominator": 785,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.535031847133758
+      },
+      "per_phase_evidence_coverage": {
         "command_and_control": {
           "denominator": 465,
           "interval": null,
@@ -773,22 +833,30 @@
   "per_variant": {
     "admin_typo_lookalike": {
       "attribution": {
-        "context_citations": 0,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 20,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 20,
-        "true_detections": 0,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 20,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 0
+      },
+      "citation_composition": {
+        "attributed_malicious": 0,
+        "benign_context": 0,
+        "benign_unsupported": 80,
+        "cited_events": 80,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -902,7 +970,14 @@
         "undefined": null,
         "value": 0.0
       },
-      "per_phase_event_recall": {},
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
       "sample_sizes": {
         "detections": 20,
         "events": 5003,
@@ -938,22 +1013,30 @@
     },
     "background_only": {
       "attribution": {
-        "context_citations": 0,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 0,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 0,
-        "true_detections": 0,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 0,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 0
+      },
+      "citation_composition": {
+        "attributed_malicious": 0,
+        "benign_context": 0,
+        "benign_unsupported": 0,
+        "cited_events": 0,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -1057,7 +1140,14 @@
         "undefined": "zero denominator",
         "value": null
       },
-      "per_phase_event_recall": {},
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
       "sample_sizes": {
         "detections": 0,
         "events": 4923,
@@ -1093,22 +1183,30 @@
     },
     "brute_force_c2": {
       "attribution": {
-        "context_citations": 3,
-        "cross_actor_citations": 0,
+        "attribution_ties": 0,
         "duplicate_emissions": 0,
-        "false_detections": 0,
-        "false_detections_citing_malicious_events": 0,
+        "mixed_support_detections": 3,
+        "supported_detections": 60,
+        "supported_with_benign_trigger": 0,
+        "trigger_actor_differs": 0,
         "trigger_proxy_disagreements": 0,
         "triggers_proxy": 0,
         "triggers_recorded": 60,
-        "true_detections": 60,
-        "true_detections_citing_other_actors": 0
+        "unsupported_detections": 0,
+        "unsupported_with_malicious_trigger": 0
       },
       "between_variant_actor_recall": {
         "maximum": null,
         "minimum": null,
         "undefined": "fewer than 2 variants with malicious actors",
         "variants": 1
+      },
+      "citation_composition": {
+        "attributed_malicious": 420,
+        "benign_context": 3,
+        "benign_unsupported": 0,
+        "cited_events": 423,
+        "other_malicious": 0
       },
       "detection": {
         "f1": {
@@ -1138,14 +1236,14 @@
       "event": {
         "f1": {
           "undefined": null,
-          "value": 0.6970954356846474
+          "value": 0.695364238410596
         },
         "precision": {
-          "denominator": 420,
+          "denominator": 423,
           "interval": null,
           "numerator": 420,
           "undefined": null,
-          "value": 1.0
+          "value": 0.9929078014184397
         },
         "recall": {
           "denominator": 785,
@@ -1222,7 +1320,14 @@
         "undefined": "zero denominator",
         "value": null
       },
-      "per_phase_event_recall": {
+      "malicious_evidence_coverage": {
+        "denominator": 785,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.535031847133758
+      },
+      "per_phase_evidence_coverage": {
         "command_and_control": {
           "denominator": 465,
           "interval": null,
@@ -1299,7 +1404,7 @@
       "development/background_only.labels.yaml": "6a43f6222be956419aef0e1b97af6f8d20b2a43aafc1041a23edd9c61e6012e0",
       "development/brute_force_c2.labels.yaml": "3511527fca9c2ab4ae0afd39abf8711a8edf8ada76ab34fc055711cf010daa97"
     },
-    "git_commit": "27dd52bbbf3667c19034b6372f226b75472e250c",
+    "git_commit": "5bfc666e0b364725fd1ff0f832f7aeb732ef64a4",
     "git_dirty": false,
     "manifest_sha256": "a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da",
     "manifest_status": "open",
@@ -1338,6 +1443,6 @@
     "split": "development",
     "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc"
   },
-  "schema_version": "1",
+  "schema_version": "2",
   "split": "development"
 }
