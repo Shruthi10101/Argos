@@ -100,7 +100,13 @@ async function read(target?: string, expected?: string): Promise<Read> {
   return { kind: "snapshot", snapshot: { sim: meta, list, audit: after, detail, graph } };
 }
 type Pending = { target: string; generation: string; after: number; done: (() => void)[] };
-export function useWorkspace(id?: string) {
+export type Workspace = ReturnType<typeof useWorkspace>;
+/**
+ * The workspace for this browser document. App calls it above the switch between the landing page
+ * and the workspace, so command ownership and request tokens survive leaving the workspace. While
+ * `open` is false nothing loads and no incident is routed, so no command is live.
+ */
+export function useWorkspace(id: string | undefined, open: boolean) {
   const [data, set] = useState(empty);
   const [status, show] = useState<Status>("loading");
   const [scenarios, options] = useState<Schemas["ScenarioOut"][]>([]);
@@ -184,13 +190,17 @@ export function useWorkspace(id?: string) {
   }, []);
   const { reload } = flow;
   useEffect(() => {
+    if (!open) {
+      route.current = undefined;
+      return;
+    }
     const requests = seq;
     route.current = id;
     void reload(id);
     return () => {
       requests.current++;
     };
-  }, [id, reload]);
+  }, [open, id, reload]);
   const run = async (scenario_id: string, seed: number | null) => {
     const token = flow.leave();
     setRunning(true);

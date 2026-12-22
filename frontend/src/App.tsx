@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import Landing from "./landing/Landing";
 import { Dashboard } from "./investigation/Dashboard";
+import { useWorkspace } from "./investigation/useWorkspace";
 import "./App.css";
 
 export default function App() {
@@ -16,5 +17,10 @@ export default function App() {
       else window.scrollTo(0, 0);
     }
   }, [hash]);
-  return hash.startsWith("#/") ? <Dashboard route={hash.slice(2).split("/")} /> : <Landing />;
+  const routed = hash.startsWith("#/"),
+    route = hash.slice(2).split("/");
+  // Owned here, above the landing/workspace switch, for the lifetime of the document: a command
+  // sent before visiting the landing page still reconciles its incident on return.
+  const workspace = useWorkspace(routed && route[0] === "incident" ? route[1] : undefined, routed);
+  return routed ? <Dashboard route={route} workspace={workspace} /> : <Landing />;
 }

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { shortId } from "../api/client";
 import { AnalyzePage } from "../analyze/AnalyzePage";
-import { useWorkspace } from "./useWorkspace";
+import type { Workspace } from "./useWorkspace";
 import { Overview, Simulation } from "./Overview";
 import { Audit } from "./Audit";
 import { IncidentView } from "./IncidentView";
@@ -26,7 +26,7 @@ const links = [
   ["logs", "Log analysis", FileText],
   ["audit", "Audit trail", History],
 ] as const;
-export function Dashboard({ route }: { route: string[] }) {
+export function Dashboard({ route, workspace }: { route: string[]; workspace: Workspace }) {
   const [page, key, tab] = route,
     id = page === "incident" ? key : undefined;
   const {
@@ -37,7 +37,7 @@ export function Dashboard({ route }: { route: string[] }) {
     run,
     reload,
     command,
-  } = useWorkspace(id);
+  } = workspace;
   const [rail, toggle] = useState<boolean | null>(null),
     [menu, open] = useState(false),
     [name, rename] = useState(""),
