@@ -1,403 +1,327 @@
-import { useState } from "react";
-import { CheckCircle2, CircleSlash, ShieldCheck, XCircle } from "lucide-react";
-import { api, ApiError, shortId, type Schemas } from "../api/client";
-import { EvidenceGraph } from "./EvidenceGraph";
-
-type Detail = Schemas["IncidentDetail"];
-
-export function EventChips({ ids, onFocus }: { ids: string[]; onFocus: (id: string) => void }) {
-  const shown = ids.slice(0, 8);
-  return (
-    <span className="chips">
-      {shown.map((eventId) => (
-        <button key={eventId} className="event-chip" title={eventId} onClick={() => onFocus(eventId)}>
-          {shortId(eventId)}
-        </button>
-      ))}
-      {ids.length > shown.length && <span className="muted"> +{ids.length - shown.length} more</span>}
-    </span>
-  );
-}
-
-function Hypotheses({ detail, onFocus }: { detail: Detail; onFocus: (id: string) => void }) {
-  return (
-    <div className="panel-block">
-      <h3>Competing hypotheses</h3>
-      <p className="hint">
-        Rule-derived score: share of expected-evidence weight met. Not a probability, not AI.
-      </p>
-      {detail.hypotheses.map((h) => (
-        <details key={h.hypothesis_id} className={`hypothesis ${h.kind}`} open={h.rank === 1}>
-          <summary>
-            <span className="rank">#{h.rank}</span>
-            <span className="h-title">{h.title}</span>
-            <span className={`pill ${h.kind}`}>{h.kind}</span>
-            <span className="score-bar" title={`score ${h.score}`}>
-              <i style={{ width: `${h.score * 100}%` }} />
-            </span>
-            <span className="h-score">{h.score.toFixed(2)}</span>
-          </summary>
-          <ul className="predicates">
-            {h.predicates.map((p) => (
-              <li key={p.predicate_id} className={p.passed ? "met" : "unmet"}>
-                {p.passed ? <CheckCircle2 size={14} /> : <CircleSlash size={14} />}
-                <div>
-                  <strong>{p.description}</strong> <span className="muted">(weight {p.weight})</span>
-                  <div className="detail">{p.detail}</div>
-                  <EventChips ids={p.event_ids} onFocus={onFocus} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
-      ))}
-    </div>
-  );
-}
-
-function Detections({ detail, onFocus }: { detail: Detail; onFocus: (id: string) => void }) {
-  return (
-    <div className="panel-block">
-      <h3>Detections</h3>
-      {detail.detections.map((d) => (
-        <div key={d.detection_id} className="detection">
-          <div>
-            <strong>{d.title}</strong>{" "}
-            <span className="muted">
-              {d.detector_id} v{d.detector_version} · rule-derived score {d.score.toFixed(2)}
-            </span>
-          </div>
-          <div className="detail">{d.description}</div>
-          {d.techniques.length > 0 && (
-            <div className="detail">
-              Candidate ATT&CK (unconfirmed):{" "}
-              {d.techniques.map((t) => `${t.technique_id} ${t.name}`).join(", ")}
-            </div>
-          )}
-          <EventChips ids={d.event_ids} onFocus={onFocus} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Actions({
-  detail,
-  approver,
-  onChanged,
-  onFocus,
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  lazy,
+  Suspense,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { Maximize, Minimize, PanelLeft } from "lucide-react";
+import { shortId } from "../api/client";
+import { Ledger } from "./Ledger";
+import { Inspector, Hypotheses, EvidenceList } from "./Evidence";
+import { Response, type Commands } from "./Response";
+import { Audit } from "./Audit";
+import { Timeline } from "./Timeline";
+import { clock, human, jump, sentence, useMobile } from "./format";
+import { State, type Detail, type Graph } from "./shared";
+const Network = lazy(() => import("./EvidenceGraph").then((x) => ({ default: x.EvidenceGraph })));
+function InspectorPanel({
+  mobile,
+  wide,
+  close,
+  children,
 }: {
-  detail: Detail;
-  approver: string;
-  onChanged: (message: string | null) => Promise<void>;
-  onFocus: (id: string) => void;
+  mobile: boolean;
+  wide: boolean;
+  close: () => void;
+  children: ReactNode;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<{ type: Schemas["ActionType"]; target: string; rationale: string }>({
-    type: "block_ip",
-    target: "",
-    rationale: "",
-  });
-  const incidentId = detail.incident.incident_id;
-  const generation_id = detail.generation_id; // commands are refused if the run was replaced
-  const state = detail.incident.investigation_state;
-  const lastOutcome = new Map<string, Schemas["ActionVerification"]>();
-  for (const v of detail.verifications) for (const o of v.action_outcomes) lastOutcome.set(o.action_id, o);
-  const run = async (work: () => Promise<unknown>, done: string) => {
-    setBusy(true);
-    try {
-      await work();
-      await onChanged(done);
-    } catch (error) {
-      await onChanged(error instanceof ApiError ? `Refused: ${error.message}` : "Request failed");
-    } finally {
-      setBusy(false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!mobile || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [mobile]);
+  return mobile ? (
+    <dialog ref={ref} className="side" aria-label="Evidence" onCancel={close}>
+      {children}
+    </dialog>
+  ) : (
+    <div className={"side " + (wide ? "expanded" : "")}>{children}</div>
+  );
+}
+// Width below which the network and list views stop being readable.
+const MIN_VIEW = 520;
+// Room for a vertical scrollbar in the ledger, which takes layout space (dashboard.css).
+const GUTTER = 12;
+/**
+ * Fold the hypotheses panel only when the inspector would otherwise squeeze the evidence view
+ * below its own minimum width. Measured, not guessed from the window size: a 1440px MacBook Air
+ * with a short window and a 1600px desktop need different answers.
+ */
+function useTight(panels: RefObject<HTMLDivElement | null>, active: boolean, mode: string) {
+  const [tight, setTight] = useState(false);
+  const hypWidth = useRef(0);
+  useLayoutEffect(() => {
+    const el = panels.current;
+    if (!active || !el) {
+      setTight(false);
+      return;
     }
-  };
-  const canAct = ["assessed", "awaiting_approval", "executing"].includes(state);
-  const executed = detail.actions.some((a) => a.status === "executed");
-
+    const check = () => {
+      const hyp = el.querySelector<HTMLElement>(":scope > .hyp");
+      if (hyp) hypWidth.current = hyp.offsetWidth;
+      const side = el.querySelector<HTMLElement>(":scope > .side");
+      if (!side) return;
+      const beside = getComputedStyle(side).position === "absolute" ? 0 : side.offsetWidth;
+      const matrix = el.querySelector<HTMLElement>(".matrix[data-min]");
+      const need = mode === "Ledger" && matrix ? Number(matrix.dataset.min) : MIN_VIEW;
+      setTight(el.clientWidth - hypWidth.current - beside < need + GUTTER);
+    };
+    check();
+    const resized = new ResizeObserver(check);
+    resized.observe(el);
+    // A ledger page with longer gaps needs more width; re-check when its minimum changes.
+    const paged = new MutationObserver(check);
+    paged.observe(el, { subtree: true, childList: true, attributeFilter: ["data-min"] });
+    return () => {
+      resized.disconnect();
+      paged.disconnect();
+    };
+  }, [panels, active, mode]);
+  return tight;
+}
+function Lifecycle({ d }: { d: Detail }) {
+  const state = d.incident.investigation_state;
+  const closed = ["closed_benign", "resolved"].includes(state);
+  const stages = [
+    "Detected",
+    "Assessed",
+    "Your decision",
+    "Executing",
+    "Verifying",
+    closed ? sentence(human(state)) : "Resolved",
+  ];
+  const active = closed
+    ? 5
+    : state === "executing"
+      ? 3
+      : state === "verifying"
+        ? 4
+        : state === "awaiting_approval"
+          ? 2
+          : 1;
+  const cycles = d.audit.filter(
+    (x) => x.after === "reopened" && x.operation === "investigation.transition",
+  ).length;
   return (
-    <div className="panel-block">
-      <h3>Response actions (simulated)</h3>
-      <p className="hint">
-        Nothing runs without a named approver. Actions change only the simulated environment.
-      </p>
-      {detail.actions.length === 0 && <p className="muted">No actions proposed.</p>}
-      {detail.actions.map((a) => {
-        const outcome = lastOutcome.get(a.action_id);
-        return (
-        <div key={a.action_id} className={`action ${a.status}`} data-testid={`action-${a.target}`}>
-          <div className="action-head">
-            <strong>
-              {a.action_type.replace("_", " ")} {a.target}
-            </strong>
-            <span className={`pill status-${a.status}`}>
-              {a.status === "executed" && outcome?.outcome === "unverified" ? "executed · effect not observed" : a.status}
-            </span>
-          </div>
-          <div className="detail">
-            {a.basis === "analyst" ? <span className="muted">Analyst rationale: </span> : null}
-            {a.rationale}
-          </div>
-          <div className="muted small">
-            proposed by {a.proposed_by}
-            {a.decided_by && ` · decided by ${a.decided_by}`}
-            {a.decision_reason && ` (“${a.decision_reason}”)`}
-            {a.supersedes && ` · reconsiders action ${shortId(a.supersedes)}`}
-          </div>
-          {a.basis === "analyst" && (
-            <div className="muted small">
-              {a.evidence_event_ids.length
-                ? "Incident events involving this target (context, not system evidence):"
-                : "No incident event involves this target; it rests on the analyst's judgement."}
-            </div>
-          )}
-          <EventChips ids={a.evidence_event_ids} onFocus={onFocus} />
-          {outcome && (
-            <div className="detail">
-              Own effect ({outcome.outcome}): {outcome.detail} <EventChips ids={outcome.event_ids} onFocus={onFocus} />
-            </div>
-          )}
-          {a.status === "proposed" && (
-            <div className="button-row">
-              <button
-                className="approve"
-                disabled={busy || !approver.trim() || !["awaiting_approval", "executing"].includes(state)}
-                onClick={() =>
-                  run(
-                    () => api.approve(a.action_id, { approver, reason: "", generation_id }),
-                    `Approved and executed ${a.action_type} ${a.target}`,
-                  )
-                }
-              >
-                Approve &amp; execute
-              </button>
-              <button
-                className="reject"
-                disabled={busy || !approver.trim()}
-                onClick={() =>
-                  run(() => api.reject(a.action_id, { approver, reason: "", generation_id }), `Rejected ${a.action_type} ${a.target}`)
-                }
-              >
-                Reject
-              </button>
-            </div>
-          )}
-        </div>
-        );
-      })}
-      {!approver.trim() && <p className="warn">Enter your name as approver (top right) to decide.</p>}
-
-      {canAct && (
-        <form
-          className="custom-action"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(
-              () =>
-                api.createAction(incidentId, {
-                  action_type: draft.type,
-                  target: draft.target,
-                  rationale: draft.rationale,
-                  analyst: approver,
-                  generation_id,
-                }),
-              `Proposed ${draft.type} ${draft.target}; it still needs approval`,
-            ).then(() => setDraft({ ...draft, target: "", rationale: "" }));
-          }}
-        >
-          <select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value as Schemas["ActionType"] })}>
-            <option value="block_ip">block ip</option>
-            <option value="disable_account">disable account</option>
-          </select>
-          <input
-            placeholder={draft.type === "block_ip" ? "IP address" : "account"}
-            value={draft.target}
-            onChange={(e) => setDraft({ ...draft, target: e.target.value })}
-          />
-          <input
-            placeholder="rationale"
-            value={draft.rationale}
-            onChange={(e) => setDraft({ ...draft, rationale: e.target.value })}
-          />
-          <button disabled={busy || !approver.trim() || !draft.target.trim()}>Propose</button>
-        </form>
+    <div className="life" aria-label="Investigation lifecycle">
+      {state === "closed_benign" ? (
+        <State value={state} />
+      ) : (
+        stages.map((s, i) => (
+          <span
+            key={s}
+            className={
+              closed && i === active ? "done final" : i < active ? "done" : i === active ? "active" : ""
+            }
+            data-step={i + 1}
+            aria-current={i === active ? "step" : undefined}
+          >
+            {s}
+          </span>
+        ))
       )}
-
-      <button
-        className="verify"
-        disabled={busy || state !== "executing" || !executed}
-        onClick={() =>
-          run(
-            () => api.verify(incidentId, { generation_id }),
-            "Verification finished: 30 simulated minutes observed after the response",
-          )
-        }
-      >
-        <ShieldCheck size={16} /> Verify containment (advance simulation 30 min)
-      </button>
+      {cycles > 0 && <b className="bad">Reopened × {cycles}</b>}
     </div>
   );
 }
-
-function Verifications({ detail, onFocus }: { detail: Detail; onFocus: (id: string) => void }) {
-  if (detail.verifications.length === 0) return null;
-  return (
-    <div className="panel-block">
-      <h3>Verification</h3>
-      {[...detail.verifications].reverse().map((v, index) => (
-        <div key={`${v.window_end}-${index}`} className={`verification ${v.passed ? "passed" : "failed"}`}>
-          <div className="action-head">
-            <strong>
-              {v.passed ? "Passed" : "Failed"}: {v.window_start.slice(11, 19)}–{v.window_end.slice(11, 19)} UTC
-              (simulated)
-            </strong>
-          </div>
-          <div className="muted small">Incident containment</div>
-          {v.checks.map((c) => (
-            <div key={c.check_id} className={c.passed ? "met" : "unmet"}>
-              {c.passed ? <CheckCircle2 size={14} /> : <XCircle size={14} />} {c.description}
-              <div className="detail">{c.detail}</div>
-              <EventChips ids={c.event_ids} onFocus={onFocus} />
-            </div>
-          ))}
-          {v.action_outcomes.length > 0 && <div className="muted small">Each action's own effect</div>}
-          {v.action_outcomes.map((o) => {
-            const action = detail.actions.find((a) => a.action_id === o.action_id);
-            return (
-              <div key={o.action_id} className={o.outcome === "failed" ? "unmet" : o.outcome === "verified" ? "met" : ""}>
-                {o.outcome === "verified" ? (
-                  <CheckCircle2 size={14} />
-                ) : o.outcome === "failed" ? (
-                  <XCircle size={14} />
-                ) : (
-                  <CircleSlash size={14} />
-                )}{" "}
-                {action ? `${action.action_type.replace("_", " ")} ${action.target}` : shortId(o.action_id)}: {o.outcome}
-                <div className="detail">{o.detail}</div>
-                <EventChips ids={o.event_ids} onFocus={onFocus} />
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Events({ detail, focused }: { detail: Detail; focused: string | null }) {
-  return (
-    <div className="panel-block">
-      <h3>Evidence events ({detail.events.length})</h3>
-      <div className="events-table">
-        <table>
-          <thead>
-            <tr>
-              <th>event</th>
-              <th>time (UTC)</th>
-              <th>class / activity</th>
-              <th>status</th>
-              <th>original line</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.events.map((e) => (
-              <tr
-                key={e.event_id}
-                id={`event-${e.event_id}`}
-                className={e.event_id === focused ? "focused" : undefined}
-              >
-                <td title={e.event_id}>{shortId(e.event_id)}</td>
-                <td>{e.time.slice(11, 19)}</td>
-                <td>
-                  {e.class_name}/{e.activity}
-                </td>
-                <td>{e.status}</td>
-                <td className="mono">{e.metadata.original}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function Audit({ detail }: { detail: Detail }) {
-  return (
-    <details className="panel-block audit">
-      <summary>
-        <h3>Audit trail ({detail.audit.length})</h3>
-      </summary>
-      <ol>
-        {detail.audit.map((r) => (
-          <li key={r.sequence}>
-            <span className="mono">#{r.sequence}</span> {r.time.slice(11, 19)} <strong>{r.actor}</strong>{" "}
-            {r.operation} {r.before && `${r.before} → `}
-            {r.after} <span className="muted">{r.detail}</span>
-          </li>
-        ))}
-      </ol>
-    </details>
-  );
-}
-
 export function IncidentView({
-  detail,
-  graph,
-  approver,
-  onChanged,
-}: {
-  detail: Detail;
-  graph: Schemas["GraphOut"] | null;
-  approver: string;
-  onChanged: (message: string | null) => Promise<void>;
-}) {
-  const [focused, setFocused] = useState<string | null>(null);
-  const focus = (eventId: string) => {
-    setFocused(eventId);
-    document.getElementById(`event-${eventId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  detail: d,
+  graph: g,
+  tab,
+  ...commands
+}: Commands & { detail: Detail; graph: Graph; tab: string }) {
+  const mobile = useMobile(),
+    id = d.incident.incident_id;
+  const [mode, view] = useState("Ledger"),
+    [collapsed, fold] = useState<boolean | null>(null),
+    [full, zoom] = useState(false),
+    [wide, expand] = useState(false);
+  const [ids, select] = useState<string[]>([]);
+  const origin = useRef<HTMLElement | null>(null);
+  const panels = useRef<HTMLDivElement>(null);
+  const [n, index] = useState(0);
+  const focus = ids[n];
+  const main = tab === "investigation" || tab === "evidence";
+  const inspect = (values: string[]) => {
+    if (!values.length) return;
+    if (!focus) origin.current = document.activeElement as HTMLElement;
+    select(values);
+    index(0);
   };
-  const { incident } = detail;
-
+  const close = () => {
+    select([]);
+    expand(false);
+    origin.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    select([]);
+    zoom(false);
+    expand(false);
+  }, [tab]);
+  const tight = useTight(panels, !!focus && !mobile && !wide, mode);
+  const folded = collapsed ?? tight;
+  const citing = focus
+    ? d.hypotheses.flatMap((h) => h.predicates).filter((p) => p.event_ids.includes(focus)).length
+    : 0;
+  const pending = d.actions.filter((x) => x.status === "proposed").length;
+  const canAct = ["executing", "awaiting_approval"].includes(d.incident.investigation_state);
+  const respond = () => {
+    location.hash = jump(id, "response");
+  };
+  const graphView = tab === "evidence" || (!mobile && main);
   return (
-    <div className="incident">
-      <div className="incident-head">
-        <div>
-          <h2>{incident.title}</h2>
-          <div className="muted small">
-            {incident.incident_id} · {incident.first_seen.slice(11, 19)}–{incident.last_seen.slice(11, 19)} UTC
-            (simulated) · {incident.detection_ids.length} detection(s) · {incident.event_ids.length} event(s)
+    <section
+      className={"incident " + (full ? "full" : "")}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          if (focus) close();
+          else zoom(false);
+        }
+      }}
+    >
+      <header className="incident-head">
+        <div className="row">
+          <div className="badges">
+            <State value={d.verdict ?? "undetermined"} /> <span className="muted">rule-derived</span>
           </div>
+          <h1 className="editorial">{d.incident.title}</h1>
         </div>
-        <div className="badges">
-          <span className={`pill status-${incident.status}`}>incident: {incident.status}</span>
-          <span className="pill">investigation: {incident.investigation_state.replace("_", " ")}</span>
-          {detail.verdict && <span className={`pill ${detail.verdict}`}>verdict: {detail.verdict}</span>}
+        <div className="row">
+          <code>
+            {clock(d.incident.first_seen)}–{clock(d.incident.last_seen)}Z sim.　{d.detections.length}{" "}
+            detections · {d.incident.event_ids.length} events　{shortId(id)}
+          </code>
+          <Lifecycle d={d} />
         </div>
-      </div>
-
-      <div className="incident-grid">
-        <div className="col">
-          <Hypotheses detail={detail} onFocus={focus} />
-          <Actions detail={detail} approver={approver} onChanged={onChanged} onFocus={focus} />
-          <Verifications detail={detail} onFocus={focus} />
-        </div>
-        <div className="col">
-          <div className="panel-block">
-            <h3>Evidence graph</h3>
-            {graph ? (
-              <EvidenceGraph graph={graph} focusedEvent={focused} onFocusEvent={focus} />
-            ) : (
-              <p className="muted">Loading graph…</p>
+      </header>
+      <div className="views">
+        <nav className="tabs">
+          {(mobile
+            ? ["investigation", "evidence", "response", "timeline", "audit"]
+            : ["investigation", "timeline", "response", "audit"]
+          ).map((k) => (
+            <a
+              key={k}
+              aria-current={
+                tab === k || (!mobile && tab === "evidence" && k === "investigation") ? "page" : undefined
+              }
+              href={jump(id, k)}
+            >
+              {k === "investigation" && mobile ? "Hypotheses" : k}
+              {k === "response" && canAct && pending > 0 && <b className="wait"> {pending}</b>}
+            </a>
+          ))}
+        </nav>
+        {graphView && (
+          <div className="tools">
+            <div className="segment">
+              {["Ledger", "Network", "List"].map((k) => (
+                <button key={k} aria-pressed={mode === k} onClick={() => view(k)}>
+                  {k}
+                </button>
+              ))}
+            </div>
+            {!mobile && (
+              <>
+                <button
+                  className="icon"
+                  aria-label={full ? "Exit focus mode" : "Focus evidence"}
+                  onClick={() => zoom(!full)}
+                >
+                  {full ? <Minimize size={15} /> : <Maximize size={15} />}
+                </button>
+                <button
+                  className="icon"
+                  aria-pressed={!folded}
+                  aria-label="Toggle hypotheses"
+                  onClick={() => fold(!folded)}
+                >
+                  <PanelLeft size={15} />
+                </button>
+              </>
             )}
           </div>
-          <Detections detail={detail} onFocus={focus} />
-        </div>
+        )}
       </div>
-      <Events detail={detail} focused={focused} />
-      <Audit detail={detail} />
-    </div>
+      <div className="panels" ref={panels}>
+        {main &&
+          (!mobile || tab !== "evidence") &&
+          (folded && !mobile ? (
+            <button
+              className="fold"
+              aria-label={"Show hypotheses" + (citing ? ", " + citing + " checks cite this event" : "")}
+              onClick={() => fold(false)}
+            >
+              <PanelLeft size={16} /> Hypotheses · {d.hypotheses.length}
+              {citing > 0 && <b> · {citing} cite this event</b>}
+            </button>
+          ) : (
+            <Hypotheses d={d} focus={focus} inspect={inspect} />
+          ))}
+        {graphView && (
+          <div className="visual">
+            {mode === "Ledger" ? (
+              <Ledger d={d} g={g} mobile={mobile} focus={focus} inspect={inspect} respond={respond} />
+            ) : mode === "List" ? (
+              <EvidenceList d={d} inspect={inspect} focus={focus} />
+            ) : (
+              <Suspense fallback="Loading network…">
+                <Network graph={g} focusedEvent={focus ?? null} onFocusEvent={(x) => inspect([x])} />
+              </Suspense>
+            )}
+            {!mobile && (
+              <div className="row prompt">
+                <span>
+                  {canAct && pending
+                    ? pending + " proposed actions awaiting a decision. "
+                    : sentence(human(d.incident.investigation_state)) + ". "}
+                  Actions affect only the simulation.
+                </span>
+                <button className="primary" onClick={respond}>
+                  Review response →
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {tab === "response" && <Response d={d} inspect={inspect} {...commands} />}
+        {tab === "timeline" && <Timeline d={d} inspect={inspect} />}
+        {tab === "audit" && <Audit records={d.audit} />}
+        {focus && (
+          <InspectorPanel mobile={mobile} wide={wide} close={close}>
+            {ids.length > 1 && (
+              <div className="row groupstep">
+                <button disabled={!n} aria-label="Previous citation" onClick={() => index(n - 1)}>
+                  ←
+                </button>{" "}
+                Citation {n + 1} / {ids.length}
+                <button
+                  disabled={n === ids.length - 1}
+                  aria-label="Next citation"
+                  onClick={() => index(n + 1)}
+                >
+                  →
+                </button>
+              </div>
+            )}
+            <Inspector
+              d={d}
+              g={g}
+              ids={[focus]}
+              close={close}
+              select={(i) => inspect([d.events[i].event_id])}
+              wide={wide}
+              expand={() => expand(!wide)}
+            />
+          </InspectorPanel>
+        )}
+      </div>
+    </section>
   );
 }

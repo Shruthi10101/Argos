@@ -140,14 +140,13 @@ npm ci
 npm run dev                       # http://localhost:5173
 ```
 
-Open the dashboard, choose **Brute force, account compromise and C2 beaconing**, and run it.
+Select **Launch workspace**, open **Simulation**, choose **Brute force, account compromise and C2 beaconing** and run it. Open the incident and select **Response**.
 Enter your name as approver. Try approving only the source-IP block, then **Verify**: the check
 fails because the beacon continues, and the incident stays open. The source block itself stays
 "executed · effect not observed", because nothing tried that address again. Then approve the C2
 block and verify again: the incident resolves and the C2 block is verified (its beacons were
 refused). Verification judges the incident's containment and each action's own effect
-separately, so an action is never credited with a resolution it did not produce. The **Analyze
-pasted logs** tab is the `/analyze` view.
+separately, so an action is never credited with a resolution it did not produce. Open **Log analysis** for the separate `/analyze` view. See the [interface guide and screenshots](docs/UI.md) for evidence navigation and compact layouts.
 
 API walk-through with `curl`:
 
@@ -174,7 +173,11 @@ The dashboard has a browser regression test (`frontend/e2e/dashboard.e2e.mjs`, r
 locally against a running API and a built UI with Google Chrome installed:
 
 ```bash
-cd frontend && npm run build && npx vite preview --port 4173 --strictPort &
+cd frontend
+npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+
+# In another terminal from the repository root
+cd frontend
 npm run e2e        # ARGOS_API_URL / ARGOS_UI_URL override the defaults (:8000 / :4173)
 ```
 

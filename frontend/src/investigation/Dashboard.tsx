@@ -1,205 +1,221 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Play, RefreshCw } from "lucide-react";
-import { api, ApiError, type Schemas } from "../api/client";
+import { useState } from "react";
+import {
+  AlignLeft,
+  CirclePlay,
+  FileText,
+  History,
+  PanelLeft,
+  Menu,
+  User,
+  RefreshCw,
+  ChevronRight,
+  ArrowLeft,
+} from "lucide-react";
+import { shortId } from "../api/client";
+import { AnalyzePage } from "../analyze/AnalyzePage";
+import type { Workspace } from "./useWorkspace";
+import { Overview, Simulation } from "./Overview";
+import { Audit } from "./Audit";
 import { IncidentView } from "./IncidentView";
+import { clock, useMobile } from "./format";
+import { Modal } from "./shared";
 import "./dashboard.css";
-
-type Loaded = { detail: Schemas["IncidentDetail"]; graph: Schemas["GraphOut"] };
-
-// Everything shown for an incident must come from one simulation run (generation) and one
-// incident. Each load gets a sequence number; a response that arrives after a newer load started
-// is dropped, so a slow reply can never overwrite what the analyst is now looking at.
-export function Dashboard() {
-  const [scenarios, setScenarios] = useState<Schemas["ScenarioOut"][]>([]);
-  const [scenarioId, setScenarioId] = useState("brute_force_c2");
-  const [seed, setSeed] = useState("");
-  const [simulation, setSimulation] = useState<Schemas["SimulationOut"] | null>(null);
-  const [incidents, setIncidents] = useState<Schemas["IncidentSummary"][]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [approver, setApprover] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [running, setRunning] = useState(false);
-  const sequence = useRef(0);
-
-  // Reload the simulation metadata, the incident list and the selected incident together.
-  const reload = useCallback(async (keep: string | null): Promise<void> => {
-    const token = ++sequence.current;
-    const current = () => token === sequence.current;
-    let sim: Schemas["SimulationOut"] | null;
-    try {
-      sim = await api.currentSimulation();
-    } catch (err) {
-      if (!(err instanceof ApiError && err.status === 404)) throw err;
-      sim = null; // no simulation started yet
-    }
-    const list = sim ? await api.incidents() : [];
-    if (!current()) return;
-    setSimulation(sim);
-    setIncidents(list);
-    const target = keep && list.some((i) => i.incident_id === keep) ? keep : (list[0]?.incident_id ?? null);
-    setSelected(target);
-    if (!sim || !target) {
-      setLoaded(null);
-      return;
-    }
-    const [detail, graph] = await Promise.all([api.incident(target), api.graph(target)]);
-    if (!current()) return;
-    // A different run replaced the simulation between our requests: show nothing stale, retry.
-    if (detail.generation_id !== sim.generation_id || graph.generation_id !== sim.generation_id) {
-      setLoaded(null);
-      void reload(null);
-      return;
-    }
-    setLoaded({ detail, graph });
-  }, []);
-
-  const selectIncident = useCallback(
-    (incidentId: string) => {
-      setSelected(incidentId);
-      setMessage(null);
-      setLoaded((prev) => (prev?.detail.incident.incident_id === incidentId ? prev : null));
-      void reload(incidentId).catch(() => setError("Cannot load the incident"));
-    },
-    [reload],
-  );
-
-  useEffect(() => {
-    api
-      .scenarios()
-      .then(setScenarios)
-      .catch(() => setError("Cannot reach the Argos API. Is the backend running?"));
-    void reload(null).catch(() => undefined);
-  }, [reload]);
-
-  const runScenario = async () => {
-    setRunning(true);
-    setError(null);
-    setMessage(null);
-    try {
-      const parsed = seed.trim() === "" ? null : Number(seed);
-      if (parsed !== null && (!Number.isInteger(parsed) || parsed < 0)) throw new ApiError(422, "Seed must be a non-negative integer");
-      sequence.current++; // invalidate loads still in flight for the previous run
-      setLoaded(null);
-      setSelected(null);
-      await api.runSimulation({ scenario_id: scenarioId, seed: parsed });
-      await reload(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Simulation failed");
-    } finally {
-      setRunning(false);
-    }
-  };
-
-  const onChanged = async (text: string | null) => {
-    setMessage(text);
-    await reload(selected).catch(() => setError("Cannot refresh the investigation"));
-  };
-
-  const scenario = scenarios.find((s) => s.scenario_id === scenarioId);
-  const detail = loaded?.detail ?? null;
-
-  return (
-    <div className="dashboard">
-      <aside className="sidebar">
-        <div className="panel-block">
-          <h3>Simulation</h3>
-          <select value={scenarioId} onChange={(e) => setScenarioId(e.target.value)}>
-            {scenarios.map((s) => (
-              <option key={s.scenario_id} value={s.scenario_id}>
-                {s.title}
-              </option>
-            ))}
-          </select>
-          {scenario && <p className="hint">{scenario.description}</p>}
-          <input
-            placeholder={`seed (default ${scenario?.default_seed ?? 7})`}
-            value={seed}
-            inputMode="numeric"
-            onChange={(e) => setSeed(e.target.value)}
-          />
-          <button className="primary-button" onClick={runScenario} disabled={running || scenarios.length === 0}>
-            <Play size={16} /> {running ? "Simulating…" : "Run scenario"}
-          </button>
-          {simulation && (
-            <div className="sim-info small" data-testid="sim-info">
-              <div>
-                <span>scenario</span> {simulation.scenario_id}
-              </div>
-              <div>
-                <span>run</span> {simulation.run_id} (seed {simulation.seed})
-              </div>
-              <div>
-                <span>events</span> {simulation.event_count}
-              </div>
-              <div>
-                <span>simulated now</span> {simulation.now.slice(0, 19).replace("T", " ")} UTC
-              </div>
-            </div>
+const links = [
+  ["incidents", "Incidents", AlignLeft],
+  ["simulation", "Simulation", CirclePlay],
+  ["logs", "Log analysis", FileText],
+  ["audit", "Audit trail", History],
+] as const;
+export function Dashboard({ route, workspace }: { route: string[]; workspace: Workspace }) {
+  const [page, key, tab] = route,
+    id = page === "incident" ? key : undefined;
+  const {
+    data: { sim, list, detail, graph, audit },
+    status,
+    running,
+    scenarios,
+    run,
+    reload,
+    command,
+  } = workspace;
+  const [rail, toggle] = useState<boolean | null>(null),
+    [menu, open] = useState(false),
+    [name, rename] = useState(""),
+    [edit, editing] = useState(false);
+  const mobile = useMobile(),
+    collapsed = rail ?? page !== "incidents";
+  const active = id ? "incidents" : page;
+  const nav = (
+    <>
+      <a href="#" className="brand" aria-label="Argos home">
+        <span className="mark" />
+        {(!collapsed || mobile) && "Argos"}
+      </a>
+      {links.map(([path, label, Icon]) => (
+        <a
+          key={path}
+          aria-label={label}
+          href={"#/" + path}
+          aria-current={active === path ? "page" : undefined}
+          onClick={() => open(false)}
+        >
+          <Icon size={18} />
+          {collapsed && !mobile ? (
+            <span className="tip">{label}</span>
+          ) : (
+            <>
+              {label} {path === "incidents" ? list.length : null}
+            </>
           )}
-        </div>
-
-        <div className="panel-block">
-          <div className="row-between">
-            <h3>Incidents ({incidents.length})</h3>
-            <button
-              className="icon-button"
-              title="Refresh"
-              onClick={() => void reload(selected).catch(() => setError("Cannot refresh"))}
+        </a>
+      ))}
+      {!mobile && (
+        <button
+          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+          onClick={() => toggle(!collapsed)}
+        >
+          <PanelLeft size={18} />
+          {!collapsed && "Collapse"}
+        </button>
+      )}
+    </>
+  );
+  const home = () => {
+    location.hash = "#/incidents";
+    void reload();
+  };
+  const simulation = (
+    <a className="primary" href="#/simulation">
+      <CirclePlay size={16} /> Run a simulation
+    </a>
+  );
+  return (
+    <main className="desk">
+      {mobile ? (
+        menu && (
+          <Modal title="Navigation" close={() => open(false)}>
+            <nav>{nav}</nav>
+          </Modal>
+        )
+      ) : (
+        <nav className={collapsed ? "rail" : ""}>{nav}</nav>
+      )}
+      <div className="body">
+        <header className="bar">
+          {mobile && (
+            <button aria-label="Navigation" onClick={() => open(true)}>
+              <Menu size={19} />
+            </button>
+          )}
+          {id ? (
+            <>
+              <a href="#/incidents" aria-label="Back to incidents">
+                {mobile ? <ArrowLeft size={17} /> : "Incidents"}
+              </a>
+              <ChevronRight size={12} />
+              <b>{shortId(id)}</b>
+            </>
+          ) : (
+            <b>{links.find((l) => l[0] === active)?.[1]}</b>
+          )}
+          <span className="spacer" />
+          {sim && page !== "logs" && status === "ready" && (
+            <code className="sim-info">
+              {sim.scenario_id} · seed {sim.seed}　 sim. clock {clock(sim.now)}Z
+            </code>
+          )}
+          <span className="stamp">Simulated</span>
+          <button disabled={running} aria-label="Refresh" onClick={() => void reload(id)}>
+            <RefreshCw size={15} />
+          </button>
+          <button className="btn" aria-label="Set approver" onClick={() => editing(true)}>
+            <User size={15} />
+            <span>{name || "Set approver"} · self-declared</span>
+          </button>
+        </header>
+        {edit && (
+          <Modal title="Self-declared approver" close={() => editing(false)}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                rename(String(new FormData(e.currentTarget).get("name")).trim());
+                editing(false);
+              }}
             >
-              <RefreshCw size={14} />
+              <p>This name is recorded with your decisions. It is not authenticated.</p>
+              <label>
+                Approver <input name="name" placeholder="your name" maxLength={100} defaultValue={name} />
+              </label>{" "}
+              <button className="primary">Save</button>
+            </form>
+          </Modal>
+        )}
+        {page === "logs" ? (
+          <AnalyzePage />
+        ) : running || status === "loading" ? (
+          <div className="center" role="status">
+            <h2>{running ? "Generating simulated events…" : "Loading workspace…"}</h2>
+          </div>
+        ) : status === "error" ? (
+          <div className="center" role="alert">
+            <h2>Can’t reach the Argos API</h2>
+            <p>Check that the backend is running and refresh the workspace.</p>
+            <button className="primary" onClick={() => void reload(id)}>
+              Try again
             </button>
           </div>
-          {simulation && incidents.length === 0 && <p className="muted">No detections: nothing to investigate.</p>}
-          {incidents.map((i) => (
-            <button
-              key={i.incident_id}
-              className={`incident-item ${i.incident_id === selected ? "selected" : ""}`}
-              onClick={() => selectIncident(i.incident_id)}
-            >
-              <strong>{i.title}</strong>
-              <span className="small muted">{i.top_hypothesis}</span>
-              <span className="badges">
-                <span className={`pill status-${i.status}`}>{i.status.replace("_", " ")}</span>
-                {i.verdict && <span className={`pill ${i.verdict}`}>{i.verdict}</span>}
-                {i.pending_actions > 0 && <span className="pill">{i.pending_actions} pending</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-      </aside>
-
-      <section className="main">
-        <div className="toolbar">
-          <label>
-            Approver
-            <input placeholder="your name" value={approver} onChange={(e) => setApprover(e.target.value)} />
-          </label>
-          {message && <span className="message">{message}</span>}
-          {error && <span className="error">{error}</span>}
-        </div>
-        {!simulation && !error && (
-          <div className="empty">
-            <h2>Run a scenario to start</h2>
-            <p className="muted">
-              The deterministic simulator generates background activity and, depending on the scenario, an
-              attack or a benign look-alike. Detection and investigation never see the simulator's
-              ground-truth labels.
+        ) : status === "unsettled" ? (
+          <div className="center" role="alert">
+            <h2>The investigation changed while loading</h2>
+            <p>
+              Another client kept changing it, so Argos could not assemble a consistent view. Nothing was
+              decided. Load it again to see the current state.
             </p>
+            <button className="primary" onClick={() => void reload(id)}>
+              Try again
+            </button>
           </div>
+        ) : status === "stale" ? (
+          <div className="center" role="alert">
+            <h2>This simulation was replaced</h2>
+            <p>The previous view is out of date. Commands for the old generation are refused.</p>
+            <button className="primary" onClick={home}>
+              Go to current incidents
+            </button>
+          </div>
+        ) : page === "simulation" ? (
+          <Simulation sim={sim} scenarios={scenarios} run={run} />
+        ) : page === "audit" ? (
+          <Audit records={audit} />
+        ) : !sim || !list.length ? (
+          <div className="center">
+            <AlignLeft size={32} />
+            <h2>{!sim ? "No simulation running" : "No incidents in this run"}</h2>
+            <p>
+              {sim
+                ? sim.event_count + " simulated events processed. No detections: nothing to investigate."
+                : "Pick a scenario to generate synthetic events and investigate what Argos finds."}
+            </p>
+            {simulation}
+          </div>
+        ) : id ? (
+          detail && graph && id === detail.incident.incident_id ? (
+            <IncidentView
+              key={detail.generation_id + id}
+              detail={detail}
+              graph={graph}
+              tab={tab}
+              name={name}
+              rename={rename}
+              command={command(id, detail.generation_id)}
+            />
+          ) : (
+            <div className="center">Loading incident…</div>
+          )
+        ) : (
+          <Overview sim={sim} list={list} detail={detail} select={(i) => void reload(i)} />
         )}
-        {loaded && detail && (
-          // Keyed by run and incident: switching either discards selection and focus state.
-          <IncidentView
-            key={`${detail.generation_id}:${detail.incident.incident_id}`}
-            detail={detail}
-            graph={loaded.graph}
-            approver={approver}
-            onChanged={onChanged}
-          />
-        )}
-      </section>
-    </div>
+      </div>
+    </main>
   );
 }

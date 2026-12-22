@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, FileText, Lock, Network } from "lucide-react";
+
 import { api, type Schemas } from "../api/client";
 
 type ArgosResponse = Schemas["ArgosResponse"];
@@ -24,23 +24,25 @@ const samples = {
 2026-06-28 03:04:21 OUTBOUND_CONNECTION src=10.0.0.44 dst=45.83.12.91 port=443 protocol=HTTPS
 2026-06-28 03:09:21 OUTBOUND_CONNECTION src=10.0.0.44 dst=45.83.12.91 port=443 protocol=HTTPS
 2026-06-28 03:14:21 OUTBOUND_CONNECTION src=10.0.0.44 dst=45.83.12.91 port=443 protocol=HTTPS
-2026-06-28 03:18:33 IDS_ALERT type=possible_c2_beacon severity=high host=workstation-22`
+2026-06-28 03:18:33 IDS_ALERT type=possible_c2_beacon severity=high host=workstation-22`,
 };
 
 export function AnalyzePage() {
   const [logs, setLogs] = useState(samples.bruteForce);
   const [result, setResult] = useState<ArgosResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const [narrative, optIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const analyzeIncident = async () => {
+    if (narrative && !window.confirm("Request a potentially billable OpenAI summary from the server?"))
+      return;
     setLoading(true);
     setResult(null);
     setError(null);
-    setReportOpen(false);
+
     try {
-      setResult(await api.analyze({ logs, llm_narrative: false }));
+      setResult(await api.analyze({ logs, llm_narrative: narrative }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
@@ -81,125 +83,124 @@ ${result.technical_report}
   };
 
   return (
-    <>
-      <section className="workspace">
-        <div className="panel input-panel">
-          <div className="panel-header">
-            <div>
-              <h2>Security Logs</h2>
-              <p>Choose a sample or paste your own logs. Analysis is deterministic; no LLM is called.</p>
-            </div>
-            <select
-              className="sample-select"
-              onChange={(e) => setLogs(samples[e.target.value as keyof typeof samples])}
-              defaultValue="bruteForce"
-            >
-              <option value="bruteForce">Brute Force Compromise</option>
-              <option value="insiderThreat">Insider Threat</option>
-              <option value="malwareBeacon">Malware Beaconing</option>
-            </select>
-          </div>
-          <textarea value={logs} onChange={(e) => setLogs(e.target.value)} />
-          <button className="primary-button" onClick={analyzeIncident} disabled={loading}>
-            {loading ? "Analyzing…" : "Analyze logs"}
+    <section className="page split analysis">
+      <div>
+        <h1>Log analysis</h1>
+        <p>
+          Paste log lines to run the same detectors and hypotheses. Results are separate from the simulation.
+        </p>
+        <div className="row">
+          <select
+            aria-label="Log sample"
+            disabled={loading}
+            defaultValue="bruteForce"
+            onChange={(e) => {
+              setLogs(samples[e.target.value as keyof typeof samples]);
+              setResult(null);
+              setError(null);
+            }}
+          >
+            <option value="bruteForce">Brute force compromise</option>
+            <option value="insiderThreat">Insider threat</option>
+            <option value="malwareBeacon">Malware beacon</option>
+          </select>
+          <code>
+            {logs ? logs.split("\n").length : 0} lines · {logs.length}/20000
+          </code>
+        </div>
+        <textarea
+          aria-label="Security logs"
+          value={logs}
+          maxLength={20000}
+          disabled={loading}
+          spellCheck={false}
+          onChange={(e) => {
+            setLogs(e.target.value);
+            setResult(null);
+          }}
+        />
+        <label>
+          <input
+            type="checkbox"
+            checked={narrative}
+            disabled={loading}
+            onChange={(e) => optIn(e.target.checked)}
+          />{" "}
+          LLM-written summary · {narrative ? "on" : "off"}
+        </label>
+        <p>
+          Optional, potentially billable. Requires a server key and sends structured findings to OpenAI. Only
+          the summary changes.
+        </p>
+        <div className="tools">
+          <button className="primary" disabled={loading || !logs.trim()} onClick={analyzeIncident}>
+            {loading ? "Analyzing…" : "Analyze"}
           </button>
-          {error && <p className="error">Argos could not analyze the logs: {error}</p>}
+          <button className="btn" disabled={!result} onClick={downloadReport}>
+            Export report
+          </button>
         </div>
-
-        <div className="panel summary-panel">
-          <h2>Incident Overview</h2>
-          {!result && <p className="muted">Run an analysis to see detections, hypotheses and proposals.</p>}
-          {result && (
-            <>
-              <button className="export-button" onClick={downloadReport}>
-                Export Incident Report
-              </button>
-              <div className="severity-card">
-                <div>
-                  <span>Severity</span>
-                  <h3>{result.risk.severity}</h3>
-                </div>
-                <div className="score" title="Rule-derived, not a model confidence">
-                  {result.risk.score}/10
-                </div>
+        <p>Batch mode has no history or learning period. Rules see only these lines.</p>
+        {error && (
+          <p role="alert" className="bad">
+            {error}
+          </p>
+        )}
+      </div>
+      <div aria-live="polite">
+        {result ? (
+          <>
+            <small>
+              {result.narrative_source === "llm"
+                ? "LLM-written summary · unvalidated"
+                : "Template summary · no LLM used"}
+            </small>
+            <h2 className="editorial">{result.incident_title}</h2>
+            <p>{result.triage_summary}</p>
+            <h2>
+              {result.risk.score.toFixed(1)} / 10 · {result.risk.severity}
+            </h2>
+            <p>{result.risk.explanation}</p>
+            <p>{result.executive_summary}</p>
+            <small>Indicators</small>
+            {result.indicators.map((x, i) => (
+              <div className="line" key={i}>
+                {x.type} <code>{x.value}</code> {x.description}
               </div>
-              <p className="hint">{result.risk.explanation}</p>
-              <div className="mini-grid">
-                <div>
-                  <span>Likelihood</span>
-                  <strong>{result.risk.likelihood}</strong>
-                </div>
-                <div>
-                  <span>Impact</span>
-                  <strong>{result.risk.impact}</strong>
-                </div>
+            ))}
+            <small>Candidate techniques · unconfirmed</small>
+            {result.mitre_mapping.map((x) => (
+              <details key={x.technique_id}>
+                <summary>
+                  {x.technique_id} · {x.name}
+                </summary>
+                {x.reason}
+              </details>
+            ))}
+            <small>Evidence timeline</small>
+            {result.timeline.map((x, i) => (
+              <details key={i}>
+                <summary>
+                  <time>{x.timestamp}</time> {x.event}
+                </summary>
+                {x.significance}
+              </details>
+            ))}
+            <small>Proposed responses · simulation only</small>
+            {result.remediation_steps.map((x) => (
+              <div className="line" key={x}>
+                {x}
               </div>
-              <p className="summary-text">
-                <span className="pill">{result.narrative_source === "llm" ? "LLM-written" : "Template"}</span>{" "}
-                {result.executive_summary}
-              </p>
-            </>
-          )}
-        </div>
-      </section>
-
-      {result && (
-        <section className="results">
-          <div className="cards">
-            <div className="card">
-              <Network size={20} />
-              <h3>Indicators</h3>
-              {result.indicators.map((item) => (
-                <p key={`${item.type}:${item.value}`}>
-                  <strong>{item.type}:</strong> {item.value}{" "}
-                  <span className="muted">{item.description}</span>
-                </p>
-              ))}
-            </div>
-            <div className="card">
-              <AlertTriangle size={20} />
-              <h3>Candidate ATT&CK techniques</h3>
-              {result.mitre_mapping.length === 0 && <p className="muted">None.</p>}
-              {result.mitre_mapping.map((item) => (
-                <p key={item.technique_id} title={item.reason}>
-                  <strong>{item.technique_id}</strong> — {item.name}
-                </p>
-              ))}
-            </div>
-            <div className="card">
-              <Lock size={20} />
-              <h3>Proposed response</h3>
-              {result.remediation_steps.map((step) => (
-                <p key={step}>• {step}</p>
-              ))}
-            </div>
-          </div>
-
-          <div className="panel timeline-panel">
-            <h2>Timeline</h2>
-            <div className="timeline-compact">
-              {result.timeline.map((event, index) => (
-                <div className="timeline-row" key={index}>
-                  <span>{event.timestamp}</span>
-                  <p>
-                    {event.event}
-                    <br />
-                    <small className="muted">{event.significance}</small>
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="panel report-panel">
-            <button className="report-toggle" onClick={() => setReportOpen(!reportOpen)}>
-              <FileText size={18} />
-              {reportOpen ? "Hide Technical Report" : "Show Technical Report"}
-            </button>
-            {reportOpen && <pre>{result.technical_report}</pre>}
-          </div>
-        </section>
-      )}
-    </>
+            ))}
+            <details>
+              <summary>Technical report</summary>
+              <pre>{result.technical_report}</pre>
+            </details>
+          </>
+        ) : (
+          <h2>Results will appear here</h2>
+        )}
+      </div>
+    </section>
   );
 }

@@ -1,42 +1,26 @@
-import { useState } from "react";
-import { Shield } from "lucide-react";
-import { AnalyzePage } from "./analyze/AnalyzePage";
+import { useEffect, useState } from "react";
+import Landing from "./landing/Landing";
 import { Dashboard } from "./investigation/Dashboard";
+import { useWorkspace } from "./investigation/useWorkspace";
 import "./App.css";
 
-type Tab = "investigate" | "analyze";
-
-function App() {
-  const [tab, setTab] = useState<Tab>("investigate");
-
-  return (
-    <main className="page">
-      <header className="topbar">
-        <div className="brand">
-          <Shield size={22} />
-          <div>
-            <strong>Argos</strong>
-            <span>Evidence-driven security investigation · all response actions are simulated</span>
-          </div>
-        </div>
-        <nav className="tabs">
-          <button className={tab === "investigate" ? "active" : ""} onClick={() => setTab("investigate")}>
-            Investigations
-          </button>
-          <button className={tab === "analyze" ? "active" : ""} onClick={() => setTab("analyze")}>
-            Analyze pasted logs
-          </button>
-        </nav>
-      </header>
-
-      {tab === "investigate" ? <Dashboard /> : <AnalyzePage />}
-
-      <footer className="footer">
-        Phase 1 vertical slice · FastAPI · React · React Flow · in-memory adapters · deterministic, no LLM by
-        default
-      </footer>
-    </main>
-  );
+export default function App() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const change = () => setHash(location.hash);
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  useEffect(() => {
+    if (!hash.startsWith("#/")) {
+      if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+      else window.scrollTo(0, 0);
+    }
+  }, [hash]);
+  const routed = hash.startsWith("#/"),
+    route = hash.slice(2).split("/");
+  // Owned here, above the landing/workspace switch, for the lifetime of the document: a command
+  // sent before visiting the landing page still reconciles its incident on return.
+  const workspace = useWorkspace(routed && route[0] === "incident" ? route[1] : undefined, routed);
+  return routed ? <Dashboard route={route} workspace={workspace} /> : <Landing />;
 }
-
-export default App;
