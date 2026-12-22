@@ -16,6 +16,29 @@ affects and points to List and Response, which show them. The UI does not infer 
 from event fields. Closing the gap needs the graph projection to include verification events, which
 is a backend change outside this phase.
 
+## Consistent views and late commands
+
+The workspace reads the simulation, incident list, audit trail, incident detail and graph
+separately. It publishes them only as one coherent snapshot:
+
+1. Read the simulation, then the audit trail, then the list, detail and graph, then the audit
+   trail and the simulation again.
+2. Every part must carry the generation read first. Otherwise the view reports that the
+   simulation was replaced, as before.
+3. Every command that changes an investigation appends an audit record while holding the server
+   lock, and the sequence only grows within a generation. An unchanged highest sequence therefore
+   means nothing changed between the reads. `backend/tests/phase1/test_audit_watermark.py` pins
+   that contract without changing it.
+4. The parts must also agree. The list, detail and graph must report the same investigation
+   state, the graph's proposed actions must match the detail's action IDs and statuses, and the
+   detail's audit records must match the trail.
+5. A failed check retries, up to three attempts. If another client keeps changing the
+   investigation, the view says so and offers **Try again** rather than showing mixed data.
+
+Approvals, rejections, proposals and verification are bound to the incident, generation and view
+that started them. A command that completes after the user has moved to another incident or
+simulation neither reloads, warns nor supersedes the newer view's requests.
+
 All decisions affect the simulator only. An approver name is self-declared. One simulation is
 shared by the process. Every decision, verification and proposal carries its original generation.
 
@@ -34,7 +57,7 @@ Leave the optional provider disabled for deterministic local analysis.
 In [Investigation](../screenshots/ui/ledger-1440.png), choose an event or a hypothesis
 citation. Tab and Enter work on event buttons. Move between citations in the inspector,
 review the original line, relationships or JSON, and press Escape to dismiss.
-Network provides the React Flow view. List offers searchable events without relying on
+Network provides the React Flow view. Enter or Space on a focused node acts like a click. List offers searchable events without relying on
 spatial navigation, including events without entity edges.
 
 Selecting evidence dims events and detection brackets that do not cite it, and highlights
@@ -74,5 +97,6 @@ Follow the [browser test instructions](../README.md) with a dedicated local API.
 The tests replace the active simulation. Run the browser command from `frontend/`
 with `ARGOS_E2E_SHOTS=../screenshots/ui npm run e2e` to save the viewport sizes
 (1440, 1280 and 390 wide, plus the 1440 × 760 and 1280 × 720 MacBook Air windows).
+Set `ARGOS_E2E_ONLY` to a pattern to run only matching scenarios.
 The pagination test expands a captured event in the browser only. It measures
 rendering bounds and does not represent simulator output or detector accuracy.
