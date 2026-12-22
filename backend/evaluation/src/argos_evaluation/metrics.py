@@ -98,6 +98,12 @@ class RunCounts:
     malicious_actors: int = 0
     detected_actors: int = 0
     lookalike_actors: int = 0
+    # runs with more than one actor of a kind: those actors are not independent units (§8.2)
+    clustered_malicious_runs: int = 0
+    clustered_lookalike_runs: int = 0
+    # run-level recall: the run is the independent unit
+    runs_with_malicious: int = 0
+    runs_all_malicious_detected: int = 0
     lookalike_detection_flagged: int = 0
     lookalike_verdict_flagged: int = 0
     # incidents
@@ -274,6 +280,12 @@ def score_run(run: RunObs) -> RunCounts:
     c.detected_actors = len(detected_actors & set(malicious_actors))
     c.missed = [f"{run_key}/{a}" for a in malicious_actors if a not in detected_actors]
     c.lookalike_actors = len(lookalikes)
+    c.clustered_malicious_runs = int(len(malicious_actors) > 1)
+    c.runs_with_malicious = int(bool(malicious_actors))
+    c.runs_all_malicious_detected = int(
+        bool(malicious_actors) and set(malicious_actors) <= detected_actors
+    )
+    c.clustered_lookalike_runs = int(len(lookalikes) > 1)
 
     # Incident level (§7.3). n(i, a): supported detections in i attributed to a (grouping unit).
     # w(i, a): distinct essential events of a in those detections (supported evidence overlap).

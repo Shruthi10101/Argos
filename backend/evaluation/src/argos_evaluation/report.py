@@ -13,6 +13,8 @@ def _r(r: Ratio) -> str:
     text = f"{r.value:.3f} ({r.numerator}/{r.denominator})"
     if r.interval:
         text += f", 95% {r.interval.method} [{r.interval.low:.3f}, {r.interval.high:.3f}]"
+    elif r.interval_withheld:
+        text += f", no interval ({r.interval_withheld})"
     return text
 
 
@@ -46,6 +48,8 @@ def _section(lines: list[str], s: Section) -> None:
         "precision and recall are over the predicted-positive set P = every cited event. "
         "Incident precision and recall use the one-to-one matching (§7.3).",
         "",
+        f"- Run-level recall (runs with malicious actors in which every one was detected; the "
+        f"run is the independent unit): {_r(det.run_recall)}.",
         f"- Malicious evidence coverage (essential evidence of supported detections / malicious "
         f"events): {_r(s.malicious_evidence_coverage)}.",
         f"- Citation composition of P ({s.citation_composition.cited_events} events): "

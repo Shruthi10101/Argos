@@ -322,3 +322,60 @@ def test_counts_add_up_across_runs():
     assert total.verdicts["lookalike"]["benign"] == 2
     assert total.per_phase_total["credential_access"] == 8
     assert total.unsupported_reasons[BENIGN_CORE] == 4
+
+
+# --- statistical dependence: actors sharing a run are not independent (§8.2) ------------------
+
+
+def test_two_malicious_actors_in_one_run_are_clustered():
+    run = _two_attackers(
+        [IncidentObs("I", ("d1",), _t(0), "malicious", None)], [login("d1", A_LOGIN)]
+    )
+    c = score_run(run)
+    assert (c.clustered_malicious_runs, c.clustered_lookalike_runs) == (1, 0)
+    # one of two actors detected, so the run does not count as fully detected
+    assert (c.runs_with_malicious, c.runs_all_malicious_detected) == (1, 0)
+
+
+def test_clustered_actors_get_no_wilson_interval_but_runs_do():
+    # Twelve runs: in each, two attackers; actor-0 detected, actor-1 detected in 6 runs only.
+    total = RunCounts()
+    for k in range(12):
+        detections = [login("d1", A_LOGIN)] + ([login("d2", B_LOGIN)] if k < 6 else [])
+        incidents = [
+            IncidentObs(f"I{i}", (d.detection_id,), _t(0), "malicious", None)
+            for i, d in enumerate(detections)
+        ]
+        total.add(score_run(_two_attackers(incidents, detections)))
+    s = section(total, variants=1, variant_recalls=[])
+    recall = s.detection.actor_recall
+    assert (recall.numerator, recall.denominator) == (18, 24)
+    assert recall.interval is None
+    assert recall.interval_withheld and "12 run(s)" in recall.interval_withheld
+    assert s.incident.recall.interval is None and s.incident.recall.interval_withheld
+    runs = s.detection.run_recall
+    assert (runs.numerator, runs.denominator) == (6, 12)
+    assert runs.interval is not None and runs.interval.method == "wilson"
+
+
+def _one_attacker():
+    labels = {f"a{k}": ATTACKER for k in range(4)}
+    return RunObs(
+        variant_id="v",
+        family="f",
+        seed=1,
+        events=[EventObs(eid, _t(k), k, "web") for k, eid in enumerate(labels)],
+        labels=labels,
+        detections=[login("d1", A_LOGIN)],
+        incidents=[IncidentObs("I", ("d1",), _t(0), "malicious", None)],
+        actors={"actor-0": ActorTruth(True)},
+    )
+
+
+def test_single_actor_runs_keep_their_wilson_interval():
+    total = RunCounts()
+    for _ in range(10):
+        total.add(score_run(_one_attacker()))
+    s = section(total, variants=1, variant_recalls=[])
+    assert s.detection.actor_recall.interval is not None
+    assert s.detection.actor_recall.interval_withheld is None

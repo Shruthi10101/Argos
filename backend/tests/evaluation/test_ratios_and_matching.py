@@ -92,3 +92,13 @@ def test_matching_rejects_bad_input():
         match([[-1]])
     with pytest.raises(ValueError):
         match([[1] * (MAX_ACTORS + 1)])
+
+
+def test_proportion_withholds_wilson_for_clustered_units():
+    clustered = proportion(15, 20, runs=10, clustered_runs=5)
+    assert clustered.value == 0.75 and clustered.interval is None
+    assert "5 run(s) contribute more than one" in (clustered.interval_withheld or "")
+    independent = proportion(15, 20, runs=20)
+    assert independent.interval is not None and independent.interval_withheld is None
+    few = proportion(3, 4, runs=2, clustered_runs=2)  # below 10 runs: counts only, no note
+    assert few.interval is None and few.interval_withheld is None

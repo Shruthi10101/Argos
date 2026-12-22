@@ -32,6 +32,7 @@ class Ratio(BaseModel):
     value: float | None
     undefined: str | None = None
     interval: Interval | None = None
+    interval_withheld: str | None = None  # why no interval is given although runs >= 10
 
 
 def ratio(numerator: int, denominator: int) -> Ratio:
@@ -42,11 +43,23 @@ def ratio(numerator: int, denominator: int) -> Ratio:
     return Ratio(numerator=numerator, denominator=denominator, value=numerator / denominator)
 
 
-def proportion(successes: int, trials: int, *, runs: int) -> Ratio:
-    """A proportion over independent units, with a 95% Wilson interval when ``runs`` >= 10."""
+def proportion(successes: int, trials: int, *, runs: int, clustered_runs: int = 0) -> Ratio:
+    """A proportion over units, with a 95% Wilson interval when ``runs`` >= 10 and the units are
+    independent. ``clustered_runs`` counts runs contributing more than one unit (e.g. two
+    malicious actors in one run): such units share a run, so they are not independent, and the
+    Wilson interval is withheld with the reason (docs/EVALUATION.md §8.2)."""
     base = ratio(successes, trials)
     if base.value is None or runs < MIN_RUNS_FOR_INTERVAL:
         return base
+    if clustered_runs > 0:
+        return base.model_copy(
+            update={
+                "interval_withheld": (
+                    f"units are clustered: {clustered_runs} run(s) contribute more than one; "
+                    "an independent-unit Wilson interval does not apply"
+                )
+            }
+        )
     low, high = wilson(successes, trials)
     return base.model_copy(
         update={"interval": Interval(method="wilson", level=0.95, low=low, high=high)}

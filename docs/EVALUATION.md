@@ -604,7 +604,14 @@ a 3 × 3 matrix. The truth classes are:
 - **Independent unit:** the run, or for fixtures the case. Events and detections within a run are
   not independent.
 - **Proportions over runs or actors** (actor recall, look-alike rates, path outcome rates): 95%
-  Wilson score interval.
+  Wilson score interval, **only when the units are independent**.
+  - Actors of the same run share its background, entities and pipeline state, so they are not
+    independent. When any run in a stratum contributes more than one unit to a proportion (two
+    malicious actors in a mixed run, say), the Wilson interval is withheld and the result says
+    why (`interval_withheld`), with the number of such runs.
+  - **Run-level recall** is reported alongside: runs with malicious actors in which every one was
+    detected / runs with malicious actors. The run is the independent unit, so it keeps its
+    Wilson interval.
 - **Ratios pooled over events or detections** (event precision and recall, purity, completeness):
   95% cluster bootstrap over runs.
   - 2,000 resamples, percentile interval, bootstrap RNG seed `20261221`, so the interval is
@@ -805,4 +812,5 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Behavioural support replaces the ½ citation share as primary detection truth: evaluator-owned per-detector criteria with essential, legitimate context and unrelated roles and reason codes for unsupported findings; citation share and trigger kept as secondary diagnostics (§7, §7.2, §7.3) | Owner correction: a malicious majority must not make a conclusion correct |
 | 2026-12-22 | Detection F1 removed; detection precision and actor recall reported separately, detection-level F1 undefined until detection opportunities are labelled (§7.1) | Owner correction: different evaluation units |
 | 2026-12-22 | Semantic input validation (§5.5): duplicate variants, entries and seeds, reversed seed ranges, label split, exact actor inventory from the spec, reserved and repeated identities, duplicate YAML keys; result reconciliation (§10.1); result schema version 4 | Independent review of `a5b4227`: input-integrity blockers |
+| 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

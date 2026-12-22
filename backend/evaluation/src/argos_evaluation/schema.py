@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from argos_evaluation.metrics import INCIDENT_CLASSES, VERDICTS, RunCounts
 from argos_evaluation.ratios import F1, PRF, Ratio, prf, proportion, ratio
 
-SCHEMA_VERSION = "4"
+SCHEMA_VERSION = "5"
 
 DISCLOSURE = (
     "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and "
@@ -74,6 +74,9 @@ class DetectionLevel(_Model):
 
     precision: Ratio
     actor_recall: Ratio
+    # Runs with malicious actors in which every one was detected. Runs are independent, so this
+    # keeps a Wilson interval where actor recall's is withheld for clustered actors (§8.2).
+    run_recall: Ratio
     f1: F1
 
 
@@ -271,7 +274,15 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
         ),
         detection=DetectionLevel(
             precision=ratio(c.supported_detections, c.detections),
-            actor_recall=proportion(c.detected_actors, c.malicious_actors, runs=c.runs),
+            actor_recall=proportion(
+                c.detected_actors,
+                c.malicious_actors,
+                runs=c.runs,
+                clustered_runs=c.clustered_malicious_runs,
+            ),
+            run_recall=proportion(
+                c.runs_all_malicious_detected, c.runs_with_malicious, runs=c.runs_with_malicious
+            ),
             f1=F1(value=None, undefined=DETECTION_F1_UNAVAILABLE),
         ),
         event=prf(
@@ -289,7 +300,12 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
         ),
         incident=prf(
             ratio(c.matched_incidents, c.incidents),
-            proportion(c.matched_incidents, c.malicious_actors, runs=c.runs),
+            proportion(
+                c.matched_incidents,
+                c.malicious_actors,
+                runs=c.runs,
+                clustered_runs=c.clustered_malicious_runs,
+            ),
         ),
         incident_breakdown=IncidentBreakdown(
             matched=c.matched_incidents,
@@ -300,10 +316,16 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
         grouping_purity=ratio(c.purity_numerator, c.purity_denominator),
         grouping_completeness=ratio(c.completeness_numerator, c.completeness_denominator),
         lookalike_detection_flagged=proportion(
-            c.lookalike_detection_flagged, c.lookalike_actors, runs=c.runs
+            c.lookalike_detection_flagged,
+            c.lookalike_actors,
+            runs=c.runs,
+            clustered_runs=c.clustered_lookalike_runs,
         ),
         lookalike_malicious_verdict=proportion(
-            c.lookalike_verdict_flagged, c.lookalike_actors, runs=c.runs
+            c.lookalike_verdict_flagged,
+            c.lookalike_actors,
+            runs=c.runs,
+            clustered_runs=c.clustered_lookalike_runs,
         ),
         hypothesis_top1=ratio(c.hypothesis_top1_correct, c.hypothesis_scored),
         hypothesis_no_template=c.hypothesis_no_template,
