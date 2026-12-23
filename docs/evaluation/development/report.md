@@ -4,12 +4,12 @@
 
 ## Provenance
 
-- Commit `d51726044a8a23bf4d44a15c72b85e3e4af37469`
+- Commit `3c49553b1efc2a62394e850c9d62cc25b4f2d5c0`
 - Command: `argos eval --split development --out ../docs/evaluation/development --timings 5`
 - Manifest `b7216c6ffa9a8d8d7d7a10b10b7b3af8a2d41158b36267e43742e2606eb2d4c4` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
-- Result schema version 6
+- Result schema version 7
 
 ## Overall
 
@@ -3362,7 +3362,7 @@ Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, record
 - look-alike outcome rates (§7.6): implemented
 - time to detect, with misses (§7.7): implemented
 - verdicts and hypothesis top-1 (§7.8): implemented
-- technique mapping (§7.9): not_implemented: the PR #2 fixtures are scored separately, never pooled with scenario results
+- technique mapping (§7.9): not_applicable: scored on the PR #2 fixtures by `argos fixtures` (docs/evaluation/pr2-fixtures); never pooled with scenario results
 - response proposals (§7.10): implemented
 - containment and verification (§7.11): implemented
 - run-cluster bootstrap intervals for pooled ratios (§8.2): implemented

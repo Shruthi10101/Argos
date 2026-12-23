@@ -47,8 +47,8 @@
     },
     {
       "metric": "technique mapping (\u00a77.9)",
-      "reason": "the PR #2 fixtures are scored separately, never pooled with scenario results",
-      "status": "not_implemented"
+      "reason": "scored on the PR #2 fixtures by `argos fixtures` (docs/evaluation/pr2-fixtures); never pooled with scenario results",
+      "status": "not_applicable"
     },
     {
       "metric": "response proposals (\u00a77.10)",
@@ -24339,6 +24339,7 @@
       "--timings",
       "5"
     ],
+    "dataset_identity": "635d2abd344e40b66b67755b406dc98b2e6bc1be5eae56d8ec667fda8b89530f",
     "dirty_paths": [],
     "files": {
       "bundled:admin_typo_lookalike": "aae15ea3131afa6a09879acf2b83d35656204d5df6cb4ed633833e62322f0e77",
@@ -24402,7 +24403,7 @@
       "development/dev-upd-03.labels.yaml": "35c23237bc226bbb46f5dbbbdd84da1946e2201f26c0ff58fb05372db6088c4c",
       "development/dev-upd-03.yaml": "b28a4a03d0875d05640c0008b98c5f5ccd130c654f84d6b79554bd89b63dfef5"
     },
-    "git_commit": "d51726044a8a23bf4d44a15c72b85e3e4af37469",
+    "git_commit": "3c49553b1efc2a62394e850c9d62cc25b4f2d5c0",
     "git_dirty": false,
     "manifest_sha256": "b7216c6ffa9a8d8d7d7a10b10b7b3af8a2d41158b36267e43742e2606eb2d4c4",
     "manifest_status": "open",
@@ -24415,6 +24416,7 @@
       "argos-investigation": "0.1.0"
     },
     "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "prior_exposures": 0,
     "python_version": "3.13.18",
     "seeds": [
       1,
@@ -24441,7 +24443,7 @@
     "split": "development",
     "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc"
   },
-  "schema_version": "6",
+  "schema_version": "7",
   "split": "development",
   "variant_family": {
     "admin_typo_lookalike": "admin_typo",
