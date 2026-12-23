@@ -60,6 +60,9 @@ testpaths = ["tests"]
 # --disable-socket: tests must never reach the network (no paid LLM calls, no external services).
 # --allow-unix-socket: asyncio/anyio need local socketpairs for the event loop.
 addopts = ["--disable-socket", "--allow-unix-socket", "--strict-markers", "-ra"]
+markers = [
+    "integration: needs a real PostgreSQL, Kafka or Neo4j (skipped unless ARGOS_TEST_* is set)",
+]
 
 # ---------------------------------------------------------------- coverage
 [tool.coverage.run]
