@@ -4,8 +4,8 @@
 
 ## Provenance
 
-- Commit `ca9147b0cf7a2b0aa2819fc8dd21889b96a5ae6d`
-- Command: `argos eval --split development --out ../docs/evaluation/development --timings 5`
+- Commit `e9ebfb957d5a50d5478a236a5dc81fd34055c3cd`
+- Command: `argos eval --split development --out ../docs/evaluation/development`
 - Manifest `b7216c6ffa9a8d8d7d7a10b10b7b3af8a2d41158b36267e43742e2606eb2d4c4` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
@@ -1439,7 +1439,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 7 | 0 | 33 |
 
-  - false among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - false among verified: 0.000 (0/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -1447,10 +1447,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - supported among verified: 0.000 (0/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (7/7), 95% wilson [0.646, 1.000].
+  - unsupported among verified: 1.000 (7/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -1987,7 +1987,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 12 | 0 | 28 |
 
-  - false among verified: 0.000 (0/12), 95% wilson [0.000, 0.242].
+  - false among verified: 0.000 (0/12), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -1995,10 +1995,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/12), 95% wilson [0.000, 0.242].
+  - supported among verified: 0.000 (0/12), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (12/12), 95% wilson [0.758, 1.000].
+  - unsupported among verified: 1.000 (12/12), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -2132,7 +2132,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 5 | 0 | 35 |
 
-  - false among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - false among verified: 0.000 (0/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -2140,10 +2140,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - supported among verified: 0.000 (0/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (5/5), 95% wilson [0.566, 1.000].
+  - unsupported among verified: 1.000 (5/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -2277,7 +2277,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 7 | 0 | 33 |
 
-  - false among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - false among verified: 0.000 (0/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -2285,10 +2285,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - supported among verified: 0.000 (0/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (7/7), 95% wilson [0.646, 1.000].
+  - unsupported among verified: 1.000 (7/7), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -2505,7 +2505,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 5 | 0 | 35 |
 
-  - false among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - false among verified: 0.000 (0/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -2513,10 +2513,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - supported among verified: 0.000 (0/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (5/5), 95% wilson [0.566, 1.000].
+  - unsupported among verified: 1.000 (5/5), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -2896,7 +2896,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 9 | 0 | 31 |
 
-  - false among verified: 0.000 (0/9), 95% wilson [0.000, 0.299].
+  - false among verified: 0.000 (0/9), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: undefined (zero denominator; 0/0).
   - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
@@ -2904,10 +2904,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/9), 95% wilson [0.000, 0.299].
+  - supported among verified: 0.000 (0/9), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: undefined (zero denominator; 0/0).
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (9/9), 95% wilson [0.701, 1.000].
+  - unsupported among verified: 1.000 (9/9), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: undefined (zero denominator; 0/0).
   - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
@@ -3043,7 +3043,7 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 15 | 0 | 25 |
 
-  - false among verified: 0.000 (0/15), 95% wilson [0.000, 0.204].
+  - false among verified: 0.000 (0/15), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - false failure given containment: undefined (zero denominator; 0/0).
   - false resolution among passed: 1.000 (2/2), 95% wilson [0.342, 1.000].
   - false verification given continuation: 0.100 (2/20), 95% wilson [0.028, 0.301].
@@ -3051,10 +3051,10 @@ Response funnel (eligible actors, by where the required path stopped): missed_ac
   - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - ineffective reported failed: undefined (zero denominator; 0/0).
   - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
-  - supported among verified: 0.000 (0/15), 95% wilson [0.000, 0.204].
+  - supported among verified: 0.000 (0/15), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - supported resolution among passed: 0.000 (0/2), 95% wilson [0.000, 0.658].
   - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - unsupported among verified: 1.000 (15/15), 95% wilson [0.796, 1.000].
+  - unsupported among verified: 1.000 (15/15), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
   - unsupported resolution among passed: 0.000 (0/2), 95% wilson [0.000, 0.658].
   - verification correct: 0.900 (18/20), 95% wilson [0.699, 0.972].
 

@@ -12540,17 +12540,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.35433,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -12565,34 +12556,16 @@
               },
               "supported_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.35433,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.64567,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 7,
                 "undefined": null,
                 "value": 1.0
@@ -18605,17 +18578,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 12,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.242494,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -18630,34 +18594,16 @@
               },
               "supported_among_verified": {
                 "denominator": 12,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.242494,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 12,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.757506,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 12,
                 "undefined": null,
                 "value": 1.0
@@ -19977,17 +19923,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.434482,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -20002,34 +19939,16 @@
               },
               "supported_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.434482,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.565518,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 5,
                 "undefined": null,
                 "value": 1.0
@@ -21349,17 +21268,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.35433,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -21374,34 +21284,16 @@
               },
               "supported_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.35433,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 7,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.64567,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 7,
                 "undefined": null,
                 "value": 1.0
@@ -23790,17 +23682,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.434482,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -23815,34 +23698,16 @@
               },
               "supported_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.434482,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 5,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.565518,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 5,
                 "undefined": null,
                 "value": 1.0
@@ -27867,17 +27732,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 9,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.299145,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -27892,34 +27748,16 @@
               },
               "supported_among_verified": {
                 "denominator": 9,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.299145,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 9,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.700855,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 9,
                 "undefined": null,
                 "value": 1.0
@@ -29210,17 +29048,8 @@
             "action_metrics": {
               "false_among_verified": {
                 "denominator": 15,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.203883,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
@@ -29235,34 +29064,16 @@
               },
               "supported_among_verified": {
                 "denominator": 15,
-                "interval": {
-                  "clusters": null,
-                  "high": 0.203883,
-                  "level": 0.95,
-                  "low": 0.0,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 0,
                 "undefined": null,
                 "value": 0.0
               },
               "unsupported_among_verified": {
                 "denominator": 15,
-                "interval": {
-                  "clusters": null,
-                  "high": 1.0,
-                  "level": 0.95,
-                  "low": 0.796117,
-                  "method": "wilson",
-                  "qualification": null,
-                  "resamples": null,
-                  "zero_denominator_resamples": null
-                },
-                "interval_withheld": null,
+                "interval": null,
+                "interval_withheld": "units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply",
                 "numerator": 15,
                 "undefined": null,
                 "value": 1.0
@@ -41066,9 +40877,7 @@
       "--split",
       "development",
       "--out",
-      "../docs/evaluation/development",
-      "--timings",
-      "5"
+      "../docs/evaluation/development"
     ],
     "dataset_identity": "635d2abd344e40b66b67755b406dc98b2e6bc1be5eae56d8ec667fda8b89530f",
     "dirty_paths": [],
@@ -41134,7 +40943,7 @@
       "development/dev-upd-03.labels.yaml": "35c23237bc226bbb46f5dbbbdd84da1946e2201f26c0ff58fb05372db6088c4c",
       "development/dev-upd-03.yaml": "b28a4a03d0875d05640c0008b98c5f5ccd130c654f84d6b79554bd89b63dfef5"
     },
-    "git_commit": "ca9147b0cf7a2b0aa2819fc8dd21889b96a5ae6d",
+    "git_commit": "e9ebfb957d5a50d5478a236a5dc81fd34055c3cd",
     "git_dirty": false,
     "manifest_sha256": "b7216c6ffa9a8d8d7d7a10b10b7b3af8a2d41158b36267e43742e2606eb2d4c4",
     "manifest_status": "open",
