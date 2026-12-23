@@ -235,7 +235,15 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     - `actor.user` is the complete domain-qualified destination account.
     - `activity` is `logon` only for orientation `LogOn`. Logoffs and Kerberos ticket records
       keep their own activity, so they never enter the logon cohort or the login rule.
-    - A `?` result is `unknown`. Other malformed records are refused with a counted reason.
+    - `Fail` (the token the published archive uses) and `Failure` are both a failed
+      authentication; `Success` is a success; a `?` result is `unknown`. Any other result,
+      and other malformed records, are refused with a counted reason.
+    - *Correction, adapter version 3 (owner-authorised, 2026-12-23).* Versions 1–2 accepted
+      only `Failure`, but the published archive writes `Fail`, so every failed authentication
+      was skipped. Found on the first real-data pilot. The public LANL benchmark uses the
+      corrected revision. The synthetic development baseline and the independent held-out
+      baseline stay frozen at their original revision (`efd95eb`): the correction touches
+      only the LANL adapter, which neither uses, and their outputs were rechecked unchanged.
     - The source account, authentication type and logon type stay in `metadata.original`.
   - **Two modes, never pooled** (owner decision, 2026-12-22).
     - `native` is the primary, telemetry-faithful mode: computers stay native hostnames and
@@ -1070,6 +1078,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-23 | Held-out: data paths must be normalised and contained, with no symbolic link; every sealed input is checked against its committed bytes at the frozen revision, git failures refuse, and the check repeats before the exposure is recorded. Exposure journal verified against a committed receipt, with retained canonical results (§3.3). LANL: each coverage ratio keeps one unit, repeated red-team tuples reported; resource limits on lines, decompressed bytes, events, red-team records and diagnostics refuse rather than truncate (§3.5). Action-level Wilson intervals withheld when a run contributes several actions (§8.2) | Codex final implementation review of `d88a52d` (H1, H2, M1, M2, M3) |
+| 2026-12-23 | LANL adapter version 3: the archive's `Fail` token is a failed authentication, like `Failure`; other unknown results are still refused (§3.5). The public benchmark uses this revision; synthetic baselines stay at `efd95eb` | Real-data pilot finding; owner-authorised correction |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |

@@ -82,7 +82,7 @@ def test_record_fields_and_unknown_values():
         ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn", "expected 9 fields"),
         ("x,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success", "not an integer"),
         ("-1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success", "negative"),
-        ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Maybe", "not Success, Failure or"),
+        ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Maybe", "not Success, Fail, Failure or"),
         ("1," + "U" * 600 + ",U1@D,C1,C2,NTLM,Network,LogOn,Success", "too long"),
     ],
 )
@@ -571,3 +571,52 @@ def test_crlf_input_converts_as_lf_input_did(tmp_path):
     first = evaluate_lanl(auth, redteam, origin=ORIGIN)
     second = evaluate_lanl(crlf / "auth.txt", redteam, origin=ORIGIN)
     assert first.provenance.canonical_events_sha256 == second.provenance.canonical_events_sha256
+
+
+# --- the archive's own result token (owner-authorised correction, 2026-12-23) -------------------
+
+# Lines in the published archive's exact field format and tokens (written by hand, not LANL data):
+# a computer account, ``?`` for absent fields, and ``Fail`` for a failed authentication.
+ARCHIVE_FORMAT = """\
+1,C101$@DOM1,C101$@DOM1,C988,C988,?,Network,LogOff,Success
+2,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,Fail
+3,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,Fail
+4,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,Fail
+5,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,Success
+6,ANONYMOUS LOGON@C586,ANONYMOUS LOGON@C586,C1250,C586,NTLM,Network,LogOn,Success
+"""
+
+
+@pytest.mark.parametrize(
+    ("token", "status"),
+    [
+        ("Fail", Status.FAILURE),
+        ("Failure", Status.FAILURE),
+        ("FAIL", Status.FAILURE),
+        ("Success", Status.SUCCESS),
+        ("?", Status.UNKNOWN),
+    ],
+)
+def test_fail_and_failure_are_one_failed_status(token, status):
+    assert parse_record(f"2,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,{token}").status == status
+
+
+@pytest.mark.parametrize("token", ["Failed", "Fails", "F", "Error", "0", ""])
+def test_other_result_tokens_are_still_refused(token):
+    with pytest.raises(LanlRecordError, match="not Success, Fail, Failure or"):
+        parse_record(f"2,U66@DOM1,U66@DOM1,C2,C3,NTLM,Network,LogOn,{token}")
+
+
+def test_archive_format_failures_reach_the_login_rule(tmp_path):
+    """Before the correction every ``Fail`` line was skipped, so the login rule never saw one."""
+    events = list(read_auth(ARCHIVE_FORMAT.splitlines(), origin=ORIGIN))
+    assert [e.status for e in events].count(Status.FAILURE) == 3
+    auth, redteam = _write(tmp_path, auth=ARCHIVE_FORMAT, redteam="5,U66@DOM1,C2,C3\n")
+    result = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    assert result.skipped_lines == 0
+    assert not any(k.startswith("skipped:") for k in result.record_accounting)
+    projected = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    assert projected.known_compromise_coverage.value == 1.0
+    assert projected.detections == projected.detections_citing_redteam == 1

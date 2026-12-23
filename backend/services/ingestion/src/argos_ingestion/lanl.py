@@ -8,7 +8,7 @@ mapping follows the dataset's published format (one comma-separated record per l
 with the independent reviewer's adapter specification (implementation guidance §2.2, §2.4):
 
     time, source user@domain, destination user@domain, source computer, destination computer,
-    authentication type, logon type, authentication orientation, Success | Failure
+    authentication type, logon type, authentication orientation, Success | Fail
 
 * ``time`` is an integer number of seconds from the dataset's own epoch; events are placed at
   ``origin + time`` with an explicit, recorded ``origin`` (the dataset gives no wall-clock time).
@@ -20,7 +20,8 @@ with the independent reviewer's adapter specification (implementation guidance �
   lower-case name (``logoff``, ``tgs``, ``tgt``, ``authmap``; ``unknown`` for ``?``), so a logoff
   or ticket request is never turned into a logon, and logon detectors (which select
   ``activity == "logon"``) leave them out.
-* ``status`` is ``success``, ``failure``, or ``unknown`` for ``?``; any other result is refused.
+* ``status`` is ``success``; ``failure`` for ``Fail`` (the token the published archive uses) or
+  ``Failure``; or ``unknown`` for ``?``. Any other result is refused.
 * ``device`` is left unset: production's ``HostDirectory`` binds an event's private source IP to
   its ``device`` host, so naming the destination computer there would bind the source computer's
   projected address to the wrong host.
@@ -61,13 +62,18 @@ from argos_core.events import (
 
 SOURCE = "lanl-auth"
 SOURCE_TYPE = "lanl_auth_csv"
-ADAPTER_VERSION = "2"  # 2: full identities, orientation-specific activity, unknown status
+ADAPTER_VERSION = "3"  # 3: "Fail" is a failure; 2: full identities, orientation activity
 PROJECTION_VERSION = "sha256-probe-1"
 MAX_LINE_BYTES = 512
 FIELDS = 9
 UNKNOWN = "?"
 PROJECTION_NETWORK = ipaddress.ip_network("10.128.0.0/9")  # private; never routed
-_RESULTS = {"success": Status.SUCCESS, "failure": Status.FAILURE, UNKNOWN: Status.UNKNOWN}
+_RESULTS = {
+    "success": Status.SUCCESS,
+    "fail": Status.FAILURE,  # the archive's own token
+    "failure": Status.FAILURE,
+    UNKNOWN: Status.UNKNOWN,
+}
 LOGON = "logon"
 
 
@@ -113,7 +119,7 @@ def parse_record(line: str) -> AuthRecord:
         raise LanlRecordError("time is negative")
     status = _RESULTS.get(parts[8].strip().lower())
     if status is None:
-        raise LanlRecordError("result is not Success, Failure or ?")
+        raise LanlRecordError("result is not Success, Fail, Failure or ?")
     return AuthRecord(
         time=seconds,
         source_user=_value(parts[1]),
