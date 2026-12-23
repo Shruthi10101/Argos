@@ -1,9 +1,53 @@
-"""Rule-based MITRE ATT&CK mapping.
+"""Heuristic MITRE ATT&CK candidate mapping with event-level correlation.
 
-A technique matches when ANY of its `keywords` appears in the logs
-and ALL of its `requires` (if given) appear too. `requires` keeps
-broad signals like a normal login from triggering on their own.
+These are investigation leads, not proof of compromise. Correlation uses
+the supplied log order; callers should provide chronologically ordered logs.
 """
+import re
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class LogEvent:
+    line: int
+    kind: str
+    fields: dict[str, str]
+
+
+def parse_events(logs: str) -> list[LogEvent]:
+    events = []
+    for line_no, line in enumerate(logs.splitlines(), 1):
+        line = re.sub(r"^\s*\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}\s+", "", line)
+        parts = line.strip().split(maxsplit=1)
+        if not parts:
+            continue
+        fields = dict(re.findall(r"(?:^|\s)([\w.-]+)=([^\s]+)", parts[1].lower())) if len(parts) > 1 else {}
+        events.append(LogEvent(line_no, parts[0].lower(), fields))
+    return events
+
+
+def matching_lines(technique_id: str, events: list[LogEvent]) -> list[int] | None:
+    """Return supporting line numbers for correlated rules; None for legacy rules."""
+    if technique_id == "T1078":
+        failures = {}
+        matches = set()
+        for event in events:
+            identity = (event.fields.get("user"), event.fields.get("ip"))
+            if not all(identity):
+                continue
+            if event.kind == "failed_login":
+                failures[identity] = event.line
+            elif event.kind == "login_success" and identity in failures:
+                matches.update((failures[identity], event.line))
+        return sorted(matches)
+    if technique_id == "T1041":
+        return [e.line for e in events if e.kind == "outbound_connection" and e.fields.get("port") == "4444"]
+    if technique_id == "T1052":
+        return [e.line for e in events if e.kind == "data_transfer" and e.fields.get("destination") in {"usb", "external_drive"}]
+    if technique_id == "T1071":
+        return [e.line for e in events if e.kind == "ids_alert" and e.fields.get("type") in {"possible_c2", "possible_c2_beacon", "beacon"}]
+    return None
+
 
 MITRE_KNOWLEDGE = {
     "brute_force": {
@@ -57,17 +101,27 @@ MITRE_KNOWLEDGE = {
 def map_to_mitre(logs: str):
     logs_lower = logs.lower()
     results = []
+    events = parse_events(logs)
 
     for attack in MITRE_KNOWLEDGE.values():
         matched_any = any(k.lower() in logs_lower for k in attack["keywords"])
         matched_all = all(r.lower() in logs_lower for r in attack.get("requires", []))
 
-        if matched_any and matched_all:
+        evidence = matching_lines(attack["technique_id"], events)
+        if evidence is not None:
+            matched = bool(evidence)
+            reason = f"Candidate {attack['name']}; supporting log lines: {', '.join(map(str, evidence))}. Not proof of compromise."
+        else:
+            matched = matched_any and matched_all
+            reason = f"Matched indicators related to {attack['name']}; investigate in context."
+
+        if matched:
             results.append({
                 "technique_id": attack["technique_id"],
                 "name": attack["name"],
                 "tactic": attack["tactic"],
-                "reason": f"Matched indicators related to {attack['name']}.",
+                "reason": reason,
             })
 
     return results
+
