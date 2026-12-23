@@ -219,12 +219,14 @@ proportions are withheld (§8.2).
 | transformed | 22/22 | 4 | 2 | 16 | 0.667 (4/6) | 0.200 (4/20) | 0.308 | 0.455 (10/22) |
 
 - Without timestamps, the 19 inline cases parse no events, so only the 3 sample-data cases are
-  scored for content; the 9 exact matches include 7 cases that expect nothing.
+  scored for content; the 9 exact matches are `original-beacon` and 8 cases that expect nothing.
 - Transformed, the one extra true positive is `explicit-beacon-alert` (T1071, from the IDS alert).
-  The two false positives, in both inputs, are T1071 and T1571 on `original-brute-force`, where
-  the beacon detector fires on C2 traffic the label set does not list.
+  The two false positives, in both inputs, are T1071 and T1571 on `original-brute-force`: the C2
+  detectors tag its port-4444 connections (T1571 for a non-standard port), which the label set
+  does not list.
 - The 16 transformed misses: T1003.008, T1005, T1052 and T1041 have no Phase 1 detector, and the
-  short inline login cases (one failure, one success) fall below the login rule's guess minimum.
+  short inline login cases (at most one failure) fall below the login rule's minimum of 3
+  failures (`detectors.py`, `min_failures=3`).
   Misses are reported as misses; nothing was tuned.
 
 ## development-smoke (superseded)
