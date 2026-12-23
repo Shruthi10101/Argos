@@ -9,7 +9,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict
 
 from argos_evaluation import provenance
-from argos_evaluation.harness import observe, variants
+from argos_evaluation.harness import observe, respond, variants
 from argos_evaluation.manifest import (
     DATA,
     Manifest,
@@ -56,7 +56,9 @@ def evaluate(
     for variant in found:
         counts = RunCounts()
         for seed in chosen:
-            counts.add(score_run(observe(variant, seed)))
+            run = observe(variant, seed)
+            run.responses = respond(variant, seed, run)
+            counts.add(score_run(run))
         per_variant[variant.variant_id] = counts
         family_variants.setdefault(variant.family, []).append(variant.variant_id)
         per_family.setdefault(variant.family, RunCounts()).add(counts)

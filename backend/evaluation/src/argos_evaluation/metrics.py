@@ -19,16 +19,35 @@ Two secondary diagnostics are counted, never used to score:
 
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from argos_evaluation import behaviour
+from argos_evaluation import behaviour, response
 from argos_evaluation.matching import match
-from argos_evaluation.observe import DetectionObs, EventLabel, EventObs, RunObs
+from argos_evaluation.observe import DetectionObs, EventLabel, EventObs, IncidentObs, RunObs
 
 VERDICTS = ("malicious", "benign", "undetermined")
 INCIDENT_CLASSES = ("matched", "fragment", "lookalike", "false")
 SHARE = 0.5  # secondary citation-share diagnostic only
+# Phases some evaluator criterion claims: malicious behaviour outside them is behaviour no
+# existing detector claims to detect ("unsupported behaviour"), not a missed detection.
+CLAIMABLE_PHASES = frozenset().union(
+    *behaviour.CLAIMED_PHASES.values(), *behaviour.ALERT_PHASES.values()
+)
+# Pooled ratios over events, detections, incidents or proposed pairs get a 95% run-cluster
+# bootstrap interval (§8.2): (name, numerator column, denominator column).
+BOOTSTRAPPED = (
+    ("detection_precision", "supported_detections", "detections"),
+    ("event_precision", "cited_malicious_events", "cited_events"),
+    ("event_recall", "cited_malicious_events", "malicious_events"),
+    ("evidence_coverage", "essential_events", "malicious_events"),
+    ("incident_precision", "matched_incidents", "incidents"),
+    ("grouping_purity", "purity_numerator", "purity_denominator"),
+    ("grouping_completeness", "completeness_numerator", "completeness_denominator"),
+    ("proposal_precision", "proposals_valid", "proposals_on_matched"),
+    ("required_action_recall", "required_proposed", "required_total"),
+)
+BOOT_COLUMNS = tuple(dict.fromkeys(c for _, num, den in BOOTSTRAPPED for c in (num, den)))
 
 
 class LabelError(ValueError):
@@ -129,17 +148,59 @@ class RunCounts:
     per_phase_essential: Counter[str] = field(default_factory=Counter)
     missed: list[str] = field(default_factory=list)
     merged: list[str] = field(default_factory=list)
+    # unsupported behaviour versus missed detection
+    claimable_malicious_events: int = 0  # malicious events in a phase some criterion claims
+    unclaimable_malicious_events: int = 0  # malicious behaviour no detector claims
+    missed_unsupported_behaviour: int = 0  # missed actors with no claimable malicious event
+    missed_detection: int = 0  # missed actors whose claimable behaviour went undetected
+    # time to detect (§7.7), simulated seconds, one value per detected malicious actor
+    latencies: list[float] = field(default_factory=list)
+    phase_latencies: dict[str, list[float]] = field(default_factory=lambda: defaultdict(list))
+    # background false positives (§7.5)
+    background_unsupported: int = 0
+    exposure_entity_days: float = 0.0
+    # look-alike outcomes (§7.6, §7.8)
+    lookalike_incident_flagged: int = 0
+    lookalike_action_proposed: int = 0
+    lookalike_ranking_scored: int = 0
+    lookalike_ranking_correct: int = 0
+    lookalike_ranking_no_template: int = 0
+    # response proposals (§7.10) and paths (§7.11): see argos_evaluation.response
+    proposals_on_matched: int = 0
+    proposals_valid: int = 0
+    proposals_incorrect: int = 0
+    required_total: int = 0
+    required_proposed: int = 0
+    unnecessary_proposals: int = 0
+    unnecessary_incidents: int = 0
+    lookalike_or_false_incidents: int = 0
+    path_runnable: Counter[str] = field(default_factory=Counter)
+    path_not_runnable: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    containment: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    residual_paths: Counter[str] = field(default_factory=Counter)
+    residual_events: Counter[str] = field(default_factory=Counter)
+    action_truth: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    path_clustered_runs: Counter[str] = field(default_factory=Counter)  # >1 runnable path
+    e2e_actors: int = 0
+    e2e_success: int = 0
+    e2e_clustered_runs: int = 0  # runs with more than one actor with required actions
+    # (seed, one row of BOOT_COLUMNS) per run, for the run-cluster bootstrap; the seed is the
+    # cluster key, so same-seed runs of different variants are resampled together (§8.2)
+    per_run: list[tuple[int, tuple[int, ...]]] = field(default_factory=list)
 
     def add(self, other: RunCounts) -> None:
         for name, value in vars(other).items():
             mine = getattr(self, name)
-            if isinstance(value, int):
+            if isinstance(value, int | float):
                 setattr(self, name, mine + value)
             elif isinstance(value, Counter):
                 mine.update(value)
             elif isinstance(value, dict):
-                for key, counter in value.items():
-                    mine[key].update(counter)
+                for key, part in value.items():
+                    if isinstance(part, list):
+                        mine[key].extend(part)
+                    else:
+                        mine[key].update(part)
             elif isinstance(value, list):
                 mine.extend(value)
 
@@ -275,7 +336,7 @@ def score_run(run: RunObs) -> RunCounts:
     # Actor level (§7.1, §7.6)
     malicious_actors = sorted(a for a, t in run.actors.items() if t.malicious)
     lookalikes = sorted(a for a, t in run.actors.items() if not t.malicious)
-    detected_actors = {a.actor for a in attributions.values() if a.supported}
+    detected_actors = {a.actor for a in attributions.values() if a.supported and a.actor}
     c.malicious_actors = len(malicious_actors)
     c.detected_actors = len(detected_actors & set(malicious_actors))
     c.missed = [f"{run_key}/{a}" for a in malicious_actors if a not in detected_actors]
@@ -287,8 +348,94 @@ def score_run(run: RunObs) -> RunCounts:
     )
     c.clustered_lookalike_runs = int(len(lookalikes) > 1)
 
-    # Incident level (§7.3). n(i, a): supported detections in i attributed to a (grouping unit).
-    # w(i, a): distinct essential events of a in those detections (supported evidence overlap).
+    # Incident level (§7.3)
+    found = _matching(run, attributions)
+    incidents, pairs, counts, weights = found.incidents, found.pairs, found.counts, found.weights
+    matched_actors = set(found.matched.values())
+    c.incidents = len(incidents)
+    c.matched_incidents = len(pairs)
+    c.merged = [
+        f"{run_key}/{a}"
+        for a in malicious_actors
+        if a in detected_actors and a not in matched_actors
+    ]
+    kinds: dict[str, str] = {}
+    for index, incident in enumerate(incidents):
+        mine = [attributions[d] for d in incident.detection_ids]
+        if index in pairs:
+            kind = "matched"
+        elif any(weights[index]):
+            kind = "fragment"
+        elif mine and all(not a.supported and a.source in lookalikes for a in mine):
+            kind = "lookalike"
+        else:
+            kind = "false"
+        kinds[incident.incident_id] = kind
+        c.fragment_incidents += kind == "fragment"
+        c.lookalike_incidents += kind == "lookalike"
+        c.false_incidents += kind == "false"
+        c.verdicts[kind][incident.verdict] += 1
+        if kind == "matched":
+            expected = run.actors[malicious_actors[pairs[index]]].expected_hypothesis
+            if expected is None:
+                c.hypothesis_no_template += 1
+            else:
+                c.hypothesis_scored += 1
+                c.hypothesis_top1_correct += incident.top_hypothesis == expected
+        elif kind == "lookalike":
+            _score_lookalike_ranking(c, run, {a.source for a in mine}, incident)
+
+    for actor in lookalikes:
+        flagged = [
+            i
+            for i in incidents
+            if any(
+                not attributions[d].supported and attributions[d].source == actor
+                for d in i.detection_ids
+            )
+        ]
+        c.lookalike_detection_flagged += any(
+            not a.supported and a.source == actor for a in attributions.values()
+        )
+        c.lookalike_incident_flagged += bool(flagged)
+        c.lookalike_verdict_flagged += any(i.verdict == "malicious" for i in flagged)
+        c.lookalike_action_proposed += any(i.proposals for i in flagged)
+
+    # Grouping (§7.4), unit = detection
+    for index, incident in enumerate(incidents):
+        c.purity_numerator += max(counts[index], default=0)
+        c.purity_denominator += len(incident.detection_ids)
+    for col in range(len(malicious_actors)):
+        column = [counts[i][col] for i in range(len(incidents))]
+        if sum(column):
+            c.completeness_numerator += max(column)
+            c.completeness_denominator += sum(column)
+
+    _score_coverage_and_latency(c, run, attributions, malicious_actors, detected_actors)
+    # Background false positives (§7.5): unsupported findings sourced from background actors
+    c.background_unsupported = sum(
+        1 for a in attributions.values() if not a.supported and a.source.startswith("bg-")
+    )
+    c.exposure_entity_days = run.entities * run.window_days
+    # Response proposals and paths (§7.10, §7.11)
+    response.score_proposals(c, run, found.matched, kinds)
+    response.score_paths(c, run)
+    c.per_run = [(run.seed, tuple(getattr(c, name) for name in BOOT_COLUMNS))]
+    return c
+
+
+@dataclass(frozen=True)
+class Matching:
+    incidents: list[IncidentObs]  # sorted by (first_seen, incident_id)
+    malicious_actors: list[str]  # sorted
+    pairs: dict[int, int]  # incident index -> actor index
+    counts: list[list[int]]  # n(i, a): supported detections in i attributed to a
+    weights: list[list[int]]  # w(i, a): distinct essential events of a in i
+    matched: dict[str, str]  # incident ID -> matched malicious actor
+
+
+def _matching(run: RunObs, attributions: dict[str, Attribution]) -> Matching:
+    malicious_actors = sorted(a for a, t in run.actors.items() if t.malicious)
     incidents = sorted(run.incidents, key=lambda i: (i.first_seen, i.incident_id))
     counts: list[list[int]] = []
     weights: list[list[int]] = []
@@ -304,55 +451,83 @@ def score_run(run: RunObs) -> RunCounts:
             ]
         )
     pairs = match(weights)
-    matched_actors = {malicious_actors[a] for a in pairs.values()}
-    c.incidents = len(incidents)
-    c.matched_incidents = len(pairs)
-    c.merged = [
-        f"{run_key}/{a}"
-        for a in malicious_actors
-        if a in detected_actors and a not in matched_actors
-    ]
-    for index, incident in enumerate(incidents):
-        mine = [attributions[d] for d in incident.detection_ids]
-        if index in pairs:
-            kind = "matched"
-        elif any(weights[index]):
-            kind = "fragment"
-        elif mine and all(not a.supported and a.source in lookalikes for a in mine):
-            kind = "lookalike"
-        else:
-            kind = "false"
-        c.fragment_incidents += kind == "fragment"
-        c.lookalike_incidents += kind == "lookalike"
-        c.false_incidents += kind == "false"
-        c.verdicts[kind][incident.verdict] += 1
-        if kind == "matched":
-            expected = run.actors[malicious_actors[pairs[index]]].expected_hypothesis
-            if expected is None:
-                c.hypothesis_no_template += 1
+    matched = {incidents[i].incident_id: malicious_actors[a] for i, a in pairs.items()}
+    return Matching(incidents, malicious_actors, pairs, counts, weights, matched)
+
+
+def attribute_run(run: RunObs) -> dict[str, Attribution]:
+    events = {e.event_id: e for e in run.events}
+    return {d.detection_id: attribute(d, events, run.labels) for d in run.detections}
+
+
+def incident_matching(run: RunObs) -> dict[str, str]:
+    """Incident ID -> the malicious actor it is matched to (§7.3); used to choose response
+    paths."""
+    _check_labels(run)
+    return _matching(run, attribute_run(run)).matched
+
+
+def incident_actors(run: RunObs) -> dict[str, frozenset[str]]:
+    """Incident ID -> malicious actors with a supported detection in it."""
+    attributions = attribute_run(run)
+    return {
+        i.incident_id: frozenset(
+            a.actor
+            for d in i.detection_ids
+            if (a := attributions[d]).supported and a.actor is not None
+        )
+        for i in run.incidents
+    }
+
+
+def _score_lookalike_ranking(
+    c: RunCounts, run: RunObs, sources: set[str], incident: IncidentObs
+) -> None:
+    """Hypothesis top-1 on a look-alike incident (§7.8): does the labelled benign explanation
+    rank first? Scored only when every source shares one expected template."""
+    expected = {run.actors[s].expected_hypothesis for s in sources}
+    if len(expected) != 1 or None in expected:
+        c.lookalike_ranking_no_template += 1
+        return
+    c.lookalike_ranking_scored += 1
+    c.lookalike_ranking_correct += incident.top_hypothesis == expected.pop()
+
+
+def _score_coverage_and_latency(
+    c: RunCounts,
+    run: RunObs,
+    attributions: dict[str, Attribution],
+    malicious_actors: list[str],
+    detected_actors: set[str],
+) -> None:
+    times = {e.event_id: e.time for e in run.events}
+    own_time = {d.detection_id: d.time for d in run.detections}
+    for actor in malicious_actors:
+        own = [e for e in run.events if run.labels[e.event_id].actor == actor]
+        own_malicious = [e for e in own if run.labels[e.event_id].malicious]
+        claimable = [e for e in own_malicious if run.labels[e.event_id].phase in CLAIMABLE_PHASES]
+        c.claimable_malicious_events += len(claimable)
+        c.unclaimable_malicious_events += len(own_malicious) - len(claimable)
+        if actor not in detected_actors:
+            if claimable:
+                c.missed_detection += 1
             else:
-                c.hypothesis_scored += 1
-                c.hypothesis_top1_correct += incident.top_hypothesis == expected
-
-    for actor in lookalikes:
-        flagged = [
-            i
-            for i in incidents
-            if any(
-                not attributions[d].supported and attributions[d].source == actor
-                for d in i.detection_ids
-            )
-        ]
-        c.lookalike_detection_flagged += bool(flagged)
-        c.lookalike_verdict_flagged += any(i.verdict == "malicious" for i in flagged)
-
-    # Grouping (§7.4), unit = detection
-    for index, incident in enumerate(incidents):
-        c.purity_numerator += max(counts[index], default=0)
-        c.purity_denominator += len(incident.detection_ids)
-    for col in range(len(malicious_actors)):
-        column = [counts[i][col] for i in range(len(incidents))]
-        if sum(column):
-            c.completeness_numerator += max(column)
-            c.completeness_denominator += sum(column)
-    return c
+                c.missed_unsupported_behaviour += 1
+            continue
+        mine = [a for a in attributions.values() if a.supported and a.actor == actor]
+        # A detection's time is its own timestamp, or else its newest cited event (§7.7).
+        detection_time = {
+            a.detection_id: own_time[a.detection_id] or max(times[i] for i in a.cited) for a in mine
+        }
+        first = min(e.time for e in own_malicious)
+        c.latencies.append((min(detection_time.values()) - first).total_seconds())
+        for phase in sorted({run.labels[e.event_id].phase for e in claimable}):
+            phase_events = [e for e in claimable if run.labels[e.event_id].phase == phase]
+            in_phase = [
+                detection_time[a.detection_id]
+                for a in mine
+                if any(run.labels[i].phase == phase for i in a.essential)
+            ]
+            if in_phase:
+                start = min(e.time for e in phase_events)
+                c.phase_latencies[phase].append((min(in_phase) - start).total_seconds())

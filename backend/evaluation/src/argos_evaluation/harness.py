@@ -19,22 +19,29 @@ from pathlib import Path
 from argos_api.platform import Platform
 from argos_core.detections import Detection
 from argos_core.events import Event, EventClass
+from argos_core.records import Action, ActionBasis
+from argos_core.transitions import ActionStatus, InvalidTransitionError
 from argos_detection.detectors import Detector
 from argos_ingestion.scenario import ScenarioSpec
 from argos_ingestion.simulator import actor_inventory
+from argos_investigation.workflow import ApprovalError
 
-from argos_evaluation.manifest import DATA, Manifest, load_variants
-from argos_evaluation.metrics import LabelError
+from argos_evaluation.manifest import DATA, Manifest, canonical_ip, load_variants
+from argos_evaluation.metrics import LabelError, incident_actors, incident_matching
 from argos_evaluation.observe import (
     ActorTruth,
     DetectionObs,
     EventLabel,
     EventObs,
     IncidentObs,
+    Pair,
+    PathObs,
     RunObs,
+    WindowEvent,
 )
 
 GENERATION = "evaluation"
+APPROVER = "evaluation-harness"
 
 
 class _TriggerRecorder:
@@ -90,7 +97,12 @@ def variants(manifest: Manifest, data: Path = DATA) -> list[Variant]:
             family=labels.family,
             scenario_id=spec.scenario_id,
             actors={
-                name: ActorTruth(a.malicious, a.expected_hypothesis)
+                name: ActorTruth(
+                    a.malicious,
+                    a.expected_hypothesis,
+                    required_actions=frozenset(a.required_actions),
+                    insufficient_actions=frozenset(a.valid_insufficient_actions),
+                )
                 for name, a in sorted(labels.actors.items())
             },
             inventory=frozenset(actor.name for actor in actor_inventory(spec)),
@@ -131,6 +143,7 @@ def observe(variant: Variant, seed: int) -> RunObs:
             event_ids=d.event_ids,
             trigger_event_id=platform.triggers.get(d.detection_id),
             attributes=dict(d.attributes),
+            time=d.time,
         )
         for d in inv.detections.values()
     ]
@@ -143,6 +156,7 @@ def observe(variant: Variant, seed: int) -> RunObs:
             top_hypothesis=inv.hypotheses[i.incident_id][0].template_id
             if inv.hypotheses.get(i.incident_id)
             else None,
+            proposals=tuple(sorted(_proposals(inv.incident_actions(i.incident_id)))),
         )
         for i in inv.incidents.values()
     ]
@@ -157,4 +171,138 @@ def observe(variant: Variant, seed: int) -> RunObs:
         incidents=incidents,
         actors=dict(variant.actors),
         duplicate_emissions=duplicates,
+        entities=len(variant.spec.hosts) + len(variant.spec.users),
+        window_days=variant.spec.duration_minutes / 1440,
+    )
+
+
+def pair(action_type: str, target: str) -> Pair:
+    """(action_type, normalised target): canonical text for IPs, the exact string otherwise."""
+    return action_type, (canonical_ip(target) or target) if action_type == "block_ip" else target
+
+
+def _proposals(actions: list[Action]) -> dict[Pair, Action]:
+    """Evidence-based proposals, deduplicated by pair (the first action ID wins)."""
+    found: dict[Pair, Action] = {}
+    for action in sorted(actions, key=lambda a: a.action_id):
+        if action.basis is ActionBasis.EVIDENCE and action.status is ActionStatus.PROPOSED:
+            found.setdefault(pair(action.action_type.value, action.target), action)
+    return found
+
+
+def _involves(event: Event) -> frozenset[Pair]:
+    """Controls that act on an event: blocking either of its IPs, or disabling its user."""
+    found: set[Pair] = set()
+    for endpoint in (event.src_endpoint, event.dst_endpoint):
+        if endpoint is not None and endpoint.ip:
+            found.add(pair("block_ip", endpoint.ip))
+    if event.actor is not None and event.actor.user:
+        found.add(("disable_account", event.actor.user))
+    return frozenset(found)
+
+
+def respond(variant: Variant, seed: int, run: RunObs) -> list[PathObs]:
+    """The scripted response paths (§7.11) for every malicious actor of an observed run.
+
+    Each runnable path runs on a fresh platform with the same spec and seed, so the detection
+    window is identical. Only pairs Argos itself proposed are approved, then ``verify`` runs
+    once. Ground truth chooses which proposals a path approves; it never enters detection,
+    investigation or verification."""
+    matched = incident_matching(run)
+    by_actor = {actor: incident for incident, actor in matched.items()}
+    members = incident_actors(run)
+    proposed = {i.incident_id: set(i.proposals) for i in run.incidents}
+    paths: list[PathObs] = []
+    for actor, truth in sorted(run.actors.items()):
+        if not truth.malicious:
+            continue
+        incident = by_actor.get(actor)
+        for name in ("required", "insufficient"):
+            if incident is None:
+                paths.append(PathObs(actor, "", name, not_runnable="no matched incident"))
+                continue
+            offered = proposed[incident]
+            required, insufficient = truth.required_actions, truth.insufficient_actions
+            reason: str | None = None
+            approve: frozenset[Pair] = frozenset()
+            if name == "required":
+                if not required:
+                    reason = "no required actions labelled"
+                elif not required <= offered:
+                    reason = "a required action was not proposed"
+                else:
+                    approve = required
+            elif not insufficient:
+                reason = "no valid-insufficient actions labelled"
+            elif not offered & insufficient:
+                reason = "no valid-insufficient action was proposed"
+            else:
+                approve = frozenset(offered & insufficient)
+            if reason is not None:
+                paths.append(PathObs(actor, incident, name, not_runnable=reason))
+                continue
+            paths.append(_run_path(variant, seed, actor, incident, name, approve, members))
+    return paths
+
+
+def _run_path(
+    variant: Variant,
+    seed: int,
+    actor: str,
+    incident: str,
+    name: str,
+    approve: frozenset[Pair],
+    members: dict[str, frozenset[str]],
+) -> PathObs:
+    platform = EvaluationPlatform(generation_ids=lambda: GENERATION)
+    platform.run_spec(variant.spec, seed)
+    simulator = platform.simulator
+    if simulator is None:  # pragma: no cover - run_spec always sets it
+        raise RuntimeError("simulation did not start")
+    offered = _proposals(platform.investigator.incident_actions(incident))
+    approved = tuple(sorted(approve))
+    try:
+        for chosen in approved:
+            platform.approve(
+                offered[chosen].action_id,
+                approver=APPROVER,
+                reason=f"scripted {name} response path (evaluation)",
+                generation_id=GENERATION,
+            )
+        before = set(simulator.labels)
+        result = platform.verify(incident, generation_id=GENERATION)
+    except (InvalidTransitionError, ApprovalError) as exc:
+        return PathObs(
+            actor, incident, name, not_runnable=f"workflow refused: {type(exc).__name__}"
+        )
+    window: list[WindowEvent] = []
+    for event_id, label in simulator.labels.items():
+        if event_id in before:
+            continue
+        event = platform.events.get(event_id)
+        if event is None:  # pragma: no cover - delivery only reorders within a batch
+            raise LabelError(f"window event {event_id} was never delivered")
+        window.append(
+            WindowEvent(
+                actor=label.actor,
+                malicious=label.malicious,
+                outcome=label.outcome.value,
+                prevented_by=None if label.prevented_by is None else pair(*label.prevented_by),
+                involves=_involves(event),
+            )
+        )
+    by_id = {offered[p].action_id: p for p in approved}
+    return PathObs(
+        actor=actor,
+        incident_id=incident,
+        path=name,
+        approved=approved,
+        passed=result.passed,
+        action_outcomes={
+            by_id[o.action_id]: o.outcome.value
+            for o in result.action_outcomes
+            if o.action_id in by_id
+        },
+        window=tuple(window),
+        incident_actors=members.get(incident, frozenset()),
     )

@@ -7,12 +7,38 @@ precision or recall is, and 0 when both are 0.
 from __future__ import annotations
 
 import math
+import random
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict
 
 ZERO_DENOMINATOR = "zero denominator"
 MIN_RUNS_FOR_INTERVAL = 10
+BOOTSTRAP_RESAMPLES = 2000
+BOOTSTRAP_SEED = 20261221
 _Z95 = 1.959963984540054
+
+
+class Rate(BaseModel):
+    """A count per unit of exposure (not a proportion: the count may exceed the exposure)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    count: int
+    exposure: float
+    unit: str
+    value: float | None
+    undefined: str | None = None
+
+
+def rate(count: int, exposure: float, unit: str) -> Rate:
+    if count < 0 or exposure < 0:
+        raise ValueError("rate needs a non-negative count and exposure")
+    if exposure == 0:
+        return Rate(count=count, exposure=0.0, unit=unit, value=None, undefined="zero exposure")
+    return Rate(
+        count=count, exposure=round(exposure, 6), unit=unit, value=round(count / exposure, 6)
+    )
 
 
 class Interval(BaseModel):
@@ -22,6 +48,8 @@ class Interval(BaseModel):
     level: float
     low: float
     high: float
+    clusters: int | None = None  # resampled units (cluster bootstrap only)
+    qualification: str | None = None  # what the interval does and does not describe
 
 
 class Ratio(BaseModel):
@@ -85,6 +113,80 @@ def paired_withheld(variants: int) -> str:
         f"runs are paired: {variants} variants share each seed, and same-seed runs share "
         "stochastic inputs; an independent-unit Wilson interval does not apply"
     )
+
+
+def with_interval(base: Ratio, interval: Interval | None) -> Ratio:
+    return (
+        base
+        if interval is None or base.value is None
+        else base.model_copy(update={"interval": interval})
+    )
+
+
+def cluster_bootstrap(
+    rows: Sequence[Sequence[int]],
+    pairs: Sequence[tuple[int, int]],
+    *,
+    clusters: Sequence[object] | None = None,
+    resamples: int = BOOTSTRAP_RESAMPLES,
+    seed: int = BOOTSTRAP_SEED,
+) -> list[Interval | None]:
+    """95% percentile intervals for pooled ratios, resampling whole clusters of runs (§8.2).
+
+    ``rows`` has one row of integer counts per run; each pair names the numerator and denominator
+    columns of one ratio, recomputed as sum(numerator) / sum(denominator) on every resample.
+    ``clusters`` gives each run's cluster key (default: every run is its own cluster). Runs that
+    share a key are summed and resampled together, which keeps paired runs paired: the harness
+    passes the seed, so same-seed runs of different variants, which share stochastic inputs,
+    never separate. Resamples whose denominator is 0 are skipped. With fewer than
+    ``MIN_RUNS_FOR_INTERVAL`` clusters, or no valid resample, a ratio gets no interval.
+    Percentiles are nearest rank, so the result is deterministic for a given seed and input order.
+    """
+    keys = list(clusters) if clusters is not None else list(range(len(rows)))
+    if len(keys) != len(rows):
+        raise ValueError("one cluster key per run")
+    columns = sorted({c for pair in pairs for c in pair})
+    totals: dict[object, dict[int, int]] = {}
+    for key, row in zip(keys, rows, strict=True):
+        into = totals.setdefault(key, dict.fromkeys(columns, 0))
+        for c in columns:
+            into[c] += row[c]
+    n = len(totals)
+    if n < MIN_RUNS_FOR_INTERVAL:
+        return [None for _ in pairs]
+    grouped = list(totals.values())  # insertion order: first appearance of each key
+    data = {c: [g[c] for g in grouped] for c in columns}
+    rng = random.Random(seed)  # noqa: S311 - statistical resampling, not security
+    population = range(n)
+    values: list[list[float]] = [[] for _ in pairs]
+    for _ in range(resamples):
+        weights = [0] * n
+        for i in rng.choices(population, k=n):
+            weights[i] += 1
+        picked = [(i, w) for i, w in enumerate(weights) if w]
+        sums = {c: sum(data[c][i] * w for i, w in picked) for c in columns}
+        for k, (num, den) in enumerate(pairs):
+            if sums[den] > 0:
+                values[k].append(sums[num] / sums[den])
+    intervals: list[Interval | None] = []
+    for found in values:
+        if not found:
+            intervals.append(None)
+            continue
+        found.sort()
+        m = len(found)
+        low = found[max(1, math.ceil(0.025 * m)) - 1]
+        high = found[max(1, math.ceil(0.975 * m)) - 1]
+        intervals.append(
+            Interval(
+                method="cluster_bootstrap",
+                level=0.95,
+                low=round(low, 6),
+                high=round(high, 6),
+                clusters=n,
+            )
+        )
+    return intervals
 
 
 def wilson(successes: int, trials: int, z: float = _Z95) -> tuple[float, float]:

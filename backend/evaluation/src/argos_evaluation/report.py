@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from argos_evaluation import response
 from argos_evaluation.metrics import INCIDENT_CLASSES
-from argos_evaluation.ratios import PRF, Ratio
-from argos_evaluation.schema import EvaluationResult, Section
+from argos_evaluation.ratios import PRF, Rate, Ratio
+from argos_evaluation.schema import EvaluationResult, Latency, PathResult, Section
 
 
 def _r(r: Ratio) -> str:
@@ -18,6 +19,61 @@ def _r(r: Ratio) -> str:
     return text
 
 
+def _rate(r: Rate) -> str:
+    if r.value is None:
+        return f"undefined ({r.undefined}; {r.count} over {r.exposure} {r.unit})"
+    return f"{r.value:.4f} per {r.unit} ({r.count} over {r.exposure:g})"
+
+
+def _latency(t: Latency) -> str:
+    missed = "" if t.missed is None else f", {t.missed} missed (not imputed)"
+    if t.values is not None:
+        listed = ", ".join(f"{v:g}" for v in t.values)
+        return f"{t.detected} detected{missed}; values (s): {listed}"
+    if t.p50 is None:
+        return f"{t.detected} detected{missed}; {t.undefined}"
+    return f"{t.detected} detected{missed}; p50 {t.p50:g} s, p95 {t.p95:g} s, max {t.maximum:g} s"
+
+
+def _paths(lines: list[str], paths: dict[str, PathResult]) -> None:
+    for name in response.PATHS:  # fixed order: result files may store keys sorted
+        p = paths[name]
+        not_run = "; ".join(f"{k}: {n}" for k, n in p.not_runnable.items()) or "none"
+        lines += [
+            f"- `{name}` path: {p.runnable} run; not runnable: {not_run}.",
+            f"  - Observed contained (conditional success): {_r(p.contained_observed)}.",
+            f"  - Unsuccessful containment (response property): {_r(p.unsuccessful_containment)}.",
+            "  - False verification of containment (verification error): "
+            f"{_r(p.false_verification_of_containment)}.",
+            f"  - Verification correct: {_r(p.verification_correct)}.",
+            f"  - Residual malicious activity by other incident actors: {_r(p.residual_activity)}"
+            f" ({p.residual_events} successful events).",
+            "  - Named outcomes: "
+            + ("; ".join(f"{k} {n}" for k, n in p.named_outcomes.items() if n) or "none")
+            + ".",
+        ]
+        if p.runnable:
+            lines += [
+                "",
+                f"  | {name}: containment truth, verification verdict | passed | failed |",
+                "  | --- | --- | --- |",
+            ]
+            for truth in response.CONTAINMENT:
+                row = p.containment[truth]
+                lines.append(f"  | {truth} | {row['passed']} | {row['failed']} |")
+            lines += [
+                "",
+                f"  | {name}: action truth, per-action outcome | verified | failed | unverified |",
+                "  | --- | --- | --- | --- |",
+            ]
+            for truth in response.ACTION_TRUTH:
+                row = p.action_confusion[truth]
+                lines.append(
+                    f"  | {truth} | {row['verified']} | {row['failed']} | {row['unverified']} |"
+                )
+            lines.append("")
+
+
 def _f1(p: PRF) -> str:
     return "undefined" if p.f1.value is None else f"{p.f1.value:.3f}"
 
@@ -29,9 +85,11 @@ def _section(lines: list[str], s: Section) -> None:
         f"({n.malicious_events} malicious), {n.detections} detections, {n.incidents} incidents, "
         f"{n.malicious_actors} malicious actor(s), {n.lookalike_actors} look-alike actor(s).",
         "",
-        "| Level | Precision | Recall | F1 |",
-        "| --- | --- | --- | --- |",
     ]
+    boot = s.detection.precision.interval
+    if boot is not None and boot.qualification:
+        lines += [f"Bootstrap intervals ({boot.clusters} clusters): {boot.qualification}.", ""]
+    lines += ["| Level | Precision | Recall | F1 |", "| --- | --- | --- | --- |"]
     det = s.detection
     lines.append(
         f"| Detection (recall over actors) | {_r(det.precision)} | {_r(det.actor_recall)} | "
@@ -110,6 +168,39 @@ def _section(lines: list[str], s: Section) -> None:
         f"of those behaviourally unsupported; {a.share_no_behaviour_yes} supported without that "
         f"share.",
         "",
+        f"Time to detect (simulated seconds from the actor's first malicious event): "
+        f"{_latency(s.time_to_detect)}."
+        + "".join(
+            f" Phase {phase}: {_latency(t)}." for phase, t in s.time_to_detect_per_phase.items()
+        ),
+        "",
+        f"Missed actors: {s.misses.missed_actors} = {s.misses.missed_detection} missed "
+        f"detections (claimable behaviour present) + {s.misses.unsupported_behaviour} unsupported "
+        f"behaviour (no phase any evaluator criterion claims). Malicious events: "
+        f"{s.misses.claimable_malicious_events} in claimable phases, "
+        f"{s.misses.unclaimable_malicious_events} outside them.",
+        "",
+        f"Background unsupported detections: {_rate(s.background.unsupported_per_entity_day)}. "
+        f"False incidents: {_rate(s.background.false_incidents_per_run)}.",
+        "",
+        f"Look-alike instances: detection-flagged {_r(s.lookalike.detection_flagged)}; "
+        f"incident-flagged {_r(s.lookalike.incident_flagged)}; verdict-flagged "
+        f"{_r(s.lookalike.verdict_flagged)}; action-proposed {_r(s.lookalike.action_proposed)}. "
+        f"Hypothesis top-1 on look-alike incidents: {_r(s.lookalike.hypothesis_top1)} (no "
+        f"template for {s.lookalike.hypothesis_no_template}).",
+        "",
+        f"Response proposals (matched incidents): precision {_r(s.response.proposals.precision)}; "
+        f"required-action recall {_r(s.response.proposals.required_recall)}; "
+        f"{s.response.proposals.incorrect} incorrect. Unnecessary (look-alike and false "
+        f"incidents): {s.response.proposals.unnecessary} pairs; incidents with any: "
+        f"{_r(s.response.proposals.incidents_with_unnecessary)}.",
+        "",
+        f"End-to-end response effectiveness (actors with required actions contained, observed and "
+        f"verified on the required path): {_r(s.response.end_to_end)}.",
+        "",
+    ]
+    _paths(lines, s.response.paths)
+    lines += [
         f"Trigger diagnostics (secondary, not used to score): recorded {a.triggers_recorded}, "
         f"proxy {a.triggers_proxy}, recorded-vs-proxy disagreements "
         f"{a.trigger_proxy_disagreements}; supported with a benign trigger "

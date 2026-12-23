@@ -233,6 +233,14 @@ actors:
 
 - A look-alike actor has `malicious: false` and `expected_hypothesis` set to the benign template,
   e.g. `user_typo`. It has no actions: any proposal for it is unnecessary.
+- Validation: action types are `block_ip` or `disable_account`; a `block_ip` target is a canonical
+  IP address; no pair is listed twice or as both required and insufficient; every target is one
+  of the actor's own spec parameters.
+- An actor no simulated control can contain has no actions. The simulator's controls act on logins
+  and connections only, so `insider_exfil` (file access, USB, transfers) has none, and its
+  response paths are reported as not runnable with that reason.
+- Development labels: `brute_force_c2` requires `[block_ip, c2_ip]`, with `[block_ip, source_ip]`
+  and `[disable_account, target_user]` insufficient; `c2_beacon` requires `[block_ip, c2_ip]`.
 - Background actors need no entry. They are benign, and any detection they trigger is a false
   positive.
 
@@ -516,7 +524,12 @@ A detection-flagged look-alike with a benign verdict is the intended Phase 1 beh
 
 - **Time to detect** for each malicious actor *a* with at least one supported detection: the
   earliest `time` of a supported detection attributed to *a*, minus the time of *a*'s first malicious event, in
-  simulated seconds.
+  simulated seconds. A detection's `time` is its own timestamp (its last supporting event); a
+  detection without one takes its newest cited event.
+- **Missed actors, split:** a missed actor with malicious events in some phase an evaluator
+  criterion claims is a *missed detection*; one with none is *unsupported behaviour*, which no
+  existing detector claims to detect. Malicious events are also counted inside and outside
+  claimable phases.
 - **Reported together:**
   - detected actors and missed actors, with counts and shares;
   - p50, p95 and maximum by nearest rank, over detected actors only, with *n*.
@@ -571,7 +584,11 @@ variant and seed. Only proposed pairs are approved, so the path exercises Argos'
 | `required` | every proposed pair in *R* | *R* ⊆ *P* |
 | `insufficient` | every proposed pair in *V*, none in *R* | *P* ∩ *V* ≠ ∅ |
 
-- A path that isn't runnable is counted under `not_runnable` with the reason.
+- A path that isn't runnable is counted under `not_runnable` with the reason: no matched
+  incident; no required actions labelled; a required action was not proposed; no
+  valid-insufficient actions labelled; no valid-insufficient action was proposed; or the workflow
+  refused an approval.
+- The verification window *W* is every event the simulator emits during `verify`.
 - After approval, `verify` is called once. If the incident reopens and the `required` path was
   not yet applied, no further step is taken: each path has exactly one verification.
 
@@ -604,10 +621,27 @@ Named outcomes:
 **Per-action outcomes** (`verified`, `failed`, `unverified`) are compared with per-action truth in
 a 3 × 3 matrix. The truth classes are:
 
-- effective-observed: a malicious event involving the action's target was `blocked` in the
-  window;
+- effective-observed: no malicious event involving the action's target succeeded, and at least
+  one was stopped by this action itself (its `prevented_by` is the action's pair);
+- inconclusive: none succeeded, but every stop was caused by another control, so the window cannot
+  show whether this action works (prevention is control-specific);
 - no-attempt: no malicious event involved the target;
 - ineffective: a malicious event involving the target was `success`.
+
+An event *involves* `block_ip x` when *x* is its source or destination IP, and
+`disable_account u` when *u* is its user.
+
+**Further response measures**, per path:
+
+- **Conditional success:** paths whose focal actor is `contained_observed` / runnable paths.
+- **Verification correct:** (`passed` and `contained_observed`) plus (`failed` and
+  `not_contained`), over runnable paths. `contained_unobserved` is never counted as correct.
+- **Residual malicious activity:** successful malicious events in *W* from the other malicious
+  actors with supported detections in the same incident. Reported as paths with any, and as an
+  event count, beside the focal actor's containment and never folded into it.
+- **End-to-end response effectiveness:** malicious actors with labelled required actions whose
+  `required` path ran, was `contained_observed` and `passed` / all such actors. Missed actors and
+  non-runnable paths stay in the denominator.
 
 ---
 
@@ -644,6 +678,12 @@ a 3 × 3 matrix. The truth classes are:
     runs use distinct seeds and keep their intervals.
 - **Ratios pooled over events or detections** (event precision and recall, purity, completeness):
   95% cluster bootstrap over runs.
+  - Also applied to detection precision, evidence coverage, incident precision, proposal
+    precision and required-action recall.
+  - The cluster is the **seed**: runs with the same seed, which share stochastic inputs, are summed
+    and resampled together, so paired runs stay paired. In a single variant each run is its own
+    cluster. The interval needs at least 10 clusters, records their number, and states that it
+    describes seed variability for that fixed set of variants, not variant variability.
   - 2,000 resamples, percentile interval, bootstrap RNG seed `20261221`, so the interval is
     deterministic.
 - An interval is reported only when the stratum has at least 10 runs (or cases). Otherwise counts
@@ -845,4 +885,5 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
+| 2026-12-22 | Response labels, validation and paths implemented: control-specific action truth with an `inconclusive` class, residual activity, conditional success, verification correctness and end-to-end effectiveness (§5.2, §7.11); detection time and the missed-actor split (§7.7); seed-clustered bootstrap (§8.2); result schema version 6 | Owner request: remaining Phase 2 metrics |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |
