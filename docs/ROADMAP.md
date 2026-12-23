@@ -599,10 +599,10 @@ definitions, splits, leakage controls, label formats and protocols.
 | Step | Content | Gate |
 | --- | --- | --- |
 | 2.0 | Roadmap status correction; EVALUATION.md | A |
-| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`); later metrics (§7.5, §7.7, §7.9–§7.11) pending | B |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`) | B |
 | 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
-| 2.3 | PR #2 fixture port and technique-mapping evaluation | B |
-| 2.4 | Public dataset vetting note → owner approval → download → adapter | B |
+| 2.3 | PR #2 fixture port and technique-mapping evaluation. **Done** (2026-12-22, `82950be`): 22 cases and 3 sample files byte for byte with hash checks, `synthetic-timestamp-v1`, [original and transformed results](evaluation/README.md#pr2-fixtures). PR #2 itself untouched | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only; mappings pending review; no download | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
 
 **Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
@@ -626,12 +626,12 @@ one separate commit:
 - 2.1: the reviewer's own hand-calculated examples and non-blocking findings were not supplied
   with the later implementation request; the tests use the implementer's examples, and the
   reviewer's are to be added as regression tests when provided.
-- 2.3: response evaluation found a **false verification of containment**: in `dev-mix-02`
+- 2.1: response evaluation found a **false verification of containment**: in `dev-mix-02`
   (seeds 14 and 16) the insufficient path's verification passed while the brute-force implant
   kept beaconing (10 successful connections in the window). Per-action verification also marks
   60 no-attempt actions `verified`. Both are reported, not fixed (Phase 2 changes no production
   behaviour); they are inputs for later-phase verification work.
-- 2.3: no simulated control stops file access or USB transfers, so insider actors carry no
+- 2.1: no simulated control stops file access or USB transfers, so insider actors carry no
   response labels and their paths are not runnable. Modelling such a control would change the
   simulator and is out of scope here.
 - 2.2: the development benchmark shows grouping and verdict errors in mixed runs (`dev-mix-03`),

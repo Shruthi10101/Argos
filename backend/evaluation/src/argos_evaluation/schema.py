@@ -329,8 +329,9 @@ APPLICABILITY: tuple[MetricStatus, ...] = (
     MetricStatus(metric="verdicts and hypothesis top-1 (§7.8)", status="implemented"),
     MetricStatus(
         metric="technique mapping (§7.9)",
-        status="not_implemented",
-        reason="the PR #2 fixtures are scored separately, never pooled with scenario results",
+        status="not_applicable",
+        reason="scored on the PR #2 fixtures by `argos fixtures` (docs/evaluation/pr2-fixtures); "
+        "never pooled with scenario results",
     ),
     MetricStatus(metric="response proposals (§7.10)", status="implemented"),
     MetricStatus(metric="containment and verification (§7.11)", status="implemented"),
