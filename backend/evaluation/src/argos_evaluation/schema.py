@@ -29,7 +29,7 @@ from argos_evaluation.ratios import (
     with_interval,
 )
 
-SCHEMA_VERSION = "6"
+SCHEMA_VERSION = "7"
 MIN_FOR_PERCENTILES = 5
 
 DISCLOSURE = (
@@ -240,6 +240,12 @@ class Provenance(_Model):
     files: dict[str, str]  # data-relative path or bundled spec -> sha256
     seeds: tuple[int, ...]
     command: tuple[str, ...]
+    # Hash of the split's content-defining fields (not its status); the same before and after
+    # exposure (argos_evaluation.heldout.dataset_identity).
+    dataset_identity: str
+    # Held-out only: earlier recorded exposures of this data. Above 0, the result is
+    # post-exposure and not evidence of generalisation (§3.3).
+    prior_exposures: int = 0
 
 
 class EvaluationResult(_Model):

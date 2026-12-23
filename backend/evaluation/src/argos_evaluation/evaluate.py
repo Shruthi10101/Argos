@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import time
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict
 
-from argos_evaluation import provenance
+from argos_evaluation import heldout, provenance
 from argos_evaluation.harness import observe, respond, variants
 from argos_evaluation.manifest import (
     DATA,
@@ -17,6 +18,7 @@ from argos_evaluation.manifest import (
     Split,
     check_seeds,
     load_manifest,
+    load_variants,
     sha256_bytes,
     spec_bytes,
 )
@@ -43,11 +45,25 @@ def evaluate(
     command: Sequence[str] = (),
     manifest: Manifest | None = None,
     data: Path = DATA,
+    phase_gate: bool = False,
 ) -> EvaluationResult:
     manifest = manifest or load_manifest(split, data)
     if manifest.split != split:
         raise ManifestError("manifest split differs from the requested split")
     chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
+    prior_exposures = 0
+    if split == "held-out":  # every safeguard before any simulation (§3.3)
+        _, _, dirty_paths = provenance.git_state()
+        prior_exposures = heldout.check_gate_ready(
+            manifest, phase_gate=phase_gate, dirty_paths=dirty_paths, data=data
+        )
+        development = load_manifest("development", data)
+        heldout.check_split_integrity(
+            development,
+            load_variants(development, data),
+            manifest,
+            load_variants(manifest, data),
+        )
     found = variants(manifest, data)
     overall = RunCounts()
     per_variant: dict[str, RunCounts] = {}
@@ -76,7 +92,7 @@ def evaluate(
             for entry in manifest.variants
         }
     )
-    return EvaluationResult(
+    result = EvaluationResult(
         schema_version=SCHEMA_VERSION,
         split=split,
         disclosure=DISCLOSURE,
@@ -94,6 +110,8 @@ def evaluate(
             files=dict(sorted(files.items())),
             seeds=tuple(chosen),
             command=tuple(command),
+            dataset_identity=heldout.dataset_identity(manifest),
+            prior_exposures=prior_exposures,
         ),
         overall=section(overall, variants=len(found), variant_recalls=recalls(list(per_variant))),
         per_family={
@@ -109,6 +127,16 @@ def evaluate(
         merged_attacks=tuple(overall.merged),
         applicability=APPLICABILITY,
     )
+    if split == "held-out":  # the result now exists: record the exposure before returning it
+        heldout.record_exposure(
+            split,
+            result.provenance.dataset_identity,
+            on=date.today(),
+            commit=commit,
+            command=command,
+            data=data,
+        )
+    return result
 
 
 class Timings(BaseModel):

@@ -3,6 +3,7 @@
     argos eval --split development [--seeds 1-20] [--out DIR] [--timings N]
     argos manifest check [--split development]
     argos manifest refresh --split development
+    argos manifest seal --split held-out        # open -> sealed, after every integrity check
     argos compare A/result.json B/result.json   # identical apart from provenance?
     argos fixtures [--out DIR]                  # PR #2 technique mapping, original and transformed
 
@@ -21,6 +22,7 @@ from typing import cast
 
 from argos_evaluation.evaluate import evaluate, measure
 from argos_evaluation.fixtures import FixtureError, evaluate_fixtures, render_fixtures
+from argos_evaluation.heldout import seal_manifest
 from argos_evaluation.manifest import (
     ManifestError,
     Split,
@@ -64,7 +66,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--live", action="store_true", help=argparse.SUPPRESS)
 
     manifest = commands.add_parser("manifest", help="check or refresh split manifests")
-    manifest.add_argument("action", choices=["check", "refresh"])
+    manifest.add_argument("action", choices=["check", "refresh", "seal"])
     manifest.add_argument("--split", choices=["development", "held-out", "public"])
     compare = commands.add_parser("compare", help="compare two results, ignoring provenance")
     compare.add_argument("first", type=Path)
@@ -125,7 +127,9 @@ def _eval(args: argparse.Namespace, argv: Sequence[str]) -> int:
         print(HELD_OUT_REFUSED, file=sys.stderr)
         return 2
     try:
-        result = evaluate(split, seeds=args.seeds, command=("argos", *argv))
+        result = evaluate(
+            split, seeds=args.seeds, command=("argos", *argv), phase_gate=args.phase_gate
+        )
     except (ManifestError, LabelError) as exc:
         print(f"manifest problem: {exc}", file=sys.stderr)
         return 2
@@ -151,8 +155,12 @@ def _manifest(args: argparse.Namespace) -> int:
     splits: list[Split] = [cast(Split, args.split)] if args.split else ["development"]
     try:
         for split in splits:
-            refresh = args.action == "refresh"
-            manifest = refresh_manifest(split) if refresh else load_manifest(split)
+            if args.action == "seal":
+                manifest = seal_manifest(split)
+            elif args.action == "refresh":
+                manifest = refresh_manifest(split)
+            else:
+                manifest = load_manifest(split)
             load_variants(manifest)  # semantic checks, beyond hashes
             print(f"{split}: {manifest.status}, {len(manifest.variants)} variant(s), ok")
     except ManifestError as exc:

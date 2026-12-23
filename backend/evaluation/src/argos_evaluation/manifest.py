@@ -205,7 +205,7 @@ def manifest_path(split: Split) -> Path:
     return MANIFESTS / f"{split}.yaml"
 
 
-def _read_yaml(path: Path) -> dict[str, object]:
+def read_yaml(path: Path) -> dict[str, object]:
     if not path.is_file():
         raise ManifestError(f"missing file {path.name}")
     loaded = yaml.load(path.read_text(encoding="utf-8"), Loader=_UniqueKeyLoader)  # noqa: S506
@@ -215,7 +215,7 @@ def _read_yaml(path: Path) -> dict[str, object]:
 
 
 def load_manifest(split: Split, data: Path = DATA) -> Manifest:
-    raw = _read_yaml(data / "manifests" / f"{split}.yaml")
+    raw = read_yaml(data / "manifests" / f"{split}.yaml")
     try:
         manifest = Manifest.model_validate(raw)
     except ValueError as exc:  # pydantic.ValidationError is a ValueError
@@ -243,7 +243,7 @@ def _first_error(exc: ValueError) -> str:
 
 def load_labels(entry: VariantEntry, data: Path = DATA) -> VariantLabels:
     try:
-        return VariantLabels.model_validate(_read_yaml(data / entry.labels))
+        return VariantLabels.model_validate(read_yaml(data / entry.labels))
     except ManifestError:
         raise
     except ValueError as exc:
@@ -359,7 +359,7 @@ def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
     """Recompute every hash of an ``open`` manifest and rewrite it. Sealed or exposed manifests
     are never rewritten: changing them requires a recorded, reviewed edit (§3.3)."""
     path = data / "manifests" / f"{split}.yaml"
-    raw = _read_yaml(path)
+    raw = read_yaml(path)
     if raw.get("status") != "open":
         raise ManifestError(f"{split} manifest is {raw.get('status')}; refusing to rewrite")
     variants = []

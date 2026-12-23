@@ -119,6 +119,24 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
   - A claim needing an unbiased estimate after that requires a fresh, independently authored final
     test set, sealed in the same way.
 - No threshold, weight or prior is ever chosen to optimise a held-out result.
+- **Implemented safeguards** (`argos_evaluation.heldout`; no held-out data exists yet):
+  - *Dataset identity:* SHA-256 over the canonical split, seeds and variant references with
+    their hashes, excluding `status`. Every result records it (`provenance.dataset_identity`).
+  - *Exposure history:* `data/exposure/<split>.jsonl`, separate from the manifest and
+    append-only. Each entry names the identity, date, commit and command, and chains the
+    previous line's SHA-256, so an edit or deletion is refused.
+  - *Split integrity:* the ✓ checks above, plus no variant ID or file shared across splits.
+    Structural identity compares specs with identifiers, titles, descriptions and seeds removed
+    and every hostname, user name and IP replaced by a positional placeholder.
+  - *Sealing:* `argos manifest seal --split held-out` moves an open manifest to `sealed` only
+    after hashes, variants and integrity check out; sealed and exposed manifests are never
+    refreshed.
+  - *Gate execution:* a held-out run needs `--phase-gate`, a sealed or exposed manifest whose
+    files are committed and unmodified, status and history in agreement, and a passing
+    integrity check, all before any simulation. The run appends to the exposure history. The
+    next run is refused until the manifest is marked `exposed`
+    (`argos_evaluation.heldout.mark_exposed`); later results carry `prior_exposures` > 0 and are
+    post-exposure.
 
 ### 3.4 PR #2 fixtures (development, technique mapping)
 
@@ -906,6 +924,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
+| 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |
 | 2026-12-22 | Response labels, validation and paths implemented: control-specific action truth with an `inconclusive` class, residual activity, conditional success, verification correctness and end-to-end effectiveness (§5.2, §7.11); detection time and the missed-actor split (§7.7); seed-clustered bootstrap (§8.2); result schema version 6 | Owner request: remaining Phase 2 metrics |
