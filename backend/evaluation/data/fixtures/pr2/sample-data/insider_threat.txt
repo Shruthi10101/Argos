@@ -1,0 +1,6 @@
+2026-06-28 18:04:11 LOGIN_SUCCESS user=jdoe ip=10.0.0.34
+2026-06-28 18:09:02 FILE_ACCESS user=jdoe file=/finance/payroll_2026.xlsx action=read
+2026-06-28 18:11:45 FILE_ACCESS user=jdoe file=/finance/payroll_2026.xlsx action=download
+2026-06-28 18:15:09 USB_DEVICE user=jdoe device=external_drive action=mounted
+2026-06-28 18:18:44 DATA_TRANSFER user=jdoe destination=usb size=742MB
+2026-06-28 18:22:01 LOGOUT user=jdoe ip=10.0.0.34

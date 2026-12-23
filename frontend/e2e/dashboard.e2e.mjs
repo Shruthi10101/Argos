@@ -6,16 +6,22 @@
 //
 //   ARGOS_API_URL=... ARGOS_UI_URL=... npm run e2e
 //
+// Locally, use ports other than the dev servers' and build the UI for the test API, e.g.
+// `VITE_API_URL=http://127.0.0.1:8010 npm run build`; target-guard.mjs refuses otherwise.
+//
 // Every scenario here talks to the simulated backend only; no paid service is involved.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { guardTargets } from "./target-guard.mjs";
 
 const API = (process.env.ARGOS_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 const UI = (process.env.ARGOS_UI_URL ?? "http://127.0.0.1:4173").replace(/\/$/, "");
 const SHOTS = process.env.ARGOS_E2E_SHOTS; // optional screenshot directory
 const ONLY = process.env.ARGOS_E2E_ONLY && new RegExp(process.env.ARGOS_E2E_ONLY, "i"); // optional name filter
 const C2 = "91.234.33.20";
+
+await guardTargets(API, UI); // never drive a developer's own servers (target-guard.mjs)
 
 // A second API client, standing in for another analyst using the same backend.
 async function otherClient(path, body) {
@@ -526,9 +532,13 @@ await scenario("the response column keeps every action for an entity, newest fir
   await page.getByPlaceholder("IP address or account").fill(C2);
   await confirm(page, "Propose");
   await tab(page, "investigation");
+  // The dialog closes before the reconciling reload lands (Response.tsx: choose(null), then
+  // command.settle()), so wait for the lane to show the new proposal instead of reading the
+  // label straight after the dialog hides.
   const lane = page.getByRole("button", {
-    name: new RegExp("Review response for " + C2.replaceAll(".", "\\.")),
+    name: new RegExp("Review response for " + C2.replaceAll(".", "\\.") + ": block_ip proposed"),
   });
+  await lane.waitFor();
   assert.match(await lane.getAttribute("aria-label"), /: block_ip proposed, block_ip rejected$/);
   assert.equal(await lane.locator("span:has(code)").count(), 2);
 });
@@ -751,6 +761,19 @@ await scenario("a graph whose actions disagree with the detail is never publishe
   await state(page, "malicious");
 });
 
+// React Flow mounts nodes before measuring them and keeps them hidden until then, so a node can
+// exist before it can take focus. Wait for it to be visible, focus it, and require that it owns
+// document focus before the key is pressed: a key sent earlier goes to whatever had focus.
+async function pressOnNode(node, key) {
+  await node.waitFor({ state: "visible" });
+  await node.focus();
+  assert.ok(
+    await node.evaluate((el) => el === document.activeElement),
+    "the graph node must own document focus before " + key,
+  );
+  await node.page().keyboard.press(key);
+}
+
 // Review of f48bb10, M1: keyboard activation of graph nodes uses the pointer handlers.
 await scenario("keyboard activation of network nodes inspects evidence like a click", async (page) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -759,8 +782,7 @@ await scenario("keyboard activation of network nodes inspects evidence like a cl
   const detail = (await otherClient("/api/incidents/" + id)).body;
   await page.goto(route(id));
   await button(page, "Network").click();
-  await page.locator(".react-flow__node.kind-event").first().focus();
-  await page.keyboard.press("Enter");
+  await pressOnNode(page.locator(".react-flow__node.kind-event").first(), "Enter");
   const inspector = page.locator(".inspector");
   await inspector.getByText("Original log line").waitFor();
   const log = await inspector.locator("pre").innerText();
@@ -768,11 +790,10 @@ await scenario("keyboard activation of network nodes inspects evidence like a cl
   await page.keyboard.press("Escape");
   await inspector.waitFor({ state: "hidden" });
   const det = detail.detections.at(-1);
-  await page
-    .locator(".react-flow__node.kind-detection")
-    .filter({ hasText: det.title.slice(0, 20) })
-    .focus();
-  await page.keyboard.press(" ");
+  await pressOnNode(
+    page.locator(".react-flow__node.kind-detection").filter({ hasText: det.title.slice(0, 20) }),
+    " ",
+  );
   await page.locator(".graph-detail").getByText(det.title).waitFor();
 });
 // Review of deaa784, H1-R: a command completion must never supersede a newer workspace request,

@@ -1,0 +1,1588 @@
+{
+  "applicability": [
+    {
+      "metric": "detection precision and actor recall (\u00a77.1)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "detection-level F1 (\u00a77.1)",
+      "reason": "precision and recall use different units; needs labelled detection opportunities",
+      "status": "not_applicable"
+    },
+    {
+      "metric": "event precision/recall/F1 over cited events; evidence coverage (\u00a77.2)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "incident precision/recall/F1, one-to-one (\u00a77.3)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "grouping purity and completeness (\u00a77.4)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "look-alike detection and verdict rates (\u00a77.6)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "verdicts and hypothesis top-1 (\u00a77.8)",
+      "reason": null,
+      "status": "implemented"
+    },
+    {
+      "metric": "background false positives per entity-day (\u00a77.5)",
+      "reason": "later milestone of Phase 2",
+      "status": "not_implemented"
+    },
+    {
+      "metric": "time to detect (\u00a77.7)",
+      "reason": "later milestone",
+      "status": "not_implemented"
+    },
+    {
+      "metric": "technique mapping (\u00a77.9)",
+      "reason": "needs the PR #2 fixture port (later milestone)",
+      "status": "not_implemented"
+    },
+    {
+      "metric": "response proposals (\u00a77.10)",
+      "reason": "later milestone",
+      "status": "not_implemented"
+    },
+    {
+      "metric": "containment and verification (\u00a77.11)",
+      "reason": "needs the simulator outcome label (later milestone)",
+      "status": "not_implemented"
+    },
+    {
+      "metric": "event-level bootstrap intervals (\u00a78.2)",
+      "reason": "later milestone; counts are reported",
+      "status": "not_implemented"
+    }
+  ],
+  "disclosure": "PROVISIONAL, DEVELOPMENT DATA ONLY. These scenarios were used to build the detectors and hypotheses, so the results show behaviour on familiar data. They are not held-out accuracy and not real-world effectiveness. Repeated seeds of one variant measure seed variability, not generalisation to different scenarios.",
+  "merged_attacks": [],
+  "missed_attacks": [],
+  "overall": {
+    "attribution": {
+      "duplicate_emissions": 0,
+      "per_detector_support": {
+        "auth.failed_then_successful_login": {
+          "denominator": 40,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 0.5
+        },
+        "net.beacon_periodicity": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "net.first_seen_destination_after_login": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "share_no_behaviour_yes": 0,
+      "share_supported": 60,
+      "share_yes_behaviour_no": 0,
+      "supported_detections": 60,
+      "supported_with_benign_trigger": 0,
+      "supported_with_context": 3,
+      "supported_with_unrelated": 0,
+      "trigger_actor_differs": 0,
+      "trigger_proxy_disagreements": 0,
+      "triggers_proxy": 0,
+      "triggers_recorded": 80,
+      "unsupported_detections": 20,
+      "unsupported_reasons": {
+        "the claimed core event is benign": 20
+      },
+      "unsupported_with_malicious_trigger": 0
+    },
+    "between_variant_actor_recall": {
+      "maximum": null,
+      "minimum": null,
+      "undefined": "fewer than 2 variants with malicious actors",
+      "variants": 1
+    },
+    "citation_composition": {
+      "cited_events": 503,
+      "essential": 420,
+      "legitimate_context": 3,
+      "malicious_outside_essential": 0,
+      "unrelated": 0,
+      "unsupported_only": 80
+    },
+    "detection": {
+      "actor_recall": {
+        "denominator": 20,
+        "interval": {
+          "high": 1.0,
+          "level": 0.95,
+          "low": 0.838875,
+          "method": "wilson"
+        },
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      },
+      "f1": {
+        "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+        "value": null
+      },
+      "precision": {
+        "denominator": 80,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 0.75
+      }
+    },
+    "event": {
+      "f1": {
+        "undefined": null,
+        "value": 0.6521739130434783
+      },
+      "precision": {
+        "denominator": 503,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.8349900596421471
+      },
+      "recall": {
+        "denominator": 785,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.535031847133758
+      }
+    },
+    "grouping_completeness": {
+      "denominator": 60,
+      "interval": null,
+      "numerator": 60,
+      "undefined": null,
+      "value": 1.0
+    },
+    "grouping_purity": {
+      "denominator": 80,
+      "interval": null,
+      "numerator": 60,
+      "undefined": null,
+      "value": 0.75
+    },
+    "hypothesis_no_template": 0,
+    "hypothesis_top1": {
+      "denominator": 20,
+      "interval": null,
+      "numerator": 20,
+      "undefined": null,
+      "value": 1.0
+    },
+    "incident": {
+      "f1": {
+        "undefined": null,
+        "value": 0.6666666666666666
+      },
+      "precision": {
+        "denominator": 40,
+        "interval": null,
+        "numerator": 20,
+        "undefined": null,
+        "value": 0.5
+      },
+      "recall": {
+        "denominator": 20,
+        "interval": {
+          "high": 1.0,
+          "level": 0.95,
+          "low": 0.838875,
+          "method": "wilson"
+        },
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      }
+    },
+    "incident_breakdown": {
+      "false": 0,
+      "fragment": 0,
+      "lookalike": 20,
+      "matched": 20
+    },
+    "lookalike_detection_flagged": {
+      "denominator": 20,
+      "interval": {
+        "high": 1.0,
+        "level": 0.95,
+        "low": 0.838875,
+        "method": "wilson"
+      },
+      "numerator": 20,
+      "undefined": null,
+      "value": 1.0
+    },
+    "lookalike_malicious_verdict": {
+      "denominator": 20,
+      "interval": {
+        "high": 0.161125,
+        "level": 0.95,
+        "low": 0.0,
+        "method": "wilson"
+      },
+      "numerator": 0,
+      "undefined": null,
+      "value": 0.0
+    },
+    "malicious_evidence_coverage": {
+      "denominator": 785,
+      "interval": null,
+      "numerator": 420,
+      "undefined": null,
+      "value": 0.535031847133758
+    },
+    "per_phase_evidence_coverage": {
+      "command_and_control": {
+        "denominator": 465,
+        "interval": null,
+        "numerator": 120,
+        "undefined": null,
+        "value": 0.25806451612903225
+      },
+      "credential_access": {
+        "denominator": 300,
+        "interval": null,
+        "numerator": 300,
+        "undefined": null,
+        "value": 1.0
+      },
+      "discovery": {
+        "denominator": 20,
+        "interval": null,
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      }
+    },
+    "sample_sizes": {
+      "detections": 80,
+      "events": 15634,
+      "incidents": 40,
+      "lookalike_actors": 20,
+      "malicious_actors": 20,
+      "malicious_events": 785,
+      "runs": 60,
+      "variants": 3
+    },
+    "verdict_confusion": {
+      "false": {
+        "benign": 0,
+        "malicious": 0,
+        "undetermined": 0
+      },
+      "fragment": {
+        "benign": 0,
+        "malicious": 0,
+        "undetermined": 0
+      },
+      "lookalike": {
+        "benign": 20,
+        "malicious": 0,
+        "undetermined": 0
+      },
+      "matched": {
+        "benign": 0,
+        "malicious": 20,
+        "undetermined": 0
+      }
+    }
+  },
+  "per_family": {
+    "admin_typo": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 0,
+            "undefined": null,
+            "value": 0.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 20,
+        "unsupported_detections": 20,
+        "unsupported_reasons": {
+          "the claimed core event is benign": 20
+        },
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 0
+      },
+      "citation_composition": {
+        "cited_events": 80,
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 80
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 80,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "grouping_purity": {
+        "denominator": 20,
+        "interval": null,
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "incident": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 20,
+        "matched": 0
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 20,
+        "interval": {
+          "high": 1.0,
+          "level": 0.95,
+          "low": 0.838875,
+          "method": "wilson"
+        },
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 20,
+        "interval": {
+          "high": 0.161125,
+          "level": 0.95,
+          "low": 0.0,
+          "method": "wilson"
+        },
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
+      "sample_sizes": {
+        "detections": 20,
+        "events": 5003,
+        "incidents": 20,
+        "lookalike_actors": 20,
+        "malicious_actors": 0,
+        "malicious_events": 0,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 20,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        }
+      }
+    },
+    "background_only": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {},
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 0,
+        "unsupported_detections": 0,
+        "unsupported_reasons": {},
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 0
+      },
+      "citation_composition": {
+        "cited_events": 0,
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "grouping_purity": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "incident": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 0,
+        "matched": 0
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
+      "sample_sizes": {
+        "detections": 0,
+        "events": 4923,
+        "incidents": 0,
+        "lookalike_actors": 0,
+        "malicious_actors": 0,
+        "malicious_events": 0,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        }
+      }
+    },
+    "credential_brute_force": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.beacon_periodicity": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.first_seen_destination_after_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 60,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 60,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 3,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 60,
+        "unsupported_detections": 0,
+        "unsupported_reasons": {},
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 1
+      },
+      "citation_composition": {
+        "cited_events": 423,
+        "essential": 420,
+        "legitimate_context": 3,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 20,
+          "interval": {
+            "high": 1.0,
+            "level": 0.95,
+            "low": 0.838875,
+            "method": "wilson"
+          },
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 60,
+          "interval": null,
+          "numerator": 60,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": null,
+          "value": 0.695364238410596
+        },
+        "precision": {
+          "denominator": 423,
+          "interval": null,
+          "numerator": 420,
+          "undefined": null,
+          "value": 0.9929078014184397
+        },
+        "recall": {
+          "denominator": 785,
+          "interval": null,
+          "numerator": 420,
+          "undefined": null,
+          "value": 0.535031847133758
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 60,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 1.0
+      },
+      "grouping_purity": {
+        "denominator": 60,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 1.0
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 20,
+        "interval": null,
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      },
+      "incident": {
+        "f1": {
+          "undefined": null,
+          "value": 1.0
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "recall": {
+          "denominator": 20,
+          "interval": {
+            "high": 1.0,
+            "level": 0.95,
+            "low": 0.838875,
+            "method": "wilson"
+          },
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 0,
+        "matched": 20
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 785,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.535031847133758
+      },
+      "per_phase_evidence_coverage": {
+        "command_and_control": {
+          "denominator": 465,
+          "interval": null,
+          "numerator": 120,
+          "undefined": null,
+          "value": 0.25806451612903225
+        },
+        "credential_access": {
+          "denominator": 300,
+          "interval": null,
+          "numerator": 300,
+          "undefined": null,
+          "value": 1.0
+        },
+        "discovery": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "sample_sizes": {
+        "detections": 60,
+        "events": 5708,
+        "incidents": 20,
+        "lookalike_actors": 0,
+        "malicious_actors": 20,
+        "malicious_events": 785,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 20,
+          "undetermined": 0
+        }
+      }
+    }
+  },
+  "per_variant": {
+    "admin_typo_lookalike": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 0,
+            "undefined": null,
+            "value": 0.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 20,
+        "unsupported_detections": 20,
+        "unsupported_reasons": {
+          "the claimed core event is benign": 20
+        },
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 0
+      },
+      "citation_composition": {
+        "cited_events": 80,
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 80
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 80,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "grouping_purity": {
+        "denominator": 20,
+        "interval": null,
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "incident": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 20,
+        "matched": 0
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 20,
+        "interval": {
+          "high": 1.0,
+          "level": 0.95,
+          "low": 0.838875,
+          "method": "wilson"
+        },
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 20,
+        "interval": {
+          "high": 0.161125,
+          "level": 0.95,
+          "low": 0.0,
+          "method": "wilson"
+        },
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
+      "sample_sizes": {
+        "detections": 20,
+        "events": 5003,
+        "incidents": 20,
+        "lookalike_actors": 20,
+        "malicious_actors": 0,
+        "malicious_events": 0,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 20,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        }
+      }
+    },
+    "background_only": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {},
+        "share_no_behaviour_yes": 0,
+        "share_supported": 0,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 0,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 0,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 0,
+        "unsupported_detections": 0,
+        "unsupported_reasons": {},
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 0
+      },
+      "citation_composition": {
+        "cited_events": 0,
+        "essential": 0,
+        "legitimate_context": 0,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "grouping_purity": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "incident": {
+        "f1": {
+          "undefined": "precision or recall undefined",
+          "value": null
+        },
+        "precision": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        },
+        "recall": {
+          "denominator": 0,
+          "interval": null,
+          "numerator": 0,
+          "undefined": "zero denominator",
+          "value": null
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 0,
+        "matched": 0
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "per_phase_evidence_coverage": {},
+      "sample_sizes": {
+        "detections": 0,
+        "events": 4923,
+        "incidents": 0,
+        "lookalike_actors": 0,
+        "malicious_actors": 0,
+        "malicious_events": 0,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        }
+      }
+    },
+    "brute_force_c2": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.beacon_periodicity": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          },
+          "net.first_seen_destination_after_login": {
+            "denominator": 20,
+            "interval": null,
+            "numerator": 20,
+            "undefined": null,
+            "value": 1.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 60,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 60,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 3,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 60,
+        "unsupported_detections": 0,
+        "unsupported_reasons": {},
+        "unsupported_with_malicious_trigger": 0
+      },
+      "between_variant_actor_recall": {
+        "maximum": null,
+        "minimum": null,
+        "undefined": "fewer than 2 variants with malicious actors",
+        "variants": 1
+      },
+      "citation_composition": {
+        "cited_events": 423,
+        "essential": 420,
+        "legitimate_context": 3,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 0
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 20,
+          "interval": {
+            "high": 1.0,
+            "level": 0.95,
+            "low": 0.838875,
+            "method": "wilson"
+          },
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 60,
+          "interval": null,
+          "numerator": 60,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": null,
+          "value": 0.695364238410596
+        },
+        "precision": {
+          "denominator": 423,
+          "interval": null,
+          "numerator": 420,
+          "undefined": null,
+          "value": 0.9929078014184397
+        },
+        "recall": {
+          "denominator": 785,
+          "interval": null,
+          "numerator": 420,
+          "undefined": null,
+          "value": 0.535031847133758
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 60,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 1.0
+      },
+      "grouping_purity": {
+        "denominator": 60,
+        "interval": null,
+        "numerator": 60,
+        "undefined": null,
+        "value": 1.0
+      },
+      "hypothesis_no_template": 0,
+      "hypothesis_top1": {
+        "denominator": 20,
+        "interval": null,
+        "numerator": 20,
+        "undefined": null,
+        "value": 1.0
+      },
+      "incident": {
+        "f1": {
+          "undefined": null,
+          "value": 1.0
+        },
+        "precision": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        },
+        "recall": {
+          "denominator": 20,
+          "interval": {
+            "high": 1.0,
+            "level": 0.95,
+            "low": 0.838875,
+            "method": "wilson"
+          },
+          "numerator": 20,
+          "undefined": null,
+          "value": 1.0
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 0,
+        "matched": 20
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 0,
+        "interval": null,
+        "numerator": 0,
+        "undefined": "zero denominator",
+        "value": null
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 785,
+        "interval": null,
+        "numerator": 420,
+        "undefined": null,
+        "value": 0.535031847133758
+      },
+      "per_phase_evidence_coverage": {
+        "command_and_control": {
+          "denominator": 465,
+          "interval": null,
+          "numerator": 120,
+          "undefined": null,
+          "value": 0.25806451612903225
+        },
+        "credential_access": {
+          "denominator": 300,
+          "interval": null,
+          "numerator": 300,
+          "undefined": null,
+          "value": 1.0
+        },
+        "discovery": {
+          "denominator": 20,
+          "interval": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "sample_sizes": {
+        "detections": 60,
+        "events": 5708,
+        "incidents": 20,
+        "lookalike_actors": 0,
+        "malicious_actors": 20,
+        "malicious_events": 785,
+        "runs": 20,
+        "variants": 1
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "matched": {
+          "benign": 0,
+          "malicious": 20,
+          "undetermined": 0
+        }
+      }
+    }
+  },
+  "provenance": {
+    "command": [
+      "argos",
+      "eval",
+      "--split",
+      "development",
+      "--out",
+      "../docs/evaluation/development-smoke",
+      "--timings",
+      "5"
+    ],
+    "dirty_paths": [],
+    "files": {
+      "bundled:admin_typo_lookalike": "aae15ea3131afa6a09879acf2b83d35656204d5df6cb4ed633833e62322f0e77",
+      "bundled:background_only": "935b73075705c0dcfb58186ebdd6001531f014b2ea9e3b76510dfac7252dd586",
+      "bundled:brute_force_c2": "3a5bf4d1ff3462279ab22b2705328a6cff333fdb31f5a0bbbdcbc38943c931a3",
+      "development/admin_typo_lookalike.labels.yaml": "91783b21e81be0116ab6a7ff9c202806a9cc79f105e636bbc266cbcfbf2ccf0c",
+      "development/background_only.labels.yaml": "6a43f6222be956419aef0e1b97af6f8d20b2a43aafc1041a23edd9c61e6012e0",
+      "development/brute_force_c2.labels.yaml": "3511527fca9c2ab4ae0afd39abf8711a8edf8ada76ab34fc055711cf010daa97"
+    },
+    "git_commit": "a858d20bd041759cb89b96c78c51bedeb41b04cd",
+    "git_dirty": false,
+    "manifest_sha256": "a1e655ab8c3186d6132ba0866e0848ccb4f92708db6c395dfe3c1f270abe08da",
+    "manifest_status": "open",
+    "packages": {
+      "argos-api": "0.1.0",
+      "argos-core": "0.1.0",
+      "argos-detection": "0.1.0",
+      "argos-evaluation": "0.1.0",
+      "argos-ingestion": "0.1.0",
+      "argos-investigation": "0.1.0"
+    },
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python_version": "3.13.18",
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ],
+    "split": "development",
+    "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc"
+  },
+  "schema_version": "4",
+  "split": "development",
+  "variant_family": {
+    "admin_typo_lookalike": "admin_typo",
+    "background_only": "background_only",
+    "brute_force_c2": "credential_brute_force"
+  }
+}

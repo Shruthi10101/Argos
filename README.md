@@ -59,6 +59,26 @@ of detection quality**: held-out evaluation is Phase 2.
 
 The command, git SHA and environment are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#phase-1-functional-vertical-slice-in-process).
 
+### Evaluation harness (Phase 2, in progress)
+
+`backend/evaluation` measures the pipeline against evaluator-owned ground truth
+([docs/EVALUATION.md](docs/EVALUATION.md)); results, with their commands, commits and limits, are
+in [docs/evaluation/README.md](docs/evaluation/README.md). All of it is development data the
+implementer could see: not held-out accuracy and not real-world effectiveness.
+
+```bash
+cd backend
+uv run argos eval --split development --out DIR   # 30 variants x 20 seeds, incl. response paths
+uv run argos compare A/result.json B/result.json  # identical apart from provenance?
+uv run argos fixtures --out DIR                   # PR #2 technique-mapping cases, two inputs
+uv run argos manifest check                       # hashes and semantic validation
+```
+
+Held-out runs need a sealed manifest, its exact seed set, `--phase-gate` and
+`--frozen-revision SHA` (the approved commit, checked out with a clean tree); none exists yet.
+The LANL adapter is tested on synthetic files only, in native mode (primary) and private-address
+projection (a separately reported experiment); no public dataset has been downloaded.
+
 ### `/analyze` (pasted logs)
 
 `POST /analyze` keeps the v1 request and response contract, but **it is now deterministic and
@@ -109,6 +129,7 @@ Argos
 │   ├── services/investigation/   hypotheses, verdicts, proposals, verification, approval workflow
 │   ├── services/api/             composition root, graph projection, /api routes, /analyze mapping
 │   ├── agents/, knowledge/       v1 modules (the opt-in LLM narrative still uses agents/report_agent)
+│   ├── evaluation/               argos-evaluation (dev-only): metrics, response paths, fixtures, held-out safeguards; data/
 │   ├── scripts/                  export_openapi.py, scenario_sweep.py
 │   ├── tests/                    pytest (offline; tests/phase1 covers the slice)
 │   └── main.py                   FastAPI app: /health, /analyze, /api/*
@@ -173,13 +194,21 @@ The dashboard has a browser regression test (`frontend/e2e/dashboard.e2e.mjs`, r
 locally against a running API and a built UI with Google Chrome installed:
 
 ```bash
+# Start a separate API for the test, e.g. on 8010 (from backend/):
+#   uv run uvicorn main:app --port 8010
 cd frontend
-npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+VITE_API_URL=http://127.0.0.1:8010 npm run build
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort
 
 # In another terminal from the repository root
 cd frontend
-npm run e2e        # ARGOS_API_URL / ARGOS_UI_URL override the defaults (:8000 / :4173)
+ARGOS_API_URL=http://127.0.0.1:8010 ARGOS_UI_URL=http://127.0.0.1:4173 npm run e2e
 ```
+
+The test starts simulations and approves actions, so it must not drive your own development
+servers. `e2e/target-guard.mjs` refuses, outside CI, the development ports 8000 and 5173 (set
+`ARGOS_E2E_ALLOW_DEV_PORTS=1` to override deliberately). It also refuses a served UI whose bundle
+was built for a different API than `ARGOS_API_URL`. CI runs its own servers on the defaults.
 
 ### macOS: `ModuleNotFoundError: No module named 'argos_core'`
 

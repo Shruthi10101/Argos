@@ -1,0 +1,239 @@
+{
+  "note": "Every resource measurement taken, local hardware (Apple M1, 16 GiB, macOS), one process per run; peak_rss is ru_maxrss, which on macOS excludes compressed memory.",
+  "runs": [
+    {
+      "run": "window",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "native",
+      "seconds": 67.582,
+      "events_per_second": 18936.4,
+      "peak_rss_gib": 3.459
+    },
+    {
+      "run": "window",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "projection",
+      "seconds": 72.886,
+      "events_per_second": 17558.4,
+      "peak_rss_gib": 3.557
+    },
+    {
+      "run": "window",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "native",
+      "seconds": 84.171,
+      "events_per_second": 15204.4,
+      "peak_rss_gib": 3.095
+    },
+    {
+      "run": "window",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "projection",
+      "seconds": 85.142,
+      "events_per_second": 15030.9,
+      "peak_rss_gib": 3.205
+    },
+    {
+      "run": "window",
+      "commit": "3d75458",
+      "note": "clean tree",
+      "mode": "native",
+      "seconds": 63.997,
+      "events_per_second": 19997.3,
+      "peak_rss_gib": 3.894
+    },
+    {
+      "run": "window",
+      "commit": "3d75458",
+      "note": "clean tree",
+      "mode": "projection",
+      "seconds": 70.613,
+      "events_per_second": 18123.7,
+      "peak_rss_gib": 4.049
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "native",
+      "events": 10000,
+      "seconds": 0.357,
+      "events_per_second": 27990.0,
+      "peak_rss_gib": 0.073
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "projection",
+      "events": 10000,
+      "seconds": 0.412,
+      "events_per_second": 24281.6,
+      "peak_rss_gib": 0.074
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "native",
+      "events": 100000,
+      "seconds": 3.733,
+      "events_per_second": 26791.0,
+      "peak_rss_gib": 0.419
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "projection",
+      "events": 100000,
+      "seconds": 4.231,
+      "events_per_second": 23634.1,
+      "peak_rss_gib": 0.423
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "native",
+      "events": 1000000,
+      "seconds": 47.325,
+      "events_per_second": 21130.3,
+      "peak_rss_gib": 3.561
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "806dd7d",
+      "note": "clean tree; published",
+      "mode": "projection",
+      "events": 1000000,
+      "seconds": 54.48,
+      "events_per_second": 18355.3,
+      "peak_rss_gib": 3.58
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "native",
+      "events": 10000,
+      "seconds": 0.357,
+      "events_per_second": 28029.6,
+      "peak_rss_gib": 0.073
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "projection",
+      "events": 10000,
+      "seconds": 0.409,
+      "events_per_second": 24465.5,
+      "peak_rss_gib": 0.075
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "native",
+      "events": 100000,
+      "seconds": 3.704,
+      "events_per_second": 26997.7,
+      "peak_rss_gib": 0.419
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "projection",
+      "events": 100000,
+      "seconds": 4.272,
+      "events_per_second": 23410.6,
+      "peak_rss_gib": 0.425
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "native",
+      "events": 1000000,
+      "seconds": 45.971,
+      "events_per_second": 21753.1,
+      "peak_rss_gib": 3.681
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "505d087",
+      "note": "untracked docs files present",
+      "mode": "projection",
+      "events": 1000000,
+      "seconds": 53.577,
+      "events_per_second": 18664.7,
+      "peak_rss_gib": 3.622
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "native",
+      "events": 10000,
+      "seconds": 0.785,
+      "events_per_second": 12744.6,
+      "peak_rss_gib": 0.068
+    },
+    {
+      "run": "pilot-10k",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "projection",
+      "events": 10000,
+      "seconds": 0.798,
+      "events_per_second": 12537.0,
+      "peak_rss_gib": 0.077
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "native",
+      "events": 100000,
+      "seconds": 7.54,
+      "events_per_second": 13262.9,
+      "peak_rss_gib": 0.414
+    },
+    {
+      "run": "pilot-100k",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "projection",
+      "events": 100000,
+      "seconds": 9.477,
+      "events_per_second": 10551.9,
+      "peak_rss_gib": 0.415
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "native",
+      "events": 1000000,
+      "seconds": 152.407,
+      "events_per_second": 6561.4,
+      "peak_rss_gib": 2.733
+    },
+    {
+      "run": "pilot-1m",
+      "commit": "4df557c",
+      "note": "clean tree; archive scan running on another core",
+      "mode": "projection",
+      "events": 1000000,
+      "seconds": 182.391,
+      "events_per_second": 5482.7,
+      "peak_rss_gib": 3.258
+    }
+  ]
+}

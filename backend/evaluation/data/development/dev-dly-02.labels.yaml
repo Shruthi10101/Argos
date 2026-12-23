@@ -1,0 +1,6 @@
+# Evaluation labels for dev-dly-02. Read only by argos_evaluation.
+variant_id: dev-dly-02
+family: delayed_delivery
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: null, required_actions: [[block_ip, 185.220.102.8]]}  # c2_beacon; no hypothesis template models it

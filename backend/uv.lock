@@ -8,6 +8,7 @@ members = [
     "argos-backend",
     "argos-core",
     "argos-detection",
+    "argos-evaluation",
     "argos-ingestion",
     "argos-investigation",
 ]
@@ -79,6 +80,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "argos-evaluation" },
     { name = "httpx" },
     { name = "mypy" },
     { name = "pytest" },
@@ -100,6 +102,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "argos-evaluation", editable = "evaluation" },
     { name = "httpx", specifier = ">=0.28.1,<0.29" },
     { name = "mypy", specifier = "==2.5.0" },
     { name = "pytest", specifier = "==8.4.2" },
@@ -130,6 +133,27 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "argos-core", editable = "packages/argos-core" }]
+
+[[package]]
+name = "argos-evaluation"
+version = "0.1.0"
+source = { editable = "evaluation" }
+dependencies = [
+    { name = "argos-api" },
+    { name = "argos-core" },
+    { name = "argos-ingestion" },
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "argos-api", editable = "services/api" },
+    { name = "argos-core", editable = "packages/argos-core" },
+    { name = "argos-ingestion", editable = "services/ingestion" },
+    { name = "pydantic", specifier = ">=2.13.4,<3" },
+    { name = "pyyaml", specifier = ">=6.0.2,<7" },
+]
 
 [[package]]
 name = "argos-ingestion"

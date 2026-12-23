@@ -1,0 +1,14 @@
+{
+  "note": "Local hardware, one process; not comparable across machines.",
+  "mode": "projection",
+  "subset_rule": "the first 100000 source records",
+  "auth_records": 100000,
+  "events": 100000,
+  "seconds": 4.231,
+  "events_per_second": 23634.1,
+  "peak_rss_bytes": 453771264,
+  "peak_rss_gib": 0.423,
+  "python": "3.13.18",
+  "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M1"
+}

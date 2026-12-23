@@ -1,0 +1,5 @@
+# Evaluation labels for dev-bg-03. Read only by argos_evaluation.
+variant_id: dev-bg-03
+family: background_only
+split: development
+actors: {}

@@ -1,0 +1,28 @@
+# Development variant of family credential_brute_force (environment C). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-cbf-03
+title: Slow brute force with only six guesses on a quiet network, then slow C2 on port 443
+description: >-
+  Slow brute force with only six guesses on a quiet network, then slow C2 on port 443.
+default_seed: 1
+start: "2026-08-03T22:00:00Z"
+duration_minutes: 240
+hosts:
+  - {hostname: web-c1, ip: 192.168.10.5, destinations: [151.101.129.69]}
+  - {hostname: fin-c1, ip: 192.168.10.9, destinations: [104.16.134.229, 52.94.238.20]}
+users:
+  - {name: sysop, workstation_ip: 192.168.10.50, hosts: [web-c1, fin-c1]}
+  - {name: ines, workstation_ip: 192.168.10.51, hosts: [fin-c1]}
+background: {login_mean_interval_minutes: 60, single_typo_probability: 0.03, outbound_mean_interval_seconds: 300}
+actors:
+  - type: brute_force_c2
+    start_offset_minutes: 50
+    source_ip: 194.26.29.10
+    target_user: sysop
+    target_host: web-c1
+    failed_attempts: 6
+    attempt_interval_seconds: [20, 40]
+    c2_ip: 194.26.29.77
+    c2_port: 443
+    beacon_interval_seconds: 600
+    beacon_jitter_seconds: 30

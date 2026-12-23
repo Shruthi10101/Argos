@@ -1,0 +1,9 @@
+# Evaluation labels for dev-mix-02. Read only by argos_evaluation.
+variant_id: dev-mix-02
+family: mixed_activity
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise, required_actions: [[block_ip, 185.100.87.41]], valid_insufficient_actions: [[block_ip, 45.155.205.233], [disable_account, ops]]}  # brute_force_c2
+  actor-1: {malicious: true, expected_hypothesis: null, required_actions: [[block_ip, 91.243.44.12]]}  # c2_beacon; no hypothesis template models it
+  actor-2: {malicious: true, expected_hypothesis: null}  # insider_exfil; no hypothesis template models it; no simulated control stops file access or USB, so no actions
+  actor-3: {malicious: false, expected_hypothesis: null}  # payroll_export; no hypothesis template models it

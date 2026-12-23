@@ -1,0 +1,24 @@
+# Development variant of family insider_exfiltration (environment C). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-ins-03
+title: A finance user copies the ledger to USB every two hours
+description: >-
+  A finance user copies the ledger to USB every two hours.
+default_seed: 1
+start: "2026-08-03T22:00:00Z"
+duration_minutes: 240
+hosts:
+  - {hostname: web-c1, ip: 192.168.10.5, destinations: [151.101.129.69]}
+  - {hostname: fin-c1, ip: 192.168.10.9, destinations: [104.16.134.229, 52.94.238.20]}
+users:
+  - {name: sysop, workstation_ip: 192.168.10.50, hosts: [web-c1, fin-c1]}
+  - {name: ines, workstation_ip: 192.168.10.51, hosts: [fin-c1]}
+background: {login_mean_interval_minutes: 60, single_typo_probability: 0.03, outbound_mean_interval_seconds: 300}
+actors:
+  - type: insider_exfil
+    start_offset_minutes: 60
+    user: ines
+    target_host: fin-c1
+    files: [/finance/ledger-2026.xlsx]
+    session_interval_minutes: 120
+    destination: usb

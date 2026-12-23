@@ -1,0 +1,722 @@
+{
+  "disclosure": "Synthetic timestamps make these cases parseable. They cannot validate temporal detection quality: spacing, ordering windows and periodicity in these cases are artefacts of the transformation.",
+  "files": {
+    "detection_cases.json": "e458143fae802e7131c0ad2fafc5b47e112126fa1a7663a1938a94151500c920",
+    "sample-data/brute_force_attack.txt": "ea818da20d18cecf81f4b1e027e3abddb2d22e3132f654d3c5f4eb0cdf542e0a",
+    "sample-data/insider_threat.txt": "dae7884fa2955a1e4c68826ee04390e8dc6ff1a7cbe96b66cf951341098e19b8",
+    "sample-data/malware_beacon.txt": "2023d929d572dc98d2397784ef7f4508a6a6714e1bf1a345d476111814585420"
+  },
+  "label_note": "Labels are the technique sets PR #2 expected from the v1 keyword mapper's view of each text, unchanged. Techniques without a Phase 1 detector (e.g. T1003.008, T1005, T1052, T1041) and cases below Phase 1 thresholds are reported as misses, not removed.",
+  "original": {
+    "cases": 22,
+    "cases_with_parsed_events": 3,
+    "exact_match": {
+      "denominator": 22,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 9,
+      "undefined": null,
+      "value": 0.4090909090909091
+    },
+    "false_negatives": 17,
+    "false_positives": 2,
+    "input": "original",
+    "micro_f1": {
+      "undefined": null,
+      "value": 0.24
+    },
+    "micro_precision": {
+      "denominator": 5,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 3,
+      "undefined": null,
+      "value": 0.6
+    },
+    "micro_recall": {
+      "denominator": 20,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 3,
+      "undefined": null,
+      "value": 0.15
+    },
+    "per_case": [
+      {
+        "case_id": "original-brute-force",
+        "exact_match": false,
+        "expected": [
+          "T1003.008",
+          "T1041",
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1003.008",
+          "T1041"
+        ],
+        "false_positives": [
+          "T1071",
+          "T1571"
+        ],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [
+          "T1071",
+          "T1078",
+          "T1110",
+          "T1571"
+        ],
+        "true_positives": 2
+      },
+      {
+        "case_id": "original-insider",
+        "exact_match": false,
+        "expected": [
+          "T1005",
+          "T1052"
+        ],
+        "false_negatives": [
+          "T1005",
+          "T1052"
+        ],
+        "false_positives": [],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "original-beacon",
+        "exact_match": true,
+        "expected": [
+          "T1071"
+        ],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [
+          "T1071"
+        ],
+        "true_positives": 1
+      },
+      {
+        "case_id": "normal-login",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "ssh-block",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "different-accounts",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "different-sources",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "same-account-source",
+        "exact_match": false,
+        "expected": [
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1078",
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "success-before-failure",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "missing-identity",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "unrelated-port",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "long-port-prefix",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "same-outbound-port",
+        "exact_match": false,
+        "expected": [
+          "T1041"
+        ],
+        "false_negatives": [
+          "T1041"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-mounted",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-transfer",
+        "exact_match": false,
+        "expected": [
+          "T1052"
+        ],
+        "false_negatives": [
+          "T1052"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-ejected",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "beacon-hostname",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "explicit-beacon-alert",
+        "exact_match": false,
+        "expected": [
+          "T1071"
+        ],
+        "false_negatives": [
+          "T1071"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "clean-dns",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "file-download",
+        "exact_match": false,
+        "expected": [
+          "T1005"
+        ],
+        "false_negatives": [
+          "T1005"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "password-file",
+        "exact_match": false,
+        "expected": [
+          "T1003.008"
+        ],
+        "false_negatives": [
+          "T1003.008"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "case-insensitive",
+        "exact_match": false,
+        "expected": [
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1078",
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 0,
+        "predicted": [],
+        "true_positives": 0
+      }
+    ],
+    "true_positives": 3
+  },
+  "schema_version": "1",
+  "source": "origin/upgrade/detection-benchmark@3fad28b87fcdcd31ea21630ce6f489c36b62c88c",
+  "system_under_test": "argos_api.analyze.run_batch (Phase 1 batch pipeline); predicted set = union of technique_id over every technique candidate of each detection in a case",
+  "transformation": "synthetic-timestamp-v1",
+  "transformed": {
+    "cases": 22,
+    "cases_with_parsed_events": 22,
+    "exact_match": {
+      "denominator": 22,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 10,
+      "undefined": null,
+      "value": 0.45454545454545453
+    },
+    "false_negatives": 16,
+    "false_positives": 2,
+    "input": "transformed",
+    "micro_f1": {
+      "undefined": null,
+      "value": 0.30769230769230765
+    },
+    "micro_precision": {
+      "denominator": 6,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 4,
+      "undefined": null,
+      "value": 0.6666666666666666
+    },
+    "micro_recall": {
+      "denominator": 20,
+      "interval": null,
+      "interval_withheld": null,
+      "numerator": 4,
+      "undefined": null,
+      "value": 0.2
+    },
+    "per_case": [
+      {
+        "case_id": "original-brute-force",
+        "exact_match": false,
+        "expected": [
+          "T1003.008",
+          "T1041",
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1003.008",
+          "T1041"
+        ],
+        "false_positives": [
+          "T1071",
+          "T1571"
+        ],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [
+          "T1071",
+          "T1078",
+          "T1110",
+          "T1571"
+        ],
+        "true_positives": 2
+      },
+      {
+        "case_id": "original-insider",
+        "exact_match": false,
+        "expected": [
+          "T1005",
+          "T1052"
+        ],
+        "false_negatives": [
+          "T1005",
+          "T1052"
+        ],
+        "false_positives": [],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "original-beacon",
+        "exact_match": true,
+        "expected": [
+          "T1071"
+        ],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 6,
+        "parsed_events": 6,
+        "predicted": [
+          "T1071"
+        ],
+        "true_positives": 1
+      },
+      {
+        "case_id": "normal-login",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "ssh-block",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "different-accounts",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "different-sources",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "same-account-source",
+        "exact_match": false,
+        "expected": [
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1078",
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "success-before-failure",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "missing-identity",
+        "exact_match": false,
+        "expected": [
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "unrelated-port",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "long-port-prefix",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "same-outbound-port",
+        "exact_match": false,
+        "expected": [
+          "T1041"
+        ],
+        "false_negatives": [
+          "T1041"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-mounted",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-transfer",
+        "exact_match": false,
+        "expected": [
+          "T1052"
+        ],
+        "false_negatives": [
+          "T1052"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "usb-ejected",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "beacon-hostname",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "explicit-beacon-alert",
+        "exact_match": true,
+        "expected": [
+          "T1071"
+        ],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [
+          "T1071"
+        ],
+        "true_positives": 1
+      },
+      {
+        "case_id": "clean-dns",
+        "exact_match": true,
+        "expected": [],
+        "false_negatives": [],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "file-download",
+        "exact_match": false,
+        "expected": [
+          "T1005"
+        ],
+        "false_negatives": [
+          "T1005"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "password-file",
+        "exact_match": false,
+        "expected": [
+          "T1003.008"
+        ],
+        "false_negatives": [
+          "T1003.008"
+        ],
+        "false_positives": [],
+        "lines": 1,
+        "parsed_events": 1,
+        "predicted": [],
+        "true_positives": 0
+      },
+      {
+        "case_id": "case-insensitive",
+        "exact_match": false,
+        "expected": [
+          "T1078",
+          "T1110"
+        ],
+        "false_negatives": [
+          "T1078",
+          "T1110"
+        ],
+        "false_positives": [],
+        "lines": 2,
+        "parsed_events": 2,
+        "predicted": [],
+        "true_positives": 0
+      }
+    ],
+    "true_positives": 4
+  }
+}

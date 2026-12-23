@@ -102,10 +102,16 @@ class Platform:
     def run_scenario(self, scenario_id: str, seed: int | None = None) -> SimulationInfo:
         if scenario_id not in list_scenarios():
             raise UnknownRecordError("scenario not found")
+        return self.run_spec(load_scenario(scenario_id), seed)
+
+    def run_spec(self, spec: ScenarioSpec, seed: int | None = None) -> SimulationInfo:
+        """Run an already-loaded spec. ``run_scenario`` uses this for bundled scenarios; the
+        evaluation harness uses it for variant specs loaded from files, which the API never
+        lists. Simulation is the same either way."""
         with self.lock:
             self._reset()
             self.generation_id = self._generation_ids()
-            self.spec = load_scenario(scenario_id)
+            self.spec = spec
             self.simulator = Simulator(self.spec, seed=seed)
             self._ingest(self.simulator.run_script())
             return self.info()

@@ -1,0 +1,30 @@
+# Development variant of family admin_typo (environment B). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-typo-02
+title: A user mistypes their password twice, then logs in
+description: >-
+  A user mistypes their password twice, then logs in.
+default_seed: 1
+start: "2026-07-14T08:00:00Z"
+duration_minutes: 180
+hosts:
+  - {hostname: app-01, ip: 10.1.0.11, destinations: [151.101.65.69, 13.107.42.14, 104.16.133.229]}
+  - {hostname: app-02, ip: 10.1.0.12, destinations: [151.101.65.69, 104.16.133.229]}
+  - {hostname: db-02, ip: 10.1.0.21, destinations: [52.94.237.10]}
+  - {hostname: fs-02, ip: 10.1.0.31, destinations: [13.107.42.14]}
+  - {hostname: build-01, ip: 10.1.0.41, destinations: [140.82.113.4, 151.101.65.69, 104.16.133.229, 13.107.42.14]}
+users:
+  - {name: ops, workstation_ip: 10.1.0.60, hosts: [app-01, app-02, db-02, fs-02, build-01]}
+  - {name: dana, workstation_ip: 10.1.0.61, hosts: [app-01, fs-02]}
+  - {name: erik, workstation_ip: 10.1.0.62, hosts: [db-02, app-02]}
+  - {name: fatima, workstation_ip: 10.1.0.63, hosts: [fs-02]}
+  - {name: gwen, workstation_ip: 10.1.0.64, hosts: [build-01, app-01]}
+  - {name: hiro, workstation_ip: 10.1.0.65, hosts: [app-02, db-02]}
+background: {login_mean_interval_minutes: 25, single_typo_probability: 0.1, outbound_mean_interval_seconds: 90}
+actors:
+  - type: admin_typo
+    start_offset_minutes: 80
+    user: dana
+    target_host: fs-02
+    failed_attempts: 2
+    retry_interval_seconds: [5, 15]

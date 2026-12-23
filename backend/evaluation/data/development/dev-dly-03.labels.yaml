@@ -1,0 +1,7 @@
+# Evaluation labels for dev-dly-03. Read only by argos_evaluation.
+variant_id: dev-dly-03
+family: delayed_delivery
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise, required_actions: [[block_ip, 194.26.29.77]], valid_insufficient_actions: [[block_ip, 194.26.29.10], [disable_account, sysop]]}  # brute_force_c2
+  actor-1: {malicious: false, expected_hypothesis: user_typo}  # admin_typo

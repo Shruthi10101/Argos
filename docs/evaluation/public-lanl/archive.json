@@ -1,0 +1,50 @@
+{
+  "dataset": "LANL Comprehensive, Multi-Source Cyber-Security Events (cyber1)",
+  "citation": "A. D. Kent, Comprehensive, Multi-Source Cybersecurity Events, Los Alamos National Laboratory, doi:10.17021/1179829, 2015",
+  "license": "CC0 1.0",
+  "source": "csr.lanl.gov/data/cyber1 (data-fence download; the access token in the download URL is not recorded)",
+  "acquired": "2026-12-23, by the owner; stored outside the repository",
+  "published_by_lanl": {
+    "checksums": "none published",
+    "per_file_counts": "none published",
+    "listed_sizes": {
+      "auth.txt.gz": "7.2G",
+      "redteam.txt.gz": "4.8K"
+    },
+    "span": "58 consecutive days, epoch 1, 1-second resolution"
+  },
+  "files": {
+    "auth.txt.gz": {
+      "bytes": 7626505158,
+      "sha256": "9c6b0cc261b0edd19324f6fd1839743224938a7f644ed202ca70bd70a89bf672"
+    },
+    "redteam.txt.gz": {
+      "bytes": 4846,
+      "sha256": "606635837c684ad11e464075ecf97bc5df325ff7d7f64614d2d8c8af18051669"
+    }
+  },
+  "integrity": {
+    "auth.txt.gz": "full decompression with gzip's CRC-32 and length check: pipeline status 0",
+    "redteam.txt.gz": "gzip -t: ok"
+  },
+  "auth_profile": {
+    "records": 1051430459,
+    "decompressed_bytes": 73413019178,
+    "time_min": 1,
+    "time_max": 5011199,
+    "out_of_order_records": 0,
+    "records_without_9_fields": 0,
+    "logon_orientation_records": 468170253,
+    "longest_line_bytes": 120,
+    "hours_with_records": 1392,
+    "pass_seconds": 4399,
+    "command": "backend/scripts/lanl_profile_auth.sh RAW OUT (pass run from a byte-identical copy of lanl_profile_auth.awk before it was committed)"
+  },
+  "redteam_profile": {
+    "records": 749,
+    "distinct_lines": 715,
+    "fields": 4,
+    "time_min": 150885,
+    "time_max": 2557047
+  }
+}

@@ -1,0 +1,6 @@
+# Evaluation labels for dev-upd-03. Read only by argos_evaluation.
+variant_id: dev-upd-03
+family: software_updater
+split: development
+actors:
+  actor-0: {malicious: false, expected_hypothesis: null}  # software_updater; no hypothesis template models it

@@ -1,0 +1,28 @@
+# Development variant of family payroll_export (environment A). Evaluation only: the
+# API never lists this file. Labels: the .labels.yaml file next to it.
+scenario_id: dev-pay-01
+title: A finance user exports one payroll file to the bank
+description: >-
+  A finance user exports one payroll file to the bank.
+default_seed: 1
+start: "2026-06-28T00:00:00Z"
+duration_minutes: 180
+hosts:
+  - {hostname: srv-web-01, ip: 10.0.0.12, destinations: [151.101.1.69, 140.82.112.3, 104.16.132.229]}
+  - {hostname: srv-db-01, ip: 10.0.0.20, destinations: [151.101.1.69, 52.94.236.248]}
+  - {hostname: srv-files-01, ip: 10.0.0.30, destinations: [104.16.132.229]}
+users:
+  - {name: admin, workstation_ip: 10.0.0.34, hosts: [srv-web-01, srv-db-01, srv-files-01]}
+  - {name: alice, workstation_ip: 10.0.0.51, hosts: [srv-web-01, srv-files-01]}
+  - {name: bob, workstation_ip: 10.0.0.52, hosts: [srv-db-01]}
+  - {name: carol, workstation_ip: 10.0.0.53, hosts: [srv-files-01, srv-web-01]}
+background: {login_mean_interval_minutes: 40, single_typo_probability: 0.08, outbound_mean_interval_seconds: 150}
+actors:
+  - type: payroll_export
+    start_offset_minutes: 90
+    user: carol
+    target_host: srv-files-01
+    files: [/finance/payroll/2026-06.csv]
+    destination: bank-sftp
+    exports: 1
+    export_interval_minutes: 60

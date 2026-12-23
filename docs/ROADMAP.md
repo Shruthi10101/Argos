@@ -16,8 +16,9 @@ Acceptance criteria are written so a reviewer can check each one.
 | Phase | Theme | Status |
 | --- | --- | --- |
 | 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
-| 1 | Functional vertical slice (in-process) | **PR #4: review requested changes; remediation on `phase-1-vertical-slice`, awaiting focused re-review** |
-| 2 | Evaluation harness and data integrity | Not started |
+| 1 | Functional vertical slice (in-process) | Approved; merged in `35ccfd4` (PR #4) |
+| 1.5 | Interface redesign (graph-first workspace) | Approved; merged in `6da7126` (PR #5); closed |
+| 2 | Evaluation harness and data integrity | **In progress on `phase-2-evaluation`: specification provisionally approved; first harness milestone implemented; methodology and implementation review pending** |
 | 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
 | 4 | Detection depth (statistical and ML) | Not started |
 | 5 | Investigation depth (stateful hypotheses, retrieval, optional LLM) | Not started |
@@ -310,7 +311,10 @@ action → human approval → simulated execution → verification → resolve.
 **Out of scope:** Kafka, PostgreSQL, Neo4j, ML detectors, the LLM beyond the optional narrative,
 and public datasets.
 
-### Status (review remediation awaiting focused re-review)
+### Status (merged)
+
+Approved and merged in `35ccfd4` (PR #4). The history below is kept as the review record.
+
 
 Implemented on branch `phase-1-vertical-slice` (PR #4), based on `7f6d1c0`. Original code commits
 are `f20eaab` (workspace and domain), `78e46b0` (API and `/analyze`), `2fc7d9c` (dashboard) and
@@ -559,19 +563,172 @@ watermark (Phase 3); approver identity is self-declared.
   including the negative cases, into the development split. Reuse its evaluation calculations
   (per-case TP/FP/FN, micro P/R/F1, exact match) and benchmarking concepts (warm-up, nearest-rank
   percentiles, provenance, opt-in `--live` guard, no sensitive output). Then close PR #2.
-- **Frontend increment:** a read-only metrics page that renders committed harness output.
+- ~~**Frontend increment:** a read-only metrics page that renders committed harness output.~~
+  **Deferred** (owner, 2026-12-21). Phase 2 produces machine-readable JSON and generated Markdown
+  reports instead.
+
+### Revisions approved by the owner (2026-12-21)
+
+The full methodology is [EVALUATION.md](EVALUATION.md). It is the authority for metric
+definitions, splits, leakage controls, label formats and protocols.
+
+- **Held-out authorship:** Codex independently authors the held-out scenario variants after the
+  development specifications and the methodology are frozen. Nothing is tuned against held-out
+  cases. Once held-out results are exposed, that set is consumed for model selection, and a fresh
+  independent final test set is created when one is needed.
+- **PR #2 fixtures:** deterministic timestamp insertion (`synthetic-timestamp-v1`) is approved.
+  Original fixtures and labels are preserved byte for byte, the transformation is recorded,
+  original and transformed results are reported separately, and reports disclose that synthetic
+  timestamps cannot validate temporal detection quality.
+- **Public dataset:** OTRF Security-Datasets, Splunk attack_data, LANL and CIC-IDS are compared
+  from authoritative documentation on licence, size, labels, schema compatibility, evaluation
+  suitability and reproducibility. The most suitable is recommended. Nothing is downloaded before
+  owner approval.
+- **Metrics dashboard:** deferred (see Scope).
+- **PR #2 closure:** the owner closes PR #2 on GitHub after the fixture port is verified and
+  merged.
+- **Live LLM evaluation:** deferred entirely until explicitly authorised. The CLI has no live mode.
+- **No behaviour changes:** the Phase 1.5 implementation (`6da7126`) and its tests are preserved,
+  and baselines are taken on it before any detection change.
+- **Branch and gates:** one branch, `phase-2-evaluation`, with one logical commit group per
+  sub-step. Three review gates:
+  - **A:** the evaluation specification, before implementation;
+  - **B:** the harness, scenario library and public dataset adapter, before baseline execution;
+  - **C:** the final baseline results and a reproducibility review.
+
+| Step | Content | Gate |
+| --- | --- | --- |
+| 2.0 | Roadmap status correction; EVALUATION.md | A |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`). **Reconciliation after the report at `d856213`** (2026-12-22): verification defects kept as strict regression cases (`6b26c4c`); held-out runs bound to the sealed seed set and the frozen revision (`43f4e9f`). **Reviewer guidance reconciled** (2026-12-22): response rubric and hand-calculated examples (`598278e`); bootstrap resample counts and exposure result digests (`820558a`); [benchmark at `ca9147b`](evaluation/README.md#development), schema v8 | B |
+| 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
+| 2.3 | PR #2 fixture port and technique-mapping evaluation. **Done** (2026-12-22, `82950be`): 22 cases and 3 sample files byte for byte with hash checks, `synthetic-timestamp-v1`, [original and transformed results](evaluation/README.md#pr2-fixtures). PR #2 itself untouched | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource controls reconciled with the reviewer's specification (`ca9147b`). **Public LANL evaluation done** (2026-12-23, `806dd7d`): archive verified, labels qualified, pilots measured, one pre-committed window, both modes run; adapter version 3 accepts the archive's `Fail` (`dfe86a5`); [results](evaluation/public-lanl/README.md) | B |
+| 2.5 | Baselines: development, public, held-out (once) | C |
+
+**Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
+benchmark independently reproduced, production behaviour preserved. Three corrections, made in
+one separate commit:
+
+- Blocking: duplicate YAML keys in scenario specs (bundled and file-based, at any depth) were
+  read last-wins. Specs are now parsed with the duplicate-key loader before normal parsing and
+  refused before any simulation, even when correctly rehashed; production ingestion is unchanged.
+- The keyboard browser test raced React Flow: nodes exist before they are visible and focusable.
+  The test now waits for visibility, focuses the node and asserts it owns document focus before
+  pressing Enter or Space, with no fixed sleeps or retries.
+- Statistical dependence: variants share one seed list, and same-seed runs share random streams.
+  Wilson intervals are withheld in strata that pool several variants (EVALUATION.md §8.2).
+
+**Open review points for gate B** (raised by the implementer):
+
+- 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
+  defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).
+- 2.1: claimed behaviours are expressed as ground-truth phases, a proxy for finer behaviour labels.
+- 2.1 and 2.4: **the reviewer's two reports** (the implementation guidance and the Gate B
+  review of `83ca39a`) were received on 2026-12-22 and reconciled:
+  - the hand-calculated examples (guidance §3.3–§3.7) are regression tests, and the response
+    rubric follows them (`598278e`);
+  - the LANL adapter follows the reviewer's specification, with deliberate differences recorded
+    in EVALUATION.md §3.5 (`ca9147b`);
+  - the Gate B blocker and both non-blocking findings were already resolved in `a6f77e1`:
+    duplicate YAML keys (H1), the keyboard test race (M2), and cross-variant dependence (M1,
+    with paired Wilson intervals withheld and the seed-clustered bootstrap's qualification).
+- 2.1: **new finding from the aligned rubric.** In `dev-mix-02`, seeds 2, 7 and 10, the required
+  path's verification passed while another malicious actor in the same incident kept
+  succeeding (6 successful connections each). Actor-1 was merged into actor-0's incident. The
+  focal resolution is correct, but the incident-wide verification is not (guidance §3.6).
+  Reported, not fixed. The owner classified it as a release-readiness defect under Phase 6 (3
+  strict regression cases).
+- Outstanding non-blocking items from the reviewer's guidance, not built in Phase 2:
+  - *Public data (Decision A):* **done for LANL** (2026-12-23,
+    [public LANL evaluation](evaluation/public-lanl/README.md)). The owner acquired `auth.txt.gz`
+    and `redteam.txt.gz`. The outstanding checks were settled on the archive:
+    - integrity verified and provenance recorded;
+    - labels qualified (731 of 749 unique; the source and destination accounts agree on every
+      match);
+    - the reviewer's days 1–33 / 34–58 split was dropped, because no labels fall after day 30;
+    - pilots of 10,000, 100,000 and 1,000,000 records measured memory and time;
+    - one window (hours 212–213) was chosen by a pre-committed rule within a memory-derived
+      budget.
+    Results: known-compromise coverage 0/86 in native and projection modes, explained by the
+    login rule's precondition (no red-team logon is preceded by three failures). The Splunk
+    captures are not acquired. OTRF licensing needs clarifying only if that collection is
+    chosen. CIC datasets are deferred until a network detector consumes them.
+  - *Held-out manifest format* (guidance §4.3): the proposal's `protocol_version`,
+    `simulator_revision`, `seed_policy` and per-variant `structural_sha256` and
+    `shift_dimensions` are not in the manifest, and the exposure record lacks
+    `sealed_revision`, `first_exposed_at` and `exposure_reason`.
+    - What is enforced: the frozen revision at run time (`--frozen-revision`), structural
+      separation at sealing, and the exposure history with result digests.
+    - To be settled with the reviewer when the held-out set is authored.
+  - *Statistics* (guidance §4.5): the bootstrap resamples seed clusters, because variants share
+    seeds.
+    - A variant-then-run bootstrap needs at least 10 variants per stratum; families have 3.
+    - A paired comparison between revisions is not implemented.
+    - Both are for the statistical reporting milestone.
+  - *Partial observability* (guidance §4.1, §4.6): no development variant limits telemetry, so
+    the "incomplete observation" class has no cases yet.
+- 2.1: verification of the held-out gate (2026-12-22) found three gaps, now closed in
+  `43f4e9f`. A `--seeds` override was accepted, no code revision was required, and `--timings`
+  ran held-out variants ungated and unrecorded.
+- 2.1, 2.4: **Codex's final implementation review of `d88a52d`** (2026-12-23) raised five
+  findings, resolved in `645b9b1`, `451ce17` and `01c19fe` (EVALUATION.md §3.3, §3.5, §8.2):
+  - H1, frozen inputs: data paths are normalised, contained and free of symbolic links. Every
+    sealed input is checked against its committed bytes at the frozen revision. Git failures
+    refuse, and the check repeats before the exposure is recorded.
+  - H2, exposure journal: each gate run retains its canonical result and writes a receipt.
+    The journal is verified against the receipt as committed, so a changed final entry,
+    truncation, a changed result digest or a missing retained result is refused.
+  - M1, LANL accounting: each coverage ratio keeps one unit (events or records), and repeated
+    red-team tuples are reported.
+  - M2, LANL resources: lines, decompressed bytes, events, red-team records and diagnostics are
+    bounded; exceeding any refuses the evaluation.
+  - M3, dependence: action-level Wilson intervals are withheld when a run contributes several
+    actions.
+- 2.4: `duplicate_records_removed` is reported for every LANL result. With one `auth.txt` file
+  read once, no event ID can repeat, so it can only be non-zero when the same records are
+  offered twice. Cross-file overlap (for example overlapping extracts) has different positions,
+  so it is kept and disclosed as repeated identical records, not removed.
+- 2.4: the projection compatibility experiment shows the gap it bridges. On the synthetic
+  fixture, native red-team recall is 0.0 and projected recall is 1.0, because the Phase 1 login
+  rule needs a source IP. Closing that gap natively (a hostname-keyed login rule) is detection
+  work for a later phase, not Phase 2.
+- 2.1: response evaluation found a **false verification of containment**: in `dev-mix-02`
+  (seeds 14 and 16) the insufficient path's verification passed while the brute-force implant
+  kept beaconing (10 successful connections in the window). Per-action verification also marks
+  60 no-attempt actions `verified`. Both are reported, not fixed (Phase 2 changes no production
+  behaviour). They are recorded as release-readiness defects under Phase 6 and kept as strict
+  expected-failure regression cases in `backend/tests/evaluation/test_response_defects.py`.
+- 2.1: no simulated control stops file access or USB transfers, so insider actors carry no
+  response labels and their paths are not runnable. Modelling such a control would change the
+  simulator and is out of scope here.
+- 2.2: the development benchmark shows grouping and verdict errors in mixed runs (`dev-mix-03`),
+  and the beacon detector failing under delayed delivery (`dev-dly-02`). Neither is fixed in
+  Phase 2, which changes no detection behaviour; both are inputs for the owner's later-phase
+  targets.
+- 2.2: insider exfiltration and payroll export have no detector, and standalone C2 and software
+  updates have no hypothesis template; their results are reported as gaps.
 
 ### Acceptance criteria
 
-- The harness reports every metric family in ARCHITECTURE §11.3 that applies by then: detection
-  P/R/F1 at event and incident level, false positives per benign entity-day, look-alike false
-  positive rate, time-to-detect, incident grouping, hypothesis top-1, and verification outcome.
-- Running the same command twice gives identical metric values (wall-clock timings excluded).
+Superseded by [EVALUATION.md §12](EVALUATION.md#12-phase-2-acceptance-criteria). In summary:
+
+- The harness reports the metrics EVALUATION.md §7 defines:
+  - event-level detection, kept separate from contextual citations;
+  - one-to-one incident matching;
+  - grouping purity and completeness;
+  - background and look-alike false positives;
+  - time to detect alongside misses;
+  - verdicts and hypothesis top-1;
+  - technique mapping;
+  - response pairs;
+  - containment and verification.
+- Running the same command twice gives identical results (timings excluded).
 - **Baselines are committed:** the Phase 1 slice on the development split, the held-out split,
   and the public dataset, each labelled with its source. No thresholds are set before the first
   baseline exists. **The owner sets the target thresholds for later phases from this baseline.**
-- Leakage tests fail if detection or investigation code imports `evaluation`, reads label files,
-  or references scenario IDs.
+- Leakage tests fail if detection or investigation code imports `evaluation`, reads label files
+  at run time, or references scenario or dataset IDs.
+- No detection, investigation, response or verification behaviour changes in Phase 2.
 
 ---
 
@@ -691,6 +848,67 @@ tests.
   - An insufficient action leads to failed verification.
   - An attacker pivot is detected as reappearance.
 - Verification correctness is reported by the harness: true resolution vs. a false "resolved".
+- The three release-readiness defects below are fixed. All 65 regression cases in
+  `backend/tests/evaluation/test_response_defects.py` pass with their `xfail` markers removed,
+  and their pinning tests still pass:
+  - no false verification of containment (2 cases);
+  - no action marked `verified` without a tested attacker attempt (60 cases);
+  - no incident resolved while another malicious actor in it is still succeeding (3 cases).
+- On the development benchmark, the reviewer-aligned measures reach zero:
+  - `false_verification_of_containment` on both paths;
+  - `unsupported_among_verified` among verified actions;
+  - `passed_with_residual` on both paths.
+
+### Release-readiness defects (found in Phase 2, not fixed there)
+
+Found by the Phase 2 response evaluation on the development split
+([benchmark at `3c49553`](evaluation/README.md#development), EVALUATION.md §7.11). Phase 2
+changes no response or verification behaviour, so all three are preserved as regression cases in
+`backend/tests/evaluation/test_response_defects.py`. Each case asserts the correct behaviour and
+is marked `xfail(strict=True)`. It starts failing as soon as the defect is fixed, so the marker
+has to come off and the case then guards the fix. Argos is not release-ready while any of
+them remains.
+
+1. **False verification of containment (2 runs).** In `dev-mix-02`, seeds 14 and 16, on the
+   insufficient path (approved: block the brute-force source, disable the targeted account),
+   verification passes. The brute-force actor's implant still makes 10 successful connections
+   to its C2 address (185.100.87.41) in the verification window. The cause, seen in both runs:
+   that actor's detections for 185.100.87.41 join the other actor's C2 incident, not its own
+   login incident. The first-seen-destination detection also cites a background user's event.
+   The login incident therefore holds only the login detection. Verification checks the C2
+   channels already in the incident, the login source and new detections, so it never checks
+   that address and passes. In seed 15 of the same variant the channel joins the login
+   incident, and verification correctly fails.
+2. **Untested actions marked `verified` (60 actions).** On the insufficient path,
+   `disable_account` is marked `verified` even though no malicious event in the window acts on
+   the account. In the cases inspected (`brute_force_c2` seed 1, `dev-mix-02` seed 1), the
+   only event behind the verdict is one legitimate background login to that account, refused
+   by the disable. That shows the account is disabled, not that the attacker was stopped. All
+   60 are `disable_account` on the first scripted actor:
+   - `brute_force_c2` 7 (seeds 1, 3, 4, 8, 12, 17, 19);
+   - `dev-cbf-02` 12 (2, 3, 4, 6, 7, 12, 13, 14, 15, 17, 18, 20);
+   - `dev-cbf-03` 5 (1, 13, 17, 19, 20);
+   - `dev-dly-01` 7 (1, 3, 4, 8, 12, 17, 19);
+   - `dev-dly-03` 5 (1, 13, 17, 19, 20);
+   - `dev-mix-01` 9 (1, 3, 4, 12, 14, 16, 18, 19, 20);
+   - `dev-mix-02` 15 (1, 2, 3, 6, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 20).
+
+   The correct outcome is `unverified` (no attacker attempt tested). Another 220 no-attempt
+   actions are already reported as `unverified`. With the reviewer-aligned metrics this shows as
+   unsupported verification among verified actions: 60/60 on the insufficient path.
+
+3. **Incident-wide verification passes with another attacker still active (3 runs).**
+   Classified by the owner on 2026-12-22; found by the reviewer-aligned metrics
+   ([benchmark at `ca9147b`](evaluation/README.md#development)).
+   - In `dev-mix-02`, seeds 2, 7 and 10, on the required path, actor-1 is merged into actor-0's
+     incident.
+   - Blocking actor-0's C2 address contains actor-0, and verification passes. Meanwhile
+     actor-1 makes 6 successful connections to 91.243.44.12 in each window.
+   - The focal resolution is correct, but the incident-wide verification is not (reviewer
+     guidance §3.6). The benchmark reports it as passed despite residual activity: 3/138 on
+     the required path.
+   - The correct outcome is a failed verification, so the incident is not resolved while an
+     attacker in it is still active.
 
 ---
 
@@ -724,3 +942,15 @@ tests.
 | 2026-12-21 | Phase 0 approved by Codex and merged (`7f6d1c0`); Phase 1 started on `phase-1-vertical-slice` | Owner |
 | 2026-12-21 | `/analyze` becomes deterministic (no key needed); the LLM narrative is opt-in (`llm_narrative`) and labelled | Owner (Phase 1 brief); implemented |
 | 2026-12-21 | Codex review of PR #4 (`414689d`) requested changes H1–H4, M1–M3; C2-block interpretation accepted; M4 reconsideration implemented as a new superseding action | Owner; remediation in `cac1c0b`, `12949e9` |
+| 2026-12-21 | Phase 1 approved and merged (`35ccfd4`, PR #4) | Owner |
+| 2026-12-21 | Phase 1.5 interface redesign approved and merged (`6da7126`, PR #5); closed, not to be reopened in Phase 2 | Owner |
+| 2026-12-21 | Phase 2: Codex authors held-out variants after the spec freeze; held-out sets are consumed once exposed | Owner |
+| 2026-12-21 | Phase 2: deterministic timestamp insertion for PR #2 fixtures, with originals preserved and disclosure | Owner |
+| 2026-12-21 | Phase 2: public dataset chosen by documented comparison of OTRF, Splunk attack_data, LANL and CIC-IDS; no download before approval | Owner |
+| 2026-12-21 | Phase 2: metrics dashboard deferred; JSON and Markdown reports instead; live LLM evaluation deferred | Owner |
+| 2026-12-21 | Phase 2: one branch (`phase-2-evaluation`), three review gates (spec, harness, baselines); owner closes PR #2 after the port merges | Owner |
+| 2026-12-22 | LANL: native-hostname evaluation is the primary telemetry-faithful mode; deterministic private-address projection is a separately reported compatibility experiment; projected addresses are never evidence of external origin; native and projected results are never pooled; genuine repeated authentications are preserved, only confirmed duplicates removed, overlap disclosed; both modes tested on local fixtures, no acquisition yet | Owner; applied in `27b9b16` |
+| 2026-12-22 | The two false containment verifications and 60 untested actions are release-readiness defects for the response-engine phase (Phase 6), preserved as regression cases | Owner; recorded in `6b26c4c` |
+| 2026-12-22 | The three residual-activity verification failures (`dev-mix-02` seeds 2, 7, 10) are release-readiness defects for Phase 6, preserved as strict regression cases; Phase 6 acceptance updated | Owner |
+| 2026-12-23 | LANL adapter correction authorised: `Fail` and `Failure` are both a failed authentication; other unknown results still refused. The public benchmark uses the corrected revision; the synthetic baselines stay frozen at `efd95eb` | Owner; applied in `dfe86a5` |
+| 2026-12-23 | Public LANL evaluation approved and run: native hostnames primary, private-address projection as a separate experiment, about 8 GiB memory budget, windows never chosen from detector results | Owner; results at `806dd7d` |

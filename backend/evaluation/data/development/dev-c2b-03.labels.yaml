@@ -1,0 +1,6 @@
+# Evaluation labels for dev-c2b-03. Read only by argos_evaluation.
+variant_id: dev-c2b-03
+family: c2_beaconing
+split: development
+actors:
+  actor-0: {malicious: true, expected_hypothesis: null, required_actions: [[block_ip, 103.75.190.11]]}  # c2_beacon; no hypothesis template models it
