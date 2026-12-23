@@ -15,8 +15,11 @@ is present. Tests exercise these checks on throwaway manifests in temporary dire
   identifiers, titles, seeds and names are removed.
 * **Sealed execution**: a held-out run needs ``--phase-gate``, a sealed (or exposed) manifest
   whose files are committed and unmodified, matching status and exposure history, and a clean
-  integrity check. The run appends to the exposure history before its result is returned;
-  results on an already-exposed identity are marked post-exposure.
+  integrity check. It runs exactly the sealed seed set (no override, no subset) and only at the
+  frozen revision approved for the gate (``--frozen-revision``, a full commit SHA), which must be
+  the checked-out commit with a clean working tree. The run appends to the exposure history
+  before its result is returned; results on an already-exposed identity are marked
+  post-exposure.
 """
 
 from __future__ import annotations
@@ -24,7 +27,8 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
-from collections.abc import Iterable
+import re
+from collections.abc import Iterable, Sequence
 from datetime import date
 from pathlib import Path
 
@@ -46,6 +50,7 @@ from argos_evaluation.manifest import (
 )
 
 HELD_OUT_MIN_SEED = 10001
+FULL_SHA = re.compile(r"[0-9a-f]{40}")
 GENESIS = "0" * 64
 IDENTITY_FIELDS = ("split", "seeds", "variants")
 
@@ -292,9 +297,20 @@ def mark_exposed(split: Split, data: Path = DATA) -> Manifest:
 
 
 def check_gate_ready(
-    manifest: Manifest, *, phase_gate: bool, dirty_paths: Iterable[str], data: Path = DATA
+    manifest: Manifest,
+    *,
+    phase_gate: bool,
+    dirty_paths: Iterable[str],
+    seeds: Sequence[int] | None,
+    frozen_revision: str | None,
+    commit: str,
+    data: Path = DATA,
 ) -> int:
-    """Every condition for running a held-out split; returns prior exposures of this data."""
+    """Every condition for running a held-out split; returns prior exposures of this data.
+
+    ``seeds`` is the caller's override (``None`` runs the manifest's); ``commit`` and
+    ``dirty_paths`` describe the checked-out tree."""
+    dirty_paths = tuple(dirty_paths)
     if not phase_gate:
         raise ManifestError("held-out evaluation runs only at a phase gate (--phase-gate)")
     if manifest.status not in ("sealed", "exposed"):
@@ -311,4 +327,21 @@ def check_gate_ready(
     )
     if touched:
         raise ManifestError(f"sealed files are uncommitted or modified: {touched}")
+    if manifest != load_manifest(manifest.split, data):
+        raise ManifestError("a held-out run uses the committed sealed manifest, unaltered")
+    if seeds is not None and set(seeds) != set(manifest.seeds.values()):
+        raise ManifestError("a held-out run uses exactly the sealed seed set (no override)")
+    if frozen_revision is None:
+        raise ManifestError(
+            "held-out evaluation needs the frozen revision approved for the gate "
+            "(--frozen-revision)"
+        )
+    if not FULL_SHA.fullmatch(frozen_revision):
+        raise ManifestError("the frozen revision must be a full 40-character commit SHA")
+    if commit != frozen_revision:
+        raise ManifestError("the checked-out commit is not the frozen revision")
+    if dirty_paths:
+        raise ManifestError(
+            "the working tree differs from the frozen revision (uncommitted changes)"
+        )
     return check_exposure_consistency(manifest, data)

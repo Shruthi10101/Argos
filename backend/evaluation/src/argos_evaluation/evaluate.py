@@ -46,6 +46,7 @@ def evaluate(
     manifest: Manifest | None = None,
     data: Path = DATA,
     phase_gate: bool = False,
+    frozen_revision: str | None = None,
 ) -> EvaluationResult:
     manifest = manifest or load_manifest(split, data)
     if manifest.split != split:
@@ -53,9 +54,15 @@ def evaluate(
     chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
     prior_exposures = 0
     if split == "held-out":  # every safeguard before any simulation (§3.3)
-        _, _, dirty_paths = provenance.git_state()
+        head, _, dirty_paths = provenance.git_state()
         prior_exposures = heldout.check_gate_ready(
-            manifest, phase_gate=phase_gate, dirty_paths=dirty_paths, data=data
+            manifest,
+            phase_gate=phase_gate,
+            dirty_paths=dirty_paths,
+            seeds=seeds,
+            frozen_revision=frozen_revision,
+            commit=head,
+            data=data,
         )
         development = load_manifest("development", data)
         heldout.check_split_integrity(
@@ -166,7 +173,11 @@ def nearest_rank(values: Sequence[float], percentile: float) -> float:
 
 
 def measure(split: Split, *, seeds: Sequence[int] | None, repetitions: int) -> Timings:
-    """Pipeline time for the whole split (run + observe; scoring excluded), one warm-up first."""
+    """Pipeline time for the whole split (run + observe; scoring excluded), one warm-up first.
+    Never on held-out data: only a gated evaluation runs it, and timings would be unrecorded
+    runs."""
+    if split == "held-out":
+        raise ManifestError("timings never run on held-out data")
     manifest = load_manifest(split)
     chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
     found = variants(manifest)

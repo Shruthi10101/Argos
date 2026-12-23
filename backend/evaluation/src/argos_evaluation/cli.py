@@ -7,7 +7,9 @@
     argos compare A/result.json B/result.json   # identical apart from provenance?
     argos fixtures [--out DIR]                  # PR #2 technique mapping, original and transformed
 
-Held-out evaluation needs ``--phase-gate`` and a sealed manifest; none exists yet. There is no
+Held-out evaluation needs ``--phase-gate``, ``--frozen-revision SHA`` (the full commit approved
+for the gate, checked out with a clean tree), the sealed seed set and a sealed manifest; none
+exists yet. Timings never run on held-out data. There is no
 live LLM mode: ``--live`` is refused. Error messages are fixed strings.
 """
 
@@ -63,6 +65,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--out", type=Path, help="directory for result.json and report.md")
     run.add_argument("--timings", type=int, default=0, help="also time N repetitions")
     run.add_argument("--phase-gate", action="store_true", help="required for held-out")
+    run.add_argument(
+        "--frozen-revision",
+        metavar="SHA",
+        help="required for held-out: the full commit SHA approved for the gate",
+    )
     run.add_argument("--live", action="store_true", help=argparse.SUPPRESS)
 
     manifest = commands.add_parser("manifest", help="check or refresh split manifests")
@@ -126,9 +133,16 @@ def _eval(args: argparse.Namespace, argv: Sequence[str]) -> int:
     if split == "held-out" and not args.phase_gate:
         print(HELD_OUT_REFUSED, file=sys.stderr)
         return 2
+    if split == "held-out" and args.timings > 0:
+        print("timings never run on held-out data", file=sys.stderr)
+        return 2
     try:
         result = evaluate(
-            split, seeds=args.seeds, command=("argos", *argv), phase_gate=args.phase_gate
+            split,
+            seeds=args.seeds,
+            command=("argos", *argv),
+            phase_gate=args.phase_gate,
+            frozen_revision=args.frozen_revision,
         )
     except (ManifestError, LabelError) as exc:
         print(f"manifest problem: {exc}", file=sys.stderr)

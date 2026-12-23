@@ -12,7 +12,8 @@ from datetime import date
 import pytest
 import yaml
 from argos_evaluation import provenance
-from argos_evaluation.evaluate import evaluate
+from argos_evaluation.cli import main
+from argos_evaluation.evaluate import evaluate, measure
 from argos_evaluation.heldout import (
     check_gate_ready,
     check_split_integrity,
@@ -199,41 +200,92 @@ def test_a_structural_copy_cannot_be_sealed(data):
     assert load_manifest("held-out", data).status == "open"
 
 
+FROZEN = "0123456789abcdef0123456789abcdef01234567"
+
+
+def _gate(manifest, data, **overrides):
+    arguments = {
+        "phase_gate": True,
+        "dirty_paths": (),
+        "seeds": None,
+        "frozen_revision": FROZEN,
+        "commit": FROZEN,
+        "data": data,
+    }
+    return check_gate_ready(manifest, **(arguments | overrides))
+
+
 def test_gate_conditions(data):
     _build(data)
     opened = load_manifest("held-out", data)
     with pytest.raises(ManifestError, match="phase gate"):
-        check_gate_ready(opened, phase_gate=False, dirty_paths=(), data=data)
+        _gate(opened, data, phase_gate=False)
     with pytest.raises(ManifestError, match="must be sealed"):
-        check_gate_ready(opened, phase_gate=True, dirty_paths=(), data=data)
+        _gate(opened, data)
     sealed = seal_manifest("held-out", data)
-    assert check_gate_ready(sealed, phase_gate=True, dirty_paths=(), data=data) == 0
+    assert _gate(sealed, data) == 0
     for dirty in (
         "backend/evaluation/data/manifests/held-out.yaml",
         "backend/evaluation/data/held-out/",
     ):
         with pytest.raises(ManifestError, match="uncommitted or modified"):
-            check_gate_ready(sealed, phase_gate=True, dirty_paths=(dirty,), data=data)
+            _gate(sealed, data, dirty_paths=(dirty,))
+
+
+def test_a_gate_run_uses_exactly_the_sealed_seed_set(data):
+    _build(data, seeds=(10001, 10003))
+    sealed = seal_manifest("held-out", data)
+    assert _gate(sealed, data, seeds=None) == 0
+    assert _gate(sealed, data, seeds=[10003, 10001, 10002]) == 0  # the same set, any order
+    for override in ([10001], [10001, 10002], [10001, 10002, 10003, 10004], [1, 2, 3]):
+        with pytest.raises(ManifestError, match="exactly the sealed seed set"):
+            _gate(sealed, data, seeds=override)
+    # Nor can a caller hand in an altered manifest object in place of the committed one.
+    altered = sealed.model_copy(update={"seeds": sealed.seeds.model_copy(update={"last": 10001})})
+    with pytest.raises(ManifestError, match="committed sealed manifest"):
+        _gate(altered, data)
+
+
+def test_a_gate_run_needs_the_frozen_revision_checked_out_and_clean(data):
+    _build(data)
+    sealed = seal_manifest("held-out", data)
+    with pytest.raises(ManifestError, match="--frozen-revision"):
+        _gate(sealed, data, frozen_revision=None)
+    for malformed in ("0123456", FROZEN.upper(), FROZEN + "0", "HEAD", "main"):
+        with pytest.raises(ManifestError, match="full 40-character"):
+            _gate(sealed, data, frozen_revision=malformed)
+    with pytest.raises(ManifestError, match="not the frozen revision"):
+        _gate(sealed, data, commit="f" * 40)
+    with pytest.raises(ManifestError, match="not the frozen revision"):
+        _gate(sealed, data, commit="unknown")  # no git: never treated as frozen
+    with pytest.raises(ManifestError, match="working tree differs"):
+        _gate(sealed, data, dirty_paths=("backend/services/detection/src/x.py",))
 
 
 def test_gate_run_records_exposure_and_requires_acknowledgement(data, monkeypatch):
-    monkeypatch.setattr(provenance, "git_state", lambda: ("abc", False, ()))
+    monkeypatch.setattr(provenance, "git_state", lambda: (FROZEN, False, ()))
     _build(data)
     with pytest.raises(ManifestError, match="must be sealed"):
-        evaluate("held-out", data=data, phase_gate=True, seeds=[10001])
+        evaluate("held-out", data=data, phase_gate=True, frozen_revision=FROZEN)
     seal_manifest("held-out", data)
     with pytest.raises(ManifestError, match="phase gate"):
-        evaluate("held-out", data=data, seeds=[10001])
-    first = evaluate("held-out", data=data, phase_gate=True, seeds=[10001])
+        evaluate("held-out", data=data, frozen_revision=FROZEN)
+    with pytest.raises(ManifestError, match="exactly the sealed seed set"):
+        evaluate("held-out", data=data, seeds=[10001], phase_gate=True, frozen_revision=FROZEN)
+    with pytest.raises(ManifestError, match="--frozen-revision"):
+        evaluate("held-out", data=data, phase_gate=True)
+    assert read_exposures("held-out", data) == []  # every refusal came before any run
+    first = evaluate("held-out", data=data, phase_gate=True, frozen_revision=FROZEN)
     assert first.provenance.prior_exposures == 0
     (entry,) = read_exposures("held-out", data)
     assert entry.dataset_identity == first.provenance.dataset_identity
-    assert entry.commit == "abc"
+    assert entry.commit == FROZEN
+    assert first.provenance.seeds == (10001, 10002)  # the whole sealed set
     # The history now records this data: a sealed manifest no longer matches it.
     with pytest.raises(ManifestError, match="manifest is sealed"):
-        evaluate("held-out", data=data, phase_gate=True, seeds=[10001])
+        evaluate("held-out", data=data, phase_gate=True, frozen_revision=FROZEN)
     mark_exposed("held-out", data)
-    again = evaluate("held-out", data=data, phase_gate=True, seeds=[10001])
+    again = evaluate("held-out", data=data, phase_gate=True, frozen_revision=FROZEN)
     assert again.provenance.prior_exposures == 1  # post-exposure
     assert again.provenance.dataset_identity == first.provenance.dataset_identity
     assert len(read_exposures("held-out", data)) == 2
@@ -250,3 +302,11 @@ def test_no_held_out_data_is_present_in_the_repository():
     assert not (DATA / "manifests" / "held-out.yaml").exists()
     assert not (DATA / "held-out").exists()
     assert not exposure_path("held-out").exists()
+
+
+def test_timings_never_run_on_held_out_data(capsys):
+    with pytest.raises(ManifestError, match="never run on held-out"):
+        measure("held-out", seeds=None, repetitions=1)
+    code = main(["eval", "--split", "held-out", "--phase-gate", "--timings", "1"])
+    assert code == 2
+    assert "never run on held-out" in capsys.readouterr().err

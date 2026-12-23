@@ -137,6 +137,14 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     next run is refused until the manifest is marked `exposed`
     (`argos_evaluation.heldout.mark_exposed`); later results carry `prior_exposures` > 0 and are
     post-exposure.
+  - *Sealed seed set and frozen revision:* a held-out run uses exactly the sealed seed set. A
+    `--seeds` override that differs from it (a subset, a superset or other seeds) is refused,
+    and so is a manifest object that differs from the committed one. The run also needs
+    `--frozen-revision SHA`, the full 40-character commit approved for the gate. That commit
+    must be checked out with a clean working tree, so the evaluated code is exactly the frozen
+    code. `--timings` is refused on held-out data, because timing runs would be unrecorded
+    executions. Every refusal happens before any simulation and before any exposure is
+    recorded (`backend/tests/evaluation/test_heldout_safeguards.py`).
 
 ### 3.4 PR #2 fixtures (development, technique mapping)
 
@@ -944,6 +952,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
+| 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |

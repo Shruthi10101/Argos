@@ -74,8 +74,10 @@ uv run argos fixtures --out DIR                   # PR #2 technique-mapping case
 uv run argos manifest check                       # hashes and semantic validation
 ```
 
-Held-out runs need a sealed manifest and `--phase-gate`; none exists yet. The LANL adapter is
-tested on synthetic files only; no public dataset has been downloaded.
+Held-out runs need a sealed manifest, its exact seed set, `--phase-gate` and
+`--frozen-revision SHA` (the approved commit, checked out with a clean tree); none exists yet.
+The LANL adapter is tested on synthetic files only, in native mode (primary) and private-address
+projection (a separately reported experiment); no public dataset has been downloaded.
 
 ### `/analyze` (pasted logs)
 
