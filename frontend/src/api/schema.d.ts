@@ -163,6 +163,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live
+         * @description Server-Sent Events: ``hello``, then ``update`` per change, ``resync`` if the client
+         *     fell too far behind. Resume with ``Last-Event-ID`` (or ``after``).
+         */
+        get: operations["live_api_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/scenarios": {
         parameters: {
             query?: never;
@@ -570,6 +591,12 @@ export interface components {
         };
         /** GraphOut */
         GraphOut: {
+            /**
+             * Consistent
+             * @description False while the graph projection is behind the incident's latest change (distributed deployment: the graph store is eventually consistent). Always true in-process.
+             * @default true
+             */
+            consistent: boolean;
             /** Edges */
             edges: components["schemas"]["GraphEdgeOut"][];
             /**
@@ -1240,6 +1267,45 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    live_api_live_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+                max_seconds?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description SSE stream */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many open live streams; retry with backoff. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

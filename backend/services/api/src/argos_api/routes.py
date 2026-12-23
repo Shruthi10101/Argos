@@ -7,6 +7,9 @@ Consistency: every handler holds ``platform.lock`` across its command *and* the 
 its response, and returns a deep copy, because FastAPI serialises the returned model after the
 handler (and the lock) has finished, and incidents and actions are mutable domain objects. A
 response therefore always describes one simulation at one moment.
+
+The routes serve either platform (``argos_api.port.InvestigationPlatform``): in-process, or the
+distributed one (Phase 3), which may also answer 503 when a backing service does not respond.
 """
 
 from __future__ import annotations
@@ -14,7 +17,6 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 
-from argos_core.ports import EventStore
 from argos_core.records import Action, AuditRecord, Incident
 from argos_core.transitions import ActionStatus, InvalidTransitionError, InvestigationState
 from argos_ingestion.scenario import BruteForceC2Actor
@@ -22,7 +24,13 @@ from argos_investigation.workflow import ApprovalError, Investigator, UnknownRec
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from argos_api.platform import NoSimulationError, Platform, StaleSimulationError
+from argos_api.platform import (
+    NoSimulationError,
+    Platform,
+    ServiceUnavailableError,
+    StaleSimulationError,
+)
+from argos_api.port import EventLookup, InvestigationPlatform
 from argos_api.projection import SUBGRAPH_DEPTH
 from argos_api.schemas import (
     ActionCreateRequest,
@@ -52,6 +60,8 @@ def _domain_errors() -> Iterator[None]:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ApprovalError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except ServiceUnavailableError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 def _detached[M: BaseModel](model: M) -> M:
@@ -59,7 +69,7 @@ def _detached[M: BaseModel](model: M) -> M:
     return model.model_copy(deep=True)
 
 
-def _generation(platform: Platform) -> str:
+def _generation(platform: InvestigationPlatform) -> str:
     if platform.generation_id is None:
         raise NoSimulationError("no simulation has been started")
     return platform.generation_id
@@ -88,7 +98,7 @@ def _summary(inv: Investigator, incident: Incident) -> IncidentSummary:
     )
 
 
-def _cited_events(inv: Investigator, events: EventStore, incident_id: str) -> list[str]:
+def _cited_events(inv: Investigator, events: EventLookup, incident_id: str) -> list[str]:
     ids: dict[str, None] = {}
     for detection in inv.incident_detections(incident_id):
         ids.update(dict.fromkeys(detection.event_ids))
@@ -102,7 +112,7 @@ def _cited_events(inv: Investigator, events: EventStore, incident_id: str) -> li
     return [i for i in ids if i in events]
 
 
-def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
+def create_router(get_platform: Callable[[], InvestigationPlatform]) -> APIRouter:
     router = APIRouter(prefix="/api", tags=["investigation"])
 
     @router.get("/scenarios", response_model=list[ScenarioOut])
@@ -119,7 +129,7 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
             for s in Platform.scenarios()
         ]
 
-    def _simulation_out(platform: Platform) -> SimulationOut:
+    def _simulation_out(platform: InvestigationPlatform) -> SimulationOut:
         info = platform.info()
         return SimulationOut(**info.__dict__, incident_ids=list(platform.investigator.incidents))
 
@@ -144,7 +154,7 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
             ordered = sorted(inv.incidents.values(), key=lambda i: (i.first_seen, i.incident_id))
             return [_summary(inv, i) for i in ordered]
 
-    def _detail(platform: Platform, incident_id: str) -> IncidentDetail:
+    def _detail(platform: InvestigationPlatform, incident_id: str) -> IncidentDetail:
         inv = platform.investigator
         found = inv.incident(incident_id)
         verdict = inv.verdicts.get(incident_id)
@@ -178,6 +188,7 @@ def create_router(get_platform: Callable[[], Platform]) -> APIRouter:
             return GraphOut(
                 generation_id=_generation(platform),
                 root=incident_id,
+                consistent=platform.graph_consistent(incident_id),
                 nodes=sorted(nodes, key=lambda n: (n.kind.value, n.node_id)),
                 edges=[
                     GraphEdgeOut(
