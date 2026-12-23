@@ -47,21 +47,21 @@ def evaluate(
     data: Path = DATA,
     phase_gate: bool = False,
     frozen_revision: str | None = None,
+    repository: heldout.Repository | None = None,
 ) -> EvaluationResult:
     manifest = manifest or load_manifest(split, data)
     if manifest.split != split:
         raise ManifestError("manifest split differs from the requested split")
     chosen = check_seeds(list(seeds) if seeds is not None else manifest.seeds.values())
     prior_exposures = 0
+    repo = repository or provenance.GitRepository()
     if split == "held-out":  # every safeguard before any simulation (§3.3)
-        head, _, dirty_paths = provenance.git_state()
         prior_exposures = heldout.check_gate_ready(
             manifest,
             phase_gate=phase_gate,
-            dirty_paths=dirty_paths,
             seeds=seeds,
             frozen_revision=frozen_revision,
-            commit=head,
+            repo=repo,
             data=data,
         )
         development = load_manifest("development", data)
@@ -91,7 +91,13 @@ def evaluate(
     def recalls(ids: list[str]) -> list[Ratio]:
         return [_recall(per_variant[i]) for i in ids]
 
-    commit, dirty, dirty_paths = provenance.git_state()
+    if split == "held-out":  # the tree must still be the frozen revision, exactly
+        commit = heldout.check_revision_integrity(
+            manifest, frozen_revision=frozen_revision, repo=repo, data=data
+        )
+        dirty, dirty_paths = False, tuple[str, ...]()
+    else:
+        commit, dirty, dirty_paths = provenance.git_state()
     files = {entry.labels: entry.labels_sha256 for entry in manifest.variants}
     files.update(
         {
@@ -141,7 +147,7 @@ def evaluate(
             on=date.today(),
             commit=commit,
             command=command,
-            result_sha256=heldout.result_digest(result),
+            result=result,
             data=data,
         )
     return result

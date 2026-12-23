@@ -23,7 +23,7 @@ import hashlib
 import ipaddress
 import json
 from importlib import resources
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Literal
 
 import yaml
@@ -106,6 +106,44 @@ class VariantLabels(_Model):
     actors: dict[str, ActorLabel] = Field(default_factory=dict)
 
 
+def check_relative_path(text: str) -> str:
+    """A data-directory path as manifests write it: relative, POSIX, already normalised (no
+    empty, ``.`` or ``..`` components, no backslash, no trailing slash). Raises ValueError."""
+    if not text or "\\" in text or "\x00" in text:
+        raise ValueError("a data path must be a non-empty POSIX path")
+    pure = PurePosixPath(text)
+    if pure.is_absolute() or ".." in pure.parts:
+        raise ValueError("a data path must stay inside the data directory")
+    if pure.as_posix() != text or "." in text.split("/"):
+        raise ValueError("a data path must be normalised (no '.', '//' or trailing '/')")
+    return text
+
+
+def data_file(data: Path, relative: str, *, missing_ok: bool = False) -> Path:
+    """The regular file ``relative`` names under ``data``, refusing paths that escape it and any
+    symbolic link on the way: a link could swap a sealed input without changing the manifest.
+    With ``missing_ok`` the file may be absent (a path about to be written); anything else
+    there must still be a regular file."""
+    try:
+        check_relative_path(relative)
+    except ValueError as exc:
+        raise ManifestError(f"unsafe data path {relative!r}: {exc}") from exc
+    current = data
+    for part in PurePosixPath(relative).parts:
+        current = current / part
+        if current.is_symlink():
+            raise ManifestError(f"symbolic link in data path: {relative}")
+    root = data.resolve()
+    resolved = current.resolve()
+    if resolved != root and root not in resolved.parents:
+        raise ManifestError(f"data path escapes the data directory: {relative}")
+    if missing_ok and not current.exists():
+        return current
+    if not current.is_file():
+        raise ManifestError(f"missing file {relative}")
+    return current
+
+
 class SpecRef(_Model):
     """Exactly one of: a scenario bundled with argos_ingestion, or a spec file under the data
     directory (evaluation-only variants, which the API never lists)."""
@@ -117,8 +155,8 @@ class SpecRef(_Model):
     def _exactly_one(self) -> SpecRef:
         if (self.bundled is None) == (self.path is None):
             raise ValueError("a spec reference names exactly one of bundled or path")
-        if self.path is not None and (self.path.startswith("/") or ".." in self.path.split("/")):
-            raise ValueError("a spec path must stay inside the data directory")
+        if self.path is not None:
+            check_relative_path(self.path)
         return self
 
     def describe(self) -> str:
@@ -130,6 +168,11 @@ class VariantEntry(_Model):
     labels_sha256: str
     spec: SpecRef
     spec_sha256: str
+
+    @model_validator(mode="after")
+    def _safe_labels(self) -> VariantEntry:
+        check_relative_path(self.labels)
+        return self
 
 
 class SeedRange(_Model):
@@ -189,9 +232,12 @@ def spec_bytes(spec: SpecRef, data: Path = DATA) -> bytes:
         if spec.bundled not in list_scenarios():
             raise ManifestError(f"no bundled scenario {spec.bundled}")
         return bundled_spec_text(spec.bundled)
-    path = data / str(spec.path)
-    if not path.is_file():
-        raise ManifestError(f"missing spec file {spec.path}")
+    try:
+        path = data_file(data, str(spec.path))
+    except ManifestError as exc:
+        if str(exc).startswith("missing file"):
+            raise ManifestError(f"missing spec file {spec.path}") from exc
+        raise
     return path.read_bytes()
 
 
@@ -215,7 +261,7 @@ def read_yaml(path: Path) -> dict[str, object]:
 
 
 def load_manifest(split: Split, data: Path = DATA) -> Manifest:
-    raw = read_yaml(data / "manifests" / f"{split}.yaml")
+    raw = read_yaml(data_file(data, f"manifests/{split}.yaml"))
     try:
         manifest = Manifest.model_validate(raw)
     except ValueError as exc:  # pydantic.ValidationError is a ValueError
@@ -225,7 +271,7 @@ def load_manifest(split: Split, data: Path = DATA) -> Manifest:
     if listing_hash(raw) != manifest.manifest_sha256:
         raise ManifestError(f"{split} manifest hash mismatch")
     for entry in manifest.variants:
-        if sha256_bytes((data / entry.labels).read_bytes()) != entry.labels_sha256:
+        if sha256_bytes(data_file(data, entry.labels).read_bytes()) != entry.labels_sha256:
             raise ManifestError(f"label file hash mismatch: {entry.labels}")
         if sha256_bytes(spec_bytes(entry.spec, data)) != entry.spec_sha256:
             raise ManifestError(f"scenario spec hash mismatch: {entry.spec.describe()}")
@@ -243,7 +289,7 @@ def _first_error(exc: ValueError) -> str:
 
 def load_labels(entry: VariantEntry, data: Path = DATA) -> VariantLabels:
     try:
-        return VariantLabels.model_validate(read_yaml(data / entry.labels))
+        return VariantLabels.model_validate(read_yaml(data_file(data, entry.labels)))
     except ManifestError:
         raise
     except ValueError as exc:
@@ -358,7 +404,7 @@ def load_variants(
 def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
     """Recompute every hash of an ``open`` manifest and rewrite it. Sealed or exposed manifests
     are never rewritten: changing them requires a recorded, reviewed edit (§3.3)."""
-    path = data / "manifests" / f"{split}.yaml"
+    path = data_file(data, f"manifests/{split}.yaml")
     raw = read_yaml(path)
     if raw.get("status") != "open":
         raise ManifestError(f"{split} manifest is {raw.get('status')}; refusing to rewrite")
@@ -374,13 +420,12 @@ def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
             ref = SpecRef.model_validate(spec)
         except ValueError as exc:
             raise ManifestError(f"invalid spec reference: {_first_error(exc)}") from exc
-        if not (data / labels).is_file():
-            raise ManifestError(f"missing file {labels}")
+        label_file = data_file(data, labels)
         strict_spec_mapping(spec_bytes(ref, data), ref.describe())  # never hash an ambiguous spec
         variants.append(
             {
                 "labels": labels,
-                "labels_sha256": sha256_bytes((data / labels).read_bytes()),
+                "labels_sha256": sha256_bytes(label_file.read_bytes()),
                 "spec": spec,
                 "spec_sha256": sha256_bytes(spec_bytes(ref, data)),
             }
