@@ -6,16 +6,22 @@
 //
 //   ARGOS_API_URL=... ARGOS_UI_URL=... npm run e2e
 //
+// Locally, use ports other than the dev servers' and build the UI for the test API, e.g.
+// `VITE_API_URL=http://127.0.0.1:8010 npm run build`; target-guard.mjs refuses otherwise.
+//
 // Every scenario here talks to the simulated backend only; no paid service is involved.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
+import { guardTargets } from "./target-guard.mjs";
 
 const API = (process.env.ARGOS_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 const UI = (process.env.ARGOS_UI_URL ?? "http://127.0.0.1:4173").replace(/\/$/, "");
 const SHOTS = process.env.ARGOS_E2E_SHOTS; // optional screenshot directory
 const ONLY = process.env.ARGOS_E2E_ONLY && new RegExp(process.env.ARGOS_E2E_ONLY, "i"); // optional name filter
 const C2 = "91.234.33.20";
+
+await guardTargets(API, UI); // never drive a developer's own servers (target-guard.mjs)
 
 // A second API client, standing in for another analyst using the same backend.
 async function otherClient(path, body) {

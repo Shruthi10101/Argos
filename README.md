@@ -173,13 +173,21 @@ The dashboard has a browser regression test (`frontend/e2e/dashboard.e2e.mjs`, r
 locally against a running API and a built UI with Google Chrome installed:
 
 ```bash
+# Start a separate API for the test, e.g. on 8010 (from backend/):
+#   uv run uvicorn main:app --port 8010
 cd frontend
-npm run build && npx vite preview --host 127.0.0.1 --port 4173 --strictPort
+VITE_API_URL=http://127.0.0.1:8010 npm run build
+npx vite preview --host 127.0.0.1 --port 4173 --strictPort
 
 # In another terminal from the repository root
 cd frontend
-npm run e2e        # ARGOS_API_URL / ARGOS_UI_URL override the defaults (:8000 / :4173)
+ARGOS_API_URL=http://127.0.0.1:8010 ARGOS_UI_URL=http://127.0.0.1:4173 npm run e2e
 ```
+
+The test starts simulations and approves actions, so it must not drive your own development
+servers. `e2e/target-guard.mjs` refuses, outside CI, the development ports 8000 and 5173 (set
+`ARGOS_E2E_ALLOW_DEV_PORTS=1` to override deliberately). It also refuses a served UI whose bundle
+was built for a different API than `ARGOS_API_URL`. CI runs its own servers on the defaults.
 
 ### macOS: `ModuleNotFoundError: No module named 'argos_core'`
 
