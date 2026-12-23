@@ -12,6 +12,7 @@ import shutil
 import pytest
 import yaml
 from argos_evaluation import cli
+from argos_evaluation import manifest as manifest_module
 from argos_evaluation.evaluate import evaluate
 from argos_evaluation.harness import check_observed_actors
 from argos_evaluation.manifest import (
@@ -23,13 +24,14 @@ from argos_evaluation.manifest import (
     listing_hash,
     load_manifest,
     load_variants,
+    refresh_manifest,
     sha256_bytes,
     spec_bytes,
 )
 from argos_evaluation.metrics import LabelError
 from argos_evaluation.observe import EventLabel
 from argos_evaluation.schema import EvaluationResult
-from argos_ingestion.scenario import load_scenario
+from argos_ingestion.scenario import load_scenario, parse_scenario
 from argos_ingestion.simulator import Simulator, actor_inventory
 from pydantic import ValidationError
 
@@ -327,3 +329,74 @@ def test_compare_reports_an_inconsistent_result(tmp_path, result_json, capsys):
     bad.write_text(json.dumps(tampered))
     assert cli.main(["compare", str(good), str(bad)]) == 1
     assert "bad.json is not a valid, internally consistent result" in capsys.readouterr().out
+
+
+# --- ambiguous scenario specs (repeated YAML keys) --------------------------------------------
+
+DELAYED = "development/dev-dly-01.yaml"
+REPEATS = {
+    "top level": ("duration_minutes: 180\n", "duration_minutes: 180\nduration_minutes: 30\n"),
+    "delivery": (
+        "delivery: {delay_probability: 0.3, max_delay_seconds: 120}",
+        "delivery: {delay_probability: 0.3, max_delay_seconds: 120, delay_probability: 0.0}",
+    ),
+    "actor": ("    c2_port: 4444\n", "    c2_port: 4444\n    c2_ip: 10.0.0.99\n"),
+}
+
+
+def _repeat_key(data, where):
+    path = data / DELAYED
+    old, new = REPEATS[where]
+    text = path.read_text()
+    assert text.count(old) == 1
+    path.write_text(text.replace(old, new))
+
+
+@pytest.mark.parametrize("where", sorted(REPEATS))
+def test_rehashed_file_spec_with_a_repeated_key_is_refused(data, where):
+    _repeat_key(data, where)
+    _rewrite(data)  # the ambiguous spec's hash is recorded correctly
+    _refused(data, "duplicate key")
+
+
+@pytest.mark.parametrize("where", sorted(REPEATS))
+def test_refresh_refuses_to_hash_an_ambiguous_spec(data, where):
+    _repeat_key(data, where)
+    with pytest.raises(ManifestError, match="duplicate key"):
+        refresh_manifest("development", data)
+
+
+def test_rehashed_bundled_spec_with_a_repeated_key_is_refused(data, monkeypatch):
+    original = manifest_module.bundled_spec_text
+
+    def ambiguous(scenario_id):
+        text = original(scenario_id)
+        if scenario_id != "brute_force_c2":
+            return text
+        assert text.count(b"\nduration_minutes:") == 1
+        return text.replace(b"\nduration_minutes:", b"\nduration_minutes: 30\nduration_minutes:")
+
+    monkeypatch.setattr(manifest_module, "bundled_spec_text", ambiguous)
+    _rewrite(data)
+    _refused(data, "brute_force_c2: duplicate key 'duration_minutes'")
+
+
+def test_ambiguous_spec_is_refused_before_any_simulation(data, monkeypatch):
+    _repeat_key(data, "actor")
+    _rewrite(data)
+
+    def never(*_args, **_kwargs):
+        raise AssertionError("a run started before the spec was validated")
+
+    monkeypatch.setattr("argos_evaluation.evaluate.observe", never)
+    with pytest.raises(ManifestError, match="duplicate key 'c2_ip'"):
+        evaluate("development", data=data)
+
+
+def test_production_scenario_parsing_is_unchanged():
+    """The strict check belongs to evaluation only: production parsing keeps PyYAML's
+    behaviour (the last of two equal keys wins), and bundled scenarios load as before."""
+    text = (DATA / DELAYED).read_text()
+    old, new = REPEATS["actor"]
+    assert parse_scenario(text.replace(old, new)).actors[0].model_dump()["c2_ip"] == "10.0.0.99"
+    assert load_scenario("brute_force_c2").scenario_id == "brute_force_c2"

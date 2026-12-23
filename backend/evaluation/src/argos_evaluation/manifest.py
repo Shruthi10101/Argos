@@ -12,7 +12,9 @@ validation is separate (``load_manifest`` for the listing, ``load_variants`` for
 * each label file's split is the manifest's split;
 * each label file names exactly the scripted actors the scenario spec defines, none reserved for
   background actors, with the maliciousness the simulator gives them;
-* YAML mappings never repeat a key (PyYAML would otherwise keep the last one silently).
+* YAML mappings never repeat a key (PyYAML would otherwise keep the last one silently), in
+  manifests, label files and scenario specs alike, bundled or file-based
+  (``strict_spec_mapping``).
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from argos_ingestion.scenario import ScenarioSpec, list_scenarios, parse_scenario
+from argos_ingestion.scenario import ScenarioSpec, list_scenarios
 from argos_ingestion.simulator import BACKGROUND_PREFIX, actor_inventory
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
@@ -220,11 +222,31 @@ def load_labels(entry: VariantEntry, data: Path = DATA) -> VariantLabels:
         raise ManifestError(f"{entry.labels} is invalid: {_first_error(exc)}") from exc
 
 
+def strict_spec_mapping(raw: bytes, where: str) -> dict[object, object]:
+    """Parse spec bytes with the duplicate-key loader, before normal scenario parsing.
+
+    ``yaml.safe_load`` (which production ingestion uses, unchanged) keeps the last of two equal
+    keys, so a spec with a repeated key at any depth (top level, ``delivery``, an actor's
+    parameters) is ambiguous: two readers can disagree about what it says, and its hash still
+    matches once recorded. Evaluation refuses such a spec, bundled or file-based, before any
+    simulation."""
+    try:
+        loaded = yaml.load(raw.decode("utf-8"), Loader=_UniqueKeyLoader)  # noqa: S506
+    except ManifestError as exc:
+        raise ManifestError(f"{where}: {exc}") from exc
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        raise ManifestError(f"{where} is not valid YAML") from exc
+    if not isinstance(loaded, dict):
+        raise ManifestError(f"{where} is not a mapping")
+    return loaded
+
+
 def load_spec(entry: VariantEntry, labels: VariantLabels, data: Path = DATA) -> ScenarioSpec:
     """Parse a variant's spec. A bundled spec keeps its ID; a file spec's ``scenario_id`` must be
     the variant ID and must not shadow a bundled scenario."""
+    where = entry.spec.describe()
     try:
-        spec = parse_scenario(spec_bytes(entry.spec, data).decode("utf-8"))
+        spec = ScenarioSpec.model_validate(strict_spec_mapping(spec_bytes(entry.spec, data), where))
     except ManifestError:
         raise
     except ValueError as exc:
@@ -305,6 +327,7 @@ def refresh_manifest(split: Split, data: Path = DATA) -> Manifest:
             raise ManifestError(f"invalid spec reference: {_first_error(exc)}") from exc
         if not (data / labels).is_file():
             raise ManifestError(f"missing file {labels}")
+        strict_spec_mapping(spec_bytes(ref, data), ref.describe())  # never hash an ambiguous spec
         variants.append(
             {
                 "labels": labels,

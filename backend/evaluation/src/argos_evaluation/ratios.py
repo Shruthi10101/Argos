@@ -43,14 +43,28 @@ def ratio(numerator: int, denominator: int) -> Ratio:
     return Ratio(numerator=numerator, denominator=denominator, value=numerator / denominator)
 
 
-def proportion(successes: int, trials: int, *, runs: int, clustered_runs: int = 0) -> Ratio:
+def proportion(
+    successes: int,
+    trials: int,
+    *,
+    runs: int,
+    clustered_runs: int = 0,
+    paired_variants: int = 0,
+) -> Ratio:
     """A proportion over units, with a 95% Wilson interval when ``runs`` >= 10 and the units are
-    independent. ``clustered_runs`` counts runs contributing more than one unit (e.g. two
-    malicious actors in one run): such units share a run, so they are not independent, and the
-    Wilson interval is withheld with the reason (docs/EVALUATION.md §8.2)."""
+    independent (docs/EVALUATION.md §8.2). Otherwise the interval is withheld with the reason:
+
+    * ``paired_variants`` > 1: the stratum pools that many variants run on the same seeds. The
+      simulator keys every random stream by seed and actor name, so same-seed runs of different
+      variants share stochastic inputs (background actors included) and are not independent.
+    * ``clustered_runs`` > 0: that many runs contribute more than one unit (e.g. two malicious
+      actors in one run): such units share a run, so they are not independent.
+    """
     base = ratio(successes, trials)
     if base.value is None or runs < MIN_RUNS_FOR_INTERVAL:
         return base
+    if paired_variants > 1:
+        return base.model_copy(update={"interval_withheld": paired_withheld(paired_variants)})
     if clustered_runs > 0:
         return base.model_copy(
             update={
@@ -63,6 +77,13 @@ def proportion(successes: int, trials: int, *, runs: int, clustered_runs: int = 
     low, high = wilson(successes, trials)
     return base.model_copy(
         update={"interval": Interval(method="wilson", level=0.95, low=low, high=high)}
+    )
+
+
+def paired_withheld(variants: int) -> str:
+    return (
+        f"runs are paired: {variants} variants share each seed, and same-seed runs share "
+        "stochastic inputs; an independent-unit Wilson interval does not apply"
     )
 
 

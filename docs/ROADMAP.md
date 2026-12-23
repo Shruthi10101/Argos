@@ -605,8 +605,20 @@ definitions, splits, leakage controls, label formats and protocols.
 | 2.4 | Public dataset vetting note → owner approval → download → adapter | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
 
-**Open review points for gate B** (raised by the implementer; the reviewer's own non-blocking
-findings are to be added here):
+**Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
+benchmark independently reproduced, production behaviour preserved. Three corrections, made in
+one separate commit:
+
+- Blocking: duplicate YAML keys in scenario specs (bundled and file-based, at any depth) were
+  read last-wins. Specs are now parsed with the duplicate-key loader before normal parsing and
+  refused before any simulation, even when correctly rehashed; production ingestion is unchanged.
+- The keyboard browser test raced React Flow: nodes exist before they are visible and focusable.
+  The test now waits for visibility, focuses the node and asserts it owns document focus before
+  pressing Enter or Space, with no fixed sleeps or retries.
+- Statistical dependence: variants share one seed list, and same-seed runs share random streams.
+  Wilson intervals are withheld in strata that pool several variants (EVALUATION.md §8.2).
+
+**Open review points for gate B** (raised by the implementer):
 
 - 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
   defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).

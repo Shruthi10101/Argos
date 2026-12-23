@@ -273,7 +273,12 @@ harness also refuses, before running anything:
   (`bg-*`). It is checked against the spec, not against the actors seen in emitted events;
 - a label whose maliciousness differs from the simulator's for that actor type;
 - a scenario spec whose actor inventory repeats an identity (e.g. a repeated user name);
-- any YAML mapping with a repeated key.
+- any YAML mapping with a repeated key, in the manifest, a label file or a scenario spec. Specs
+  are checked whether bundled or file-based, at every depth (top level, `delivery`, actor
+  parameters), before the normal scenario parser reads them and before any simulation.
+  Production ingestion keeps PyYAML's behaviour (the last of two equal keys wins); an ambiguous
+  spec is refused even when its hash is recorded correctly, and `argos manifest refresh` refuses
+  to hash one.
 
 During a run, an event attributed to an actor outside the spec's inventory refuses the run. A
 result file must reconcile (§10.1) or `argos compare` reports it as invalid.
@@ -630,6 +635,13 @@ a 3 × 3 matrix. The truth classes are:
   - **Run-level recall** is reported alongside: runs with malicious actors in which every one was
     detected / runs with malicious actors. The run is the independent unit, so it keeps its
     Wilson interval.
+  - **Shared seeds.** Every variant of a split runs on the manifest's single seed list, and the
+    simulator keys each random stream by seed and actor name. Same-seed runs of different
+    variants therefore share stochastic inputs: background actors, and same-named scripted
+    actors, draw identical random sequences. A stratum pooling more than one variant (a family,
+    or the whole split) is made of seed-paired runs, not independent ones, so its Wilson
+    intervals are withheld (`interval_withheld`), run-level recall included. A single variant's
+    runs use distinct seeds and keep their intervals.
 - **Ratios pooled over events or detections** (event precision and recall, purity, completeness):
   95% cluster bootstrap over runs.
   - 2,000 resamples, percentile interval, bootstrap RNG seed `20261221`, so the interval is
@@ -832,4 +844,5 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Semantic input validation (§5.5): duplicate variants, entries and seeds, reversed seed ranges, label split, exact actor inventory from the spec, reserved and repeated identities, duplicate YAML keys; result reconciliation (§10.1); result schema version 4 | Independent review of `a5b4227`: input-integrity blockers |
 | 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
+| 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

@@ -102,3 +102,14 @@ def test_proportion_withholds_wilson_for_clustered_units():
     assert independent.interval is not None and independent.interval_withheld is None
     few = proportion(3, 4, runs=2, clustered_runs=2)  # below 10 runs: counts only, no note
     assert few.interval is None and few.interval_withheld is None
+
+
+def test_proportion_withholds_wilson_for_seed_paired_variants():
+    # Codex Gate B review of 83ca39a: same-seed runs of different variants share stochastic
+    # inputs, so pooling several variants over one seed list pools dependent runs.
+    paired = proportion(15, 20, runs=20, paired_variants=2)
+    assert paired.interval is None
+    assert "2 variants share each seed" in (paired.interval_withheld or "")
+    single = proportion(15, 20, runs=20, paired_variants=1)
+    assert single.interval is not None and single.interval.method == "wilson"
+    assert proportion(15, 20, runs=9, paired_variants=2).interval_withheld is None  # counts only

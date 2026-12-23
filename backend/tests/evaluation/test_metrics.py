@@ -379,3 +379,14 @@ def test_single_actor_runs_keep_their_wilson_interval():
     s = section(total, variants=1, variant_recalls=[])
     assert s.detection.actor_recall.interval is not None
     assert s.detection.actor_recall.interval_withheld is None
+
+
+def test_strata_pooling_several_variants_withhold_wilson_intervals():
+    total = RunCounts()
+    for _ in range(10):
+        total.add(score_run(_one_attacker()))
+    s = section(total, variants=2, variant_recalls=[])
+    for r in (s.detection.actor_recall, s.detection.run_recall, s.incident.recall):
+        assert r.interval is None
+        assert "variants share each seed" in (r.interval_withheld or "")
+    assert (s.detection.run_recall.numerator, s.detection.run_recall.denominator) == (10, 10)

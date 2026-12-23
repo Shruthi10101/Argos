@@ -251,6 +251,8 @@ APPLICABILITY: tuple[MetricStatus, ...] = (
 
 
 def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Section:
+    """Ratios and intervals for one stratum. Every variant of a split runs on the manifest's one
+    seed list, so a stratum of several variants pools seed-paired runs (§8.2)."""
     defined = [r.value for r in variant_recalls if r.value is not None]
     if len(defined) >= 2:
         spread = Spread(variants=len(defined), minimum=min(defined), maximum=max(defined))
@@ -279,9 +281,13 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
                 c.malicious_actors,
                 runs=c.runs,
                 clustered_runs=c.clustered_malicious_runs,
+                paired_variants=variants,
             ),
             run_recall=proportion(
-                c.runs_all_malicious_detected, c.runs_with_malicious, runs=c.runs_with_malicious
+                c.runs_all_malicious_detected,
+                c.runs_with_malicious,
+                runs=c.runs_with_malicious,
+                paired_variants=variants,
             ),
             f1=F1(value=None, undefined=DETECTION_F1_UNAVAILABLE),
         ),
@@ -305,6 +311,7 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
                 c.malicious_actors,
                 runs=c.runs,
                 clustered_runs=c.clustered_malicious_runs,
+                paired_variants=variants,
             ),
         ),
         incident_breakdown=IncidentBreakdown(
@@ -320,12 +327,14 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
             c.lookalike_actors,
             runs=c.runs,
             clustered_runs=c.clustered_lookalike_runs,
+            paired_variants=variants,
         ),
         lookalike_malicious_verdict=proportion(
             c.lookalike_verdict_flagged,
             c.lookalike_actors,
             runs=c.runs,
             clustered_runs=c.clustered_lookalike_runs,
+            paired_variants=variants,
         ),
         hypothesis_top1=ratio(c.hypothesis_top1_correct, c.hypothesis_scored),
         hypothesis_no_template=c.hypothesis_no_template,

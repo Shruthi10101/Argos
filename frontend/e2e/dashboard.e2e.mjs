@@ -761,6 +761,19 @@ await scenario("a graph whose actions disagree with the detail is never publishe
   await state(page, "malicious");
 });
 
+// React Flow mounts nodes before measuring them and keeps them hidden until then, so a node can
+// exist before it can take focus. Wait for it to be visible, focus it, and require that it owns
+// document focus before the key is pressed: a key sent earlier goes to whatever had focus.
+async function pressOnNode(node, key) {
+  await node.waitFor({ state: "visible" });
+  await node.focus();
+  assert.ok(
+    await node.evaluate((el) => el === document.activeElement),
+    "the graph node must own document focus before " + key,
+  );
+  await node.page().keyboard.press(key);
+}
+
 // Review of f48bb10, M1: keyboard activation of graph nodes uses the pointer handlers.
 await scenario("keyboard activation of network nodes inspects evidence like a click", async (page) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -769,8 +782,7 @@ await scenario("keyboard activation of network nodes inspects evidence like a cl
   const detail = (await otherClient("/api/incidents/" + id)).body;
   await page.goto(route(id));
   await button(page, "Network").click();
-  await page.locator(".react-flow__node.kind-event").first().focus();
-  await page.keyboard.press("Enter");
+  await pressOnNode(page.locator(".react-flow__node.kind-event").first(), "Enter");
   const inspector = page.locator(".inspector");
   await inspector.getByText("Original log line").waitFor();
   const log = await inspector.locator("pre").innerText();
@@ -778,11 +790,10 @@ await scenario("keyboard activation of network nodes inspects evidence like a cl
   await page.keyboard.press("Escape");
   await inspector.waitFor({ state: "hidden" });
   const det = detail.detections.at(-1);
-  await page
-    .locator(".react-flow__node.kind-detection")
-    .filter({ hasText: det.title.slice(0, 20) })
-    .focus();
-  await page.keyboard.press(" ");
+  await pressOnNode(
+    page.locator(".react-flow__node.kind-detection").filter({ hasText: det.title.slice(0, 20) }),
+    " ",
+  );
   await page.locator(".graph-detail").getByText(det.title).waitFor();
 });
 // Review of deaa784, H1-R: a command completion must never supersede a newer workspace request,
