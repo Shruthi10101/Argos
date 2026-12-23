@@ -1,0 +1,36 @@
+{
+  "source": {
+    "auth": {
+      "file": "auth.txt.gz",
+      "sha256": "9c6b0cc261b0edd19324f6fd1839743224938a7f644ed202ca70bd70a89bf672",
+      "bytes": 7626505158
+    },
+    "redteam": {
+      "file": "redteam.txt.gz",
+      "sha256": "606635837c684ad11e464075ecf97bc5df325ff7d7f64614d2d8c8af18051669",
+      "bytes": 4846
+    }
+  },
+  "rule": "every source record with 763200 <= time < 770400",
+  "source_lines": [
+    149913524,
+    151193285
+  ],
+  "auth_records": 1279762,
+  "time_range": [
+    763200,
+    770399
+  ],
+  "redteam_rule": "red-team records with first auth time <= time <= last auth time",
+  "redteam_records": 93,
+  "subset": {
+    "auth.txt": {
+      "sha256": "d1676cfa5ddd76c3b2835bb7f39937576c1081359c05dba325a00a2de8595cb6",
+      "bytes": 87475351
+    },
+    "redteam.txt": {
+      "sha256": "25a54bdd2a117be3a5e7f0262af9b6f18015aa8d8fe8d95339326b370796cab0",
+      "bytes": 2803
+    }
+  }
+}

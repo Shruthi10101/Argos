@@ -1,0 +1,79 @@
+{
+  "redteam_records": 749,
+  "redteam_distinct_tuples": 715,
+  "redteam_repeated_tuples": 34,
+  "redteam_time_range": [
+    150885,
+    2557047
+  ],
+  "redteam_records_per_day": {
+    "2": 10,
+    "3": 15,
+    "6": 21,
+    "7": 3,
+    "8": 1,
+    "9": 273,
+    "10": 15,
+    "13": 209,
+    "14": 81,
+    "15": 35,
+    "16": 26,
+    "21": 1,
+    "22": 4,
+    "23": 1,
+    "27": 26,
+    "28": 9,
+    "29": 3,
+    "30": 16
+  },
+  "redteam_distinct_users": 104,
+  "redteam_distinct_source_computers": 4,
+  "redteam_distinct_destination_computers": 301,
+  "auth_lines_at_redteam_times": 185021,
+  "auth_lines_skipped_by_adapter": 0,
+  "evaluation_rule": {
+    "rule": "time, source user@domain, source computer, destination computer; logon events",
+    "unique": 731,
+    "ambiguous": 4,
+    "unmatched": 14,
+    "repeated_tuples": 34,
+    "redteam_events": 700,
+    "ambiguous_events": 2
+  },
+  "diagnostic_joins": {
+    "source_user_logon": {
+      "unique": 731,
+      "unmatched": 14,
+      "ambiguous": 4
+    },
+    "destination_user_logon": {
+      "unique": 731,
+      "unmatched": 14,
+      "ambiguous": 4
+    },
+    "source_user_any_orientation": {
+      "unique": 731,
+      "unmatched": 14,
+      "ambiguous": 4
+    },
+    "either_user_any_orientation": {
+      "unique": 731,
+      "unmatched": 14,
+      "ambiguous": 4
+    }
+  },
+  "matched_logon_rows": {
+    "rows": 739,
+    "result_tokens": {
+      "Success": 735,
+      "Fail": 4
+    },
+    "auth_types": {
+      "NTLM": 739
+    },
+    "logon_types": {
+      "Network": 739
+    },
+    "source_user_equals_destination_user": 739
+  }
+}

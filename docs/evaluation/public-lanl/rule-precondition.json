@@ -1,0 +1,6 @@
+{
+  "redteam_logons_found": 86,
+  "successful": 86,
+  "preceded_by_3_failures": 0,
+  "failed_logons_in_window": 1660
+}
