@@ -5,7 +5,7 @@ from __future__ import annotations
 from argos_evaluation import response
 from argos_evaluation.metrics import INCIDENT_CLASSES
 from argos_evaluation.ratios import PRF, Rate, Ratio
-from argos_evaluation.schema import EvaluationResult, Latency, PathResult, Section
+from argos_evaluation.schema import EvaluationResult, Funnel, Latency, PathResult, Section
 
 
 def _r(r: Ratio) -> str:
@@ -35,6 +35,20 @@ def _latency(t: Latency) -> str:
     return f"{t.detected} detected{missed}; p50 {t.p50:g} s, p95 {t.p95:g} s, max {t.maximum:g} s"
 
 
+def _funnel(lines: list[str], f: Funnel) -> None:
+    # fixed orders: a result file may store keys sorted
+    stages = "; ".join(f"{k} {f.stages[k]}" for k in response.FUNNEL_STAGES)
+    lines += [
+        f"Response funnel (eligible actors, by where the required path stopped): {stages}. "
+        f"Supported resolutions {f.supported_resolutions}; no applicable response "
+        f"{f.no_applicable_response} malicious actor(s). End to end over all malicious actors: "
+        f"{_r(f.end_to_end_all_malicious)}.",
+        "",
+    ]
+    lines += [f"- {k.replace('_', ' ')}: {_r(f.ratios[k])}." for k in sorted(f.ratios)]
+    lines.append("")
+
+
 def _paths(lines: list[str], paths: dict[str, PathResult]) -> None:
     for name in response.PATHS:  # fixed order: result files may store keys sorted
         p = paths[name]
@@ -47,7 +61,8 @@ def _paths(lines: list[str], paths: dict[str, PathResult]) -> None:
             f"{_r(p.false_verification_of_containment)}.",
             f"  - Verification correct: {_r(p.verification_correct)}.",
             f"  - Residual malicious activity by other incident actors: {_r(p.residual_activity)}"
-            f" ({p.residual_events} successful events).",
+            f" ({p.residual_events} successful events); passed despite it: "
+            f"{_r(p.passed_with_residual)}.",
             "  - Named outcomes: "
             + ("; ".join(f"{k} {n}" for k, n in p.named_outcomes.items() if n) or "none")
             + ".",
@@ -71,6 +86,11 @@ def _paths(lines: list[str], paths: dict[str, PathResult]) -> None:
                 lines.append(
                     f"  | {truth} | {row['verified']} | {row['failed']} | {row['unverified']} |"
                 )
+            lines.append("")
+            lines += [
+                f"  - {k.replace('_', ' ')}: {_r(r)}."
+                for k, r in sorted((p.verification_metrics | p.action_metrics).items())
+            ]
             lines.append("")
 
 
@@ -199,6 +219,7 @@ def _section(lines: list[str], s: Section) -> None:
         f"verified on the required path): {_r(s.response.end_to_end)}.",
         "",
     ]
+    _funnel(lines, s.response.funnel)
     _paths(lines, s.response.paths)
     lines += [
         f"Trigger diagnostics (secondary, not used to score): recorded {a.triggers_recorded}, "

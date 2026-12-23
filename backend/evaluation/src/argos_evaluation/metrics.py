@@ -179,11 +179,14 @@ class RunCounts:
     containment: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
     residual_paths: Counter[str] = field(default_factory=Counter)
     residual_events: Counter[str] = field(default_factory=Counter)
+    residual_passed: Counter[str] = field(default_factory=Counter)  # passed despite residual
     action_truth: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
     path_clustered_runs: Counter[str] = field(default_factory=Counter)  # >1 runnable path
     e2e_actors: int = 0
     e2e_success: int = 0
     e2e_clustered_runs: int = 0  # runs with more than one actor with required actions
+    e2e_stages: Counter[str] = field(default_factory=Counter)  # response.FUNNEL_STAGES
+    e2e_no_applicable: int = 0  # malicious actors with no labelled required response
     # (seed, one row of BOOT_COLUMNS) per run, for the run-cluster bootstrap; the seed is the
     # cluster key, so same-seed runs of different variants are resampled together (§8.2)
     per_run: list[tuple[int, tuple[int, ...]]] = field(default_factory=list)
@@ -419,7 +422,7 @@ def score_run(run: RunObs) -> RunCounts:
     c.exposure_entity_days = run.entities * run.window_days
     # Response proposals and paths (§7.10, §7.11)
     response.score_proposals(c, run, found.matched, kinds)
-    response.score_paths(c, run)
+    response.score_paths(c, run, detected_actors & set(malicious_actors))
     c.per_run = [(run.seed, tuple(getattr(c, name) for name in BOOT_COLUMNS))]
     return c
 

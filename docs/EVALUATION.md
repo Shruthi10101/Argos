@@ -658,14 +658,16 @@ variant and seed. Only proposed pairs are approved, so the path exercises Argos'
 - After approval, `verify` is called once. If the incident reopens and the `required` path was
   not yet applied, no further step is taken: each path has exactly one verification.
 
-**Containment truth**, for the verification window, from the simulator labels with `outcome`
-(§5.1). Let *W* be the actor's malicious events in the window:
+**Containment truth**, for the verification window, from the simulator labels with `outcome` and
+`prevented_by` (§5.1). Let *W* be the actor's malicious events in the window. The classes follow
+the independent reviewer's rubric (implementation guidance §3.2), in this precedence:
 
 | Truth class | Condition |
 | --- | --- |
 | `not_contained` | some event in *W* has outcome `success` |
-| `contained_observed` | *W* is non-empty and every event in it is `blocked` or `failure` |
-| `contained_unobserved` | *W* is empty: the actor attempted nothing in the window |
+| `contained_observed` | *W* is non-empty, and every event in it was stopped by one of the path's executed (approved) controls |
+| `inconclusive` | none succeeded, but at least one failed without being attributed to an executed control (a wrong password, say) |
+| `unobserved` | *W* is empty: the actor attempted nothing in the window |
 
 **Verification verdict:** `passed` (incident resolved) or `failed` (reopened).
 
@@ -674,7 +676,8 @@ Named outcomes:
 | Truth \ verdict | `passed` | `failed` |
 | --- | --- | --- |
 | `contained_observed` | correct resolution | false failure |
-| `contained_unobserved` | unsupported resolution | false failure |
+| `inconclusive` | unsupported resolution | conservative refusal |
+| `unobserved` | unsupported resolution | conservative refusal |
 | `not_contained` | **false verification of containment** | unsuccessful containment, correctly reported |
 
 - **Unsuccessful containment** (truth `not_contained`) is a property of the response: the
@@ -701,13 +704,35 @@ An event *involves* `block_ip x` when *x* is its source or destination IP, and
 
 - **Conditional success:** paths whose focal actor is `contained_observed` / runnable paths.
 - **Verification correct:** (`passed` and `contained_observed`) plus (`failed` and
-  `not_contained`), over runnable paths. `contained_unobserved` is never counted as correct.
+  `not_contained`), over runnable paths. `inconclusive` and `unobserved` are never counted as
+  correct.
+- **Verification metrics** (guidance §3.3), from the truth × verdict grid:
+  - observed containment, unsuccessful containment, and inconclusive-or-unobserved, each over
+    runnable paths;
+  - false verification, given actual continuation (`not_contained`) and over all paths;
+  - supported, unsupported and false resolution among passed verifications, which partition
+    them;
+  - false failure, given observed containment.
+- **Action metrics** (guidance §3.4), from the action truth × outcome grid: supported, false and
+  unsupported verification among `verified` actions, and ineffective actions reported `failed`.
 - **Residual malicious activity:** successful malicious events in *W* from the other malicious
   actors with supported detections in the same incident. Reported as paths with any, and as an
-  event count, beside the focal actor's containment and never folded into it.
+  event count, beside the focal actor's containment and never folded into it. **Passed despite
+  residual activity** counts passed verifications with any. Each of those is an incident-wide
+  verification error, even when the focal actor was contained (guidance §3.6).
 - **End-to-end response effectiveness:** malicious actors with labelled required actions whose
   `required` path ran, was `contained_observed` and `passed` / all such actors. Missed actors and
   non-runnable paths stay in the denominator.
+- **Response funnel** (guidance §3.7). Each eligible actor (with labelled required actions) gets
+  one stage: `missed_actor`, `merged_actor`, `missing_required_proposal` or `execution_failed`
+  (workflow refused), or the containment truth its required path reached.
+  - Ratios, each conditional on the previous stage: detection actor recall, incident recall,
+    required-proposal availability, execution success, conditional observed containment, and
+    verification sensitivity (passed given observed containment).
+  - End to end over eligible actors (the end-to-end figure above), and over all malicious
+    actors. Actors with no labelled required response are counted as `no_applicable_response`.
+  - The guidance's `verification_not_runnable` stage has no counterpart: once its approvals
+    succeed, verification always runs, and a refused approval is `execution_failed`.
 
 ---
 
@@ -952,6 +977,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
+| 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |

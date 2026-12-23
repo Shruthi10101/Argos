@@ -1,8 +1,9 @@
 """Response, containment and the remaining §7 metrics, on hand-built observations with
 hand-calculated answers, plus the response paths on real simulator runs.
 
-The examples are the implementer's own. The reviewer's hand-calculated examples were not
-available when these were written; they are to be added as further regression tests.
+The examples are the implementer's own. The reviewer's hand-calculated examples are in
+``test_reviewer_response_examples.py``; two rows here changed when the rubric was aligned with
+them (marked below).
 """
 
 import shutil
@@ -63,24 +64,34 @@ def path(window=(), passed=True, approved=(BLOCK_C2,), outcomes=None, members=("
 
 
 def test_containment_truth_classes():
-    assert response.containment_truth(path([])) == "contained_unobserved"
+    assert response.containment_truth(path([])) == "unobserved"
     # benign and other actors' events say nothing about the focal actor
-    assert response.containment_truth(path([ev(malicious=False), ev("actor-1")])) == (
-        "contained_unobserved"
-    )
+    assert response.containment_truth(path([ev(malicious=False), ev("actor-1")])) == ("unobserved")
     blocked = ev(outcome="blocked", prevented_by=BLOCK_C2, involves=[BLOCK_C2])
     failed = ev(outcome="failure", prevented_by=DISABLE, involves=[DISABLE])
-    assert response.containment_truth(path([blocked, failed])) == "contained_observed"
+    both = (BLOCK_C2, DISABLE)
+    assert response.containment_truth(path([blocked, failed], approved=both)) == (
+        "contained_observed"
+    )
     assert response.containment_truth(path([blocked, ev()])) == "not_contained"
+    # Containment must be attributed to an executed control (guidance §3.2): a failure with no
+    # preventing control, or one stopped by a control the path did not execute, is not shown.
+    wrong_password = ev(outcome="failure", involves=[DISABLE])
+    assert response.containment_truth(path([blocked, wrong_password])) == "inconclusive"
+    assert response.containment_truth(path([blocked, failed])) == "inconclusive"
 
 
 @pytest.mark.parametrize(
     ("window", "passed", "outcome"),
     [
-        ([ev(outcome="blocked")], True, "correct_resolution"),
+        ([ev(outcome="blocked", prevented_by=BLOCK_C2)], True, "correct_resolution"),
         ([], True, "unsupported_resolution"),
-        ([ev(outcome="blocked")], False, "false_failure"),
-        ([], False, "false_failure"),
+        ([ev(outcome="blocked", prevented_by=BLOCK_C2)], False, "false_failure"),
+        # Changed by the guidance's rubric (§3.3, R8): refusing to resolve with nothing observed
+        # is conservative, not a false failure.
+        ([], False, "conservative_refusal"),
+        ([ev(outcome="failure")], True, "unsupported_resolution"),
+        ([ev(outcome="failure")], False, "conservative_refusal"),
         ([ev()], True, "false_verification_of_containment"),
         ([ev()], False, "unsuccessful_containment_reported"),
     ],
@@ -112,7 +123,12 @@ def test_action_truth_is_control_specific():
 
 
 def test_residual_activity_is_incident_wide_and_kept_apart():
-    window = [ev(outcome="blocked"), ev("actor-1"), ev("actor-1"), ev("actor-2")]
+    window = [
+        ev(outcome="blocked", prevented_by=BLOCK_C2),
+        ev("actor-1"),
+        ev("actor-1"),
+        ev("actor-2"),
+    ]
     contained = path(window, members=("actor-0", "actor-1"))
     assert response.containment_truth(contained) == "contained_observed"
     # actor-2 is not in the incident, so its success is not residual activity of this incident
@@ -189,6 +205,7 @@ def test_path_scoring_and_end_to_end_hand_calculated():
     assert c.action_truth["insufficient/ineffective"]["verified"] == 1
     assert (c.e2e_actors, c.e2e_success, c.e2e_clustered_runs) == (2, 1, 1)
     c.runs, c.per_run = 1, [(1, tuple(0 for _ in BOOT_COLUMNS))]  # as score_run would add
+    c.malicious_actors = 3
     s = section(c, variants=1, variant_recalls=[]).response
     insufficient = s.paths["insufficient"]
     assert insufficient.false_verification_of_containment.value == 1.0
@@ -197,6 +214,11 @@ def test_path_scoring_and_end_to_end_hand_calculated():
     assert s.paths["required"].contained_observed.value == 1.0
     assert s.paths["required"].verification_correct.value == 1.0
     assert s.end_to_end.value == pytest.approx(1 / 2)
+    # The funnel accounts for both eligible actors; actor-2 has no applicable response.
+    assert s.funnel.stages["contained_observed"] == 1
+    assert s.funnel.stages["missing_required_proposal"] == 1
+    assert s.funnel.no_applicable_response == 1
+    assert s.funnel.end_to_end_all_malicious.value == pytest.approx(1 / 3)
 
 
 @pytest.fixture

@@ -26,6 +26,7 @@ from argos_ingestion.scenario import ScenarioSpec
 from argos_ingestion.simulator import actor_inventory
 from argos_investigation.workflow import ApprovalError
 
+from argos_evaluation import response
 from argos_evaluation.manifest import DATA, Manifest, canonical_ip, load_variants
 from argos_evaluation.metrics import LabelError, incident_actors, incident_matching
 from argos_evaluation.observe import (
@@ -221,23 +222,9 @@ def respond(variant: Variant, seed: int, run: RunObs) -> list[PathObs]:
             if incident is None:
                 paths.append(PathObs(actor, "", name, not_runnable="no matched incident"))
                 continue
-            offered = proposed[incident]
-            required, insufficient = truth.required_actions, truth.insufficient_actions
-            reason: str | None = None
-            approve: frozenset[Pair] = frozenset()
-            if name == "required":
-                if not required:
-                    reason = "no required actions labelled"
-                elif not required <= offered:
-                    reason = "a required action was not proposed"
-                else:
-                    approve = required
-            elif not insufficient:
-                reason = "no valid-insufficient actions labelled"
-            elif not offered & insufficient:
-                reason = "no valid-insufficient action was proposed"
-            else:
-                approve = frozenset(offered & insufficient)
+            reason, approve = response.path_plan(
+                name, truth.required_actions, truth.insufficient_actions, proposed[incident]
+            )
             if reason is not None:
                 paths.append(PathObs(actor, incident, name, not_runnable=reason))
                 continue

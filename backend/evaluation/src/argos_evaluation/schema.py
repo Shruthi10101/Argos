@@ -29,7 +29,7 @@ from argos_evaluation.ratios import (
     with_interval,
 )
 
-SCHEMA_VERSION = "7"
+SCHEMA_VERSION = "8"
 MIN_FOR_PERCENTILES = 5
 
 DISCLOSURE = (
@@ -183,7 +183,20 @@ class PathResult(_Model):
     verification_correct: Ratio  # passed when contained_observed, failed when not_contained
     residual_activity: Ratio  # paths with successful activity by other incident actors
     residual_events: int
+    passed_with_residual: Ratio  # passed verifications with residual activity (incident-wide)
+    verification_metrics: dict[str, Ratio]  # guidance §3.3 (response.incident_metrics)
     action_confusion: dict[str, dict[str, int]]  # action truth -> Argos's per-action outcome
+    action_metrics: dict[str, Ratio]  # guidance §3.4 (response.action_metrics)
+
+
+class Funnel(_Model):
+    """Guidance §3.7, over malicious actors with labelled required actions (eligible)."""
+
+    stages: dict[str, int]  # eligible actors by where the required path stopped or ended
+    supported_resolutions: int  # observed contained and verification passed
+    no_applicable_response: int  # malicious actors without a labelled required response
+    ratios: dict[str, Ratio]  # each stage given the previous, and end to end
+    end_to_end_all_malicious: Ratio  # supported resolutions / all malicious actors
 
 
 class ResponseSection(_Model):
@@ -192,6 +205,7 @@ class ResponseSection(_Model):
     # Malicious actors with labelled required actions whose required path ran, was observed
     # contained and passed verification / all such actors (misses and non-runnable count).
     end_to_end: Ratio
+    funnel: Funnel
 
 
 class Section(_Model):
@@ -389,8 +403,14 @@ def _path(c: RunCounts, name: str, variants: int) -> PathResult:
     for (truth, verdict), outcome in response.NAMED_OUTCOMES.items():
         named[outcome] = named.get(outcome, 0) + grid[truth][verdict]
 
-    def prop(k: int) -> Ratio:
-        return proportion(k, n, runs=runs, clustered_runs=clustered, paired_variants=variants)
+    def prop(k: int, d: int = n) -> Ratio:
+        return proportion(k, d, runs=runs, clustered_runs=clustered, paired_variants=variants)
+
+    actions = {
+        truth: {o: c.action_truth[f"{name}/{truth}"][o] for o in response.ACTION_OUTCOMES}
+        for truth in response.ACTION_TRUTH
+    }
+    passed = sum(row["passed"] for row in grid.values())
 
     return PathResult(
         runnable=n,
@@ -405,10 +425,42 @@ def _path(c: RunCounts, name: str, variants: int) -> PathResult:
         ),
         residual_activity=prop(c.residual_paths[name]),
         residual_events=c.residual_events[name],
-        action_confusion={
-            truth: {o: c.action_truth[f"{name}/{truth}"][o] for o in response.ACTION_OUTCOMES}
-            for truth in response.ACTION_TRUTH
+        passed_with_residual=prop(c.residual_passed[name], passed),
+        verification_metrics={
+            key: prop(k, d) for key, (k, d) in response.incident_metrics(grid).items()
         },
+        action_confusion=actions,
+        action_metrics={
+            key: prop(k, d) for key, (k, d) in response.action_metrics(actions).items()
+        },
+    )
+
+
+def _funnel(c: RunCounts, variants: int) -> Funnel:
+    stages = {stage: c.e2e_stages[stage] for stage in response.FUNNEL_STAGES}
+    if sum(stages.values()) > c.e2e_actors:  # equal whenever response paths were evaluated
+        raise ValueError("funnel stages exceed the eligible actors")
+
+    def prop(k: int, d: int) -> Ratio:
+        return proportion(
+            k, d, runs=c.runs, clustered_runs=c.e2e_clustered_runs, paired_variants=variants
+        )
+
+    return Funnel(
+        stages=stages,
+        supported_resolutions=c.e2e_success,
+        no_applicable_response=c.e2e_no_applicable,
+        ratios={
+            key: prop(k, d)
+            for key, (k, d) in response.funnel_metrics(stages, c.e2e_success).items()
+        },
+        end_to_end_all_malicious=proportion(
+            c.e2e_success,
+            c.malicious_actors,
+            runs=c.runs,
+            clustered_runs=c.clustered_malicious_runs,
+            paired_variants=variants,
+        ),
     )
 
 
@@ -618,5 +670,6 @@ def section(c: RunCounts, *, variants: int, variant_recalls: list[Ratio]) -> Sec
                 clustered_runs=c.e2e_clustered_runs,
                 paired_variants=variants,
             ),
+            funnel=_funnel(c, variants),
         ),
     )
