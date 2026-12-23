@@ -205,9 +205,16 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
   - Metrics that don't apply are reported as `not_applicable` with the reason.
 - Public results are never averaged with synthetic results.
 - **LANL authentication adapter (prepared, not run on real data):** `argos_ingestion.lanl`
-  streams `auth.txt` records into canonical authentication events. Its field mapping,
-  provenance record, label-association rule and resource limits are the implementer's and are
-  **pending reconciliation** with the reviewer's proposal, which has not been received.
+  streams `auth.txt` records into canonical authentication events. Its field mapping, label
+  association, provenance and resource controls are reconciled with the independent reviewer's
+  adapter specification (implementation guidance §2.2–§2.6). The deliberate differences, and
+  their reasons, are listed last.
+  - **Mapping:**
+    - `actor.user` is the complete domain-qualified destination account.
+    - `activity` is `logon` only for orientation `LogOn`. Logoffs and Kerberos ticket records
+      keep their own activity, so they never enter the logon cohort or the login rule.
+    - A `?` result is `unknown`. Other malformed records are refused with a counted reason.
+    - The source account, authentication type and logon type stay in `metadata.original`.
   - **Two modes, never pooled** (owner decision, 2026-12-22).
     - `native` is the primary, telemetry-faithful mode: computers stay native hostnames and
       no address is invented.
@@ -223,18 +230,62 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     result reports `external_origin_claims`.
   - **Repeated records are preserved** (owner decision, 2026-12-22). Each line is its own event,
     so identical repeated authentications are kept and counted (`repeated_identical_records`).
-    Only confirmed duplicates (the same event ID offered twice) are removed and counted
-    (`duplicate_records_removed`). A red-team record whose key matches several events labels
-    all of them, and `redteam_records_matching_several_events` discloses this.
-  - Red-team labels are read only by `argos_evaluation.public`, never by ingestion. Events
-    without a red-team match are `unknown`, never benign.
-  - Applicable metrics: red-team event recall and counts of detections by what they cite.
-    Precision and every incident, grouping, hypothesis, verdict and response metric are
-    `not_applicable` (no benign or actor labels; recorded telemetry has no simulator).
+    Only confirmed duplicates (the same event ID offered twice with the same content) are
+    removed and counted (`duplicate_records_removed`). A red-team record whose tuple matches
+    several repeats makes them `ambiguous` (below), and `redteam_records_ambiguous` discloses
+    this.
+  - **Label association** is the reviewer's exact tuple join: time, source `user@domain`,
+    source computer, destination computer.
+    - It runs over logon events, and only red-team records take part: no detection output and no
+      later event.
+    - One candidate makes the event `redteam`, with the label's line number kept. Several
+      candidates make them all `ambiguous`. None is reported as unmatched.
+    - Red-team labels are read only by `argos_evaluation.public`, never by ingestion. Events
+      without a red-team match are `unknown`, never benign.
+  - **Applicable metrics:**
+    - known-compromise coverage: uniquely matched red-team events cited by any detection /
+      uniquely matched red-team events;
+    - label-join coverage: uniquely matched records / all records;
+    - coverage over all red-team records;
+    - counts of detections citing red-team, ambiguous, or only unknown events.
+    - Precision and every incident, grouping, hypothesis, verdict and response metric are
+      `not_applicable` (no benign or actor labels; recorded telemetry has no simulator).
+  - **Resources and provenance:**
+    - Input is streamed line by line, gzip included, and never decompressed to disk.
+      `max_records` refuses longer input rather than truncating it, so no partial replay can
+      pass as a full-corpus result.
+    - The replay is one continuous detector state, in a stable order by (time, line number).
+      Out-of-order records are counted.
+    - Every input record is accounted for, by activity or by skip reason. Detector eligibility
+      is reported.
+    - The same event ID with different content is refused as an inconsistent replay.
+    - The provenance records:
+      - file digests and sizes, the dataset release as stated, adapter and projection versions;
+      - the projection's mapping digest, collision count and required disclosure wording;
+      - the synthetic epoch, the ordering, duplicate and detector-state policies, and the split
+        boundary;
+      - the canonical event digest, and the git, lockfile and Python state.
+    - Results hold counts only: no raw records, hostnames or accounts.
   - Measured on synthetic files (`backend/tests/evaluation/test_public_lanl.py`): the Phase 1
-    login rule requires a source IP, so in native mode it never fires (red-team recall 0.0 on the
-    fixture), and with the projection it does (1.0). The native result is the primary figure.
-    The gap is a capability finding, not something the projection repairs.
+    login rule requires a source IP, so in native mode it never fires (known-compromise coverage
+    0.0 on the fixture), and with the projection it does (1.0). The native result is the primary
+    figure. The gap is a capability finding, not something the projection repairs.
+  - **Differences from the reviewer's specification, deliberately kept:**
+    - *Primary mode.* The reviewer recommended the projection as the primary mode. The owner
+      chose native hostnames as primary, with the projection as a separately reported
+      experiment (decision of 2026-12-22).
+    - *`device.hostname`.* Left unset. Production's `HostDirectory` binds an event's private
+      source IP to its device host. With projected addresses, naming the destination computer
+      there would bind the source computer's address to the wrong host.
+    - *Projection uniqueness.* One-to-one, as required. Collisions are resolved by probing the
+      next SHA-256 candidate, so the mapping is fixed for one whole-file replay. Replay the
+      whole file once, so every period shares it.
+    - *Bounded development subset.* Not implemented. A chronological subset and the public
+      split boundary (the reviewer proposes days 1–33 / 34–58) need the owner's approval with
+      the download. Until then, `max_records` refuses rather than truncates.
+    - *Red-team user field.* Joined against the authentication source `user@domain`, as the
+      reviewer's tuple says. Whether it should be the source or destination account must be
+      confirmed on real data before scoring is frozen (guidance §2.3).
 
 ---
 
@@ -980,6 +1031,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
+| 2026-12-22 | LANL adapter reconciled with the reviewer's specification. Mapping: domain-qualified accounts; only `LogOn` is a logon; `?` result kept as `unknown`; one-to-one projection with a mapping digest. Association: unique, ambiguous and unmatched records over logon events, with coverage figures. Repeated event IDs with different content are refused. Provenance, record accounting, ordering disclosure and gzip streaming are added, and deliberate differences recorded (§3.5) | Independent reviewer's implementation guidance §2 |
 | 2026-12-22 | Bootstrap intervals record resamples drawn and zero-denominator resamples skipped (§8.2); held-out exposure entries record the canonical result digest (§3.3) | Independent reviewer's implementation guidance §4.3–§4.5 |
 | 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |

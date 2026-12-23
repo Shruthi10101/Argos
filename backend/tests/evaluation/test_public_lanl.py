@@ -4,6 +4,7 @@ Every line here is written by hand in LANL's published record format. None of it
 and nothing is downloaded.
 """
 
+import gzip
 import inspect
 import ipaddress
 from datetime import UTC, datetime
@@ -77,7 +78,7 @@ def test_record_fields_and_unknown_values():
         ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn", "expected 9 fields"),
         ("x,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success", "not an integer"),
         ("-1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success", "negative"),
-        ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Maybe", "neither Success nor Failure"),
+        ("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Maybe", "not Success, Failure or"),
         ("1," + "U" * 600 + ",U1@D,C1,C2,NTLM,Network,LogOn,Success", "too long"),
     ],
 )
@@ -90,7 +91,9 @@ def test_events_keep_native_hostnames_and_invent_no_address():
     (event,) = read_auth(["140,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOn,Success"], origin=ORIGIN)
     assert event.class_name is EventClass.AUTHENTICATION and event.status is Status.SUCCESS
     assert event.time == datetime(2026, 1, 1, 0, 2, 20, tzinfo=UTC)
-    assert event.actor.user == "U7"
+    # The complete domain-qualified account (reviewer's mapping, guidance §2.2).
+    assert event.actor.user == "U7@DOM1"
+    assert event.activity == "logon" and event.device is None
     assert event.src_endpoint is not None and event.src_endpoint.hostname == "C17"
     assert event.dst_endpoint is not None and event.dst_endpoint.hostname == "C586"
     assert event.src_endpoint.ip is None and event.dst_endpoint.ip is None
@@ -145,7 +148,7 @@ def test_the_adapter_reads_no_files_and_no_labels():
 
 def test_redteam_parsing():
     assert parse_redteam(["140,U7@DOM1,C17,C586", ""]) == [
-        public.RedTeamRecord(140, "U7@DOM1", "C17", "C586")
+        public.RedTeamRecord(140, "U7@DOM1", "C17", "C586", line=1)
     ]
     with pytest.raises(PublicLabelError, match="needs 4 fields"):
         parse_redteam(["140,U7@DOM1,C17"])
@@ -157,7 +160,8 @@ def test_unlabelled_events_are_unknown_never_benign():
     labels = association.labels
     assert set(labels.values()) == {REDTEAM, UNKNOWN}
     assert [labels[e.event_id] for e in events] == [UNKNOWN] * 3 + [REDTEAM] + [UNKNOWN] * 2
-    assert (association.unmatched, association.several) == (0, 0)
+    assert (association.unique, association.ambiguous, association.unmatched) == (1, 0, 0)
+    assert association.label_positions == {events[3].event_id: 1}  # the label's source line
 
 
 def test_lanl_metrics_on_synthetic_files(tmp_path):
@@ -167,7 +171,9 @@ def test_lanl_metrics_on_synthetic_files(tmp_path):
     assert (result.redteam_records, result.redteam_records_unmatched) == (2, 1)
     # Native hostnames carry no source IP, and the Phase 1 login rule needs one: nothing fires.
     # This is a measured capability gap, not hidden by projecting addresses.
-    assert result.redteam_event_recall.value == 0.0
+    assert result.known_compromise_coverage.value == 0.0
+    assert (result.label_join_coverage.numerator, result.label_join_coverage.denominator) == (1, 2)
+    assert result.coverage_over_all_records.value == 0.0
     assert (result.detections, result.detections_citing_redteam) == (0, 0)
     assert (result.provenance.mode, result.provenance.role) == ("native", "primary")
     assert set(result.provenance.files) == {"auth.txt", "redteam.txt"}
@@ -185,7 +191,7 @@ def test_projection_needs_the_owners_approval(tmp_path):
     assert approved.provenance.mode == "private-address-projection"
     assert approved.provenance.role == "compatibility experiment"
     # With projected addresses the login rule sees a source and cites the red-team success.
-    assert approved.redteam_event_recall.value == 1.0
+    assert approved.known_compromise_coverage.value == 1.0
     assert approved.detections == approved.detections_citing_redteam == 1
 
 
@@ -207,7 +213,10 @@ def test_both_modes_on_one_fixture_are_separate_results(tmp_path):
     assert native.provenance.files == projected.provenance.files
     for field in ("events", "redteam_events", "unknown_events", "redteam_records_unmatched"):
         assert getattr(native, field) == getattr(projected, field)
-    assert (native.redteam_event_recall.value, projected.redteam_event_recall.value) == (0.0, 1.0)
+    assert (
+        native.known_compromise_coverage.value,
+        projected.known_compromise_coverage.value,
+    ) == (0.0, 1.0)
     # One mode per result, and nothing in the result model holds a second mode or a pooled
     # figure.
     assert "mode" not in public.PublicResult.model_fields
@@ -243,18 +252,23 @@ REPEATED = AUTH + "140,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOn,Success\n"
 
 
 def test_genuine_repeated_records_are_kept_and_disclosed(tmp_path):
-    """An identical line on another line number is a separate authentication, not a duplicate."""
+    """An identical line on another line number is a separate authentication, not a duplicate.
+    A red-team record matching both repeats cannot say which one it means: both are ambiguous
+    (reviewer's rule, guidance §2.3), and they leave the primary coverage figure."""
     events = list(read_auth(REPEATED.splitlines(), origin=ORIGIN))
     assert len(events) == 7 and len({e.event_id for e in events}) == 7
     association = associate(events, parse_redteam(REDTEAM_LINES.splitlines()))
-    assert [association.labels[e.event_id] for e in events].count(REDTEAM) == 2
-    assert (association.unmatched, association.several) == (0, 1)
+    assert [association.labels[e.event_id] for e in events].count(public.AMBIGUOUS) == 2
+    assert (association.unique, association.ambiguous, association.unmatched) == (0, 1, 0)
+    assert association.label_positions == {}
     auth, redteam = _write(tmp_path, auth=REPEATED)
     result = evaluate_lanl(auth, redteam, origin=ORIGIN)
-    assert (result.events, result.redteam_events) == (7, 2)
+    assert (result.events, result.redteam_events, result.ambiguous_events) == (7, 0, 2)
     assert result.repeated_identical_records == 1
     assert result.duplicate_records_removed == 0
-    assert result.redteam_records_matching_several_events == 1
+    assert result.redteam_records_ambiguous == 1
+    assert result.known_compromise_coverage.value is None  # no uniquely matched event
+    assert result.label_join_coverage.value == 0.0
 
 
 def test_only_confirmed_duplicates_are_removed():
@@ -264,3 +278,167 @@ def test_only_confirmed_duplicates_are_removed():
     twice = public.run_events(events + events[3:4])
     assert (once.duplicates_removed, twice.duplicates_removed) == (0, 1)
     assert twice.detections == once.detections
+
+
+# --- reconciliation with the reviewer's adapter specification (guidance §2.2, §2.4) -------------
+
+
+def test_accounts_of_different_domains_stay_distinct():
+    events = list(
+        read_auth(
+            [
+                "1,U7@DOM1,U7@DOM1,C1,C2,NTLM,Network,LogOn,Success",
+                "2,U7@DOM2,U7@DOM2,C1,C2,NTLM,Network,LogOn,Success",
+            ],
+            origin=ORIGIN,
+        )
+    )
+    assert [e.actor.user for e in events] == ["U7@DOM1", "U7@DOM2"]
+
+
+@pytest.mark.parametrize(
+    ("orientation", "activity"),
+    [
+        ("LogOn", "logon"),
+        ("LogOff", "logoff"),
+        ("TGS", "tgs"),
+        ("TGT", "tgt"),
+        ("AuthMap", "authmap"),
+        ("?", "unknown"),
+    ],
+)
+def test_only_logon_records_become_logons(orientation, activity):
+    (event,) = read_auth(
+        [f"1,U7@DOM1,U7@DOM1,C1,C2,NTLM,Network,{orientation},Success"], origin=ORIGIN
+    )
+    assert event.activity == activity
+
+
+def test_a_logoff_never_feeds_the_login_rule():
+    """Failures then a successful *logoff* must not look like a compromise."""
+    lines = [f"{t},U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOn,Failure" for t in (1, 2, 3)]
+    lines.append("4,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOff,Success")
+    events = list(read_auth(lines, origin=ORIGIN, project_addresses=True))
+    assert public.run_events(events).detections == []
+    lines[-1] = lines[-1].replace("LogOff", "LogOn")
+    events = list(read_auth(lines, origin=ORIGIN, project_addresses=True))
+    assert [d for d, _ in public.run_events(events).detections] == [
+        "auth.failed_then_successful_login"
+    ]
+
+
+def test_an_unknown_result_is_kept_as_unknown():
+    (event,) = read_auth(["1,U7@DOM1,U7@DOM1,C1,C2,NTLM,Network,LogOn,?"], origin=ORIGIN)
+    assert event.status is Status.UNKNOWN
+
+
+def test_projection_is_one_to_one_and_recorded():
+    projection = lanl.AddressProjection()
+    hosts = [f"C{i}" for i in range(20000)]
+    addresses = [projection.address(h) for h in hosts]
+    assert len(set(addresses)) == len(hosts)  # no two hostnames share an address
+    assert all(ipaddress.ip_address(a) in PROJECTION_NETWORK for a in addresses)
+    assert projection.address("C5") == addresses[5]  # stable within the replay
+    again = lanl.AddressProjection()
+    assert [again.address(h) for h in hosts] == addresses  # deterministic
+    assert again.mapping_sha256() == projection.mapping_sha256()
+    # 20,000 hostnames in 2^23 addresses: SHA-256 candidates do collide, and each was resolved.
+    assert projection.collisions_resolved > 0
+    # A forced collision: the second hostname takes its next candidate.
+    forced = lanl.AddressProjection()
+    first = forced.address("A")
+    forced._taken.add(project_address("B"))
+    assert forced.address("B") == project_address("B", 1) != first
+    assert forced.collisions_resolved == 1
+
+
+def test_a_redteam_record_matches_only_logon_events():
+    """A ticket request with the same tuple is not a logon candidate (guidance §2.4)."""
+    lines = [
+        "140,U7@DOM1,U7@DOM1,C17,C586,Kerberos,Network,TGS,Success",
+        "140,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOn,Success",
+    ]
+    events = list(read_auth(lines, origin=ORIGIN))
+    association = associate(events, parse_redteam(REDTEAM_LINES.splitlines()))
+    assert [association.labels[e.event_id] for e in events] == [UNKNOWN, REDTEAM]
+
+
+def test_an_inconsistent_replay_is_refused():
+    (event,) = read_auth(["1,U7@DOM1,U7@DOM1,C1,C2,NTLM,Network,LogOn,Success"], origin=ORIGIN)
+    (changed,) = read_auth(["1,U7@DOM1,U7@DOM1,C1,C2,NTLM,Network,LogOn,Failure"], origin=ORIGIN)
+    assert changed.event_id == event.event_id  # same file and line
+    with pytest.raises(public.ReplayConflictError):
+        public.run_events([event, changed])
+
+
+def test_accounting_ordering_and_eligibility_are_disclosed(tmp_path):
+    lines = AUTH + "90,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOff,Success\nnot,a,record\n"
+    auth, redteam = _write(tmp_path, auth=lines)
+    result = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    assert result.record_accounting == {
+        "activity:logoff": 1,
+        "activity:logon": 5,
+        "activity:tgs": 1,
+        "skipped:expected 9 fields, found 3": 1,
+    }
+    assert sum(result.record_accounting.values()) == 8  # every non-empty input line
+    assert result.out_of_order_records == 1  # the logoff at 90 arrives after 160
+    assert result.detector_eligibility["logon_events"] == 5
+    assert result.detector_eligibility["without_source_address"] == 5  # native: no addresses
+    p = result.provenance
+    assert (p.ordering_policy, p.duplicate_policy, p.detector_state) == (
+        public.ORDERING_POLICY,
+        public.DUPLICATE_POLICY,
+        public.DETECTOR_STATE,
+    )
+    assert p.projection is None and p.disclosure is None and p.split_boundary.startswith("not set")
+    assert p.file_bytes["auth.txt"] == len(lines.encode())
+    assert p.adapter_version == lanl.ADAPTER_VERSION and len(p.uv_lock_sha256) == 64
+
+
+def test_projection_provenance_and_disclosure(tmp_path):
+    auth, redteam = _write(tmp_path)
+    result = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    p = result.provenance
+    assert p.disclosure == public.PROJECTION_DISCLOSURE
+    assert p.projection is not None and p.projection.hostnames == 4  # C17, C586, C3, C625
+    assert p.projection.version == lanl.PROJECTION_VERSION
+    assert len(p.projection.mapping_sha256) == 64
+
+
+def test_conversion_is_repeatable_and_independent_of_labels(tmp_path):
+    """Guidance §2.6 acceptance: identical canonical digests on repeat; labels change nothing."""
+    auth, redteam = _write(tmp_path)
+    first = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    again = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    (tmp_path / "empty.txt").write_text("")
+    unlabelled = evaluate_lanl(auth, tmp_path / "empty.txt", origin=ORIGIN)
+    digests = {r.provenance.canonical_events_sha256 for r in (first, again, unlabelled)}
+    assert len(digests) == 1
+
+
+def test_gzip_input_streams_and_keeps_event_ids(tmp_path):
+    auth, redteam = _write(tmp_path)
+    (tmp_path / "gz").mkdir()
+    packed = tmp_path / "gz" / "auth.txt.gz"
+    with gzip.open(packed, "wt", encoding="utf-8") as handle:
+        handle.write(AUTH)
+    plain = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    compressed = evaluate_lanl(packed, redteam, origin=ORIGIN)
+    assert compressed.provenance.canonical_events_sha256 == plain.provenance.canonical_events_sha256
+    assert compressed.provenance.files["auth.txt.gz"] == public.sha256_file(packed)
+
+
+def test_no_raw_telemetry_or_identity_in_the_result(tmp_path):
+    auth, redteam = _write(tmp_path)
+    for project in (False, True):
+        result = evaluate_lanl(
+            auth, redteam, origin=ORIGIN, project_addresses=project, projection_approved=project
+        )
+        text = result.model_dump_json()
+        for line in AUTH.splitlines():
+            assert line not in text
+        for identity in ("U7@DOM1", "U22", "C17", "C586", "C625", "10.1"):
+            assert identity not in text
