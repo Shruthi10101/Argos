@@ -253,6 +253,7 @@ def score_paths(c: RunCounts, run: RunObs, detected: set[str] | None = None) -> 
             raise ValueError("an actor with required actions has no required path")
     e2e_success: set[str] = set()
     runnable: Counter[str] = Counter()
+    approved: Counter[str] = Counter()  # action units this run adds to each path's grid
     for path in run.responses:
         if path.path == "required" and path.actor in with_required:
             c.e2e_stages[_stage(path, detected)] += 1
@@ -268,6 +269,7 @@ def score_paths(c: RunCounts, run: RunObs, detected: set[str] | None = None) -> 
         c.residual_paths[path.path] += bool(residual)
         c.residual_passed[path.path] += bool(residual) and bool(path.passed)
         c.residual_events[path.path] += len(residual)
+        approved[path.path] += len(path.approved)
         for pair in path.approved:
             outcome = path.action_outcomes.get(pair, "unverified")
             c.action_truth[f"{path.path}/{action_truth(path, pair)}"][outcome] += 1
@@ -275,6 +277,8 @@ def score_paths(c: RunCounts, run: RunObs, detected: set[str] | None = None) -> 
             e2e_success.add(path.actor)
     for name, n in runnable.items():
         c.path_clustered_runs[name] += n > 1
+    for name, n in approved.items():
+        c.action_clustered_runs[name] += n > 1
     c.e2e_actors += len(with_required)
     c.e2e_success += len(e2e_success & with_required)
     c.e2e_clustered_runs += len(with_required) > 1

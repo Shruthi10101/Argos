@@ -354,3 +354,34 @@ def test_funnel_example():
     # The conditional 80% must not stand in for the 32% end to end.
     assert ratio(*found["conditional_observed_containment"]).value == pytest.approx(0.8)
     assert ratio(*found["end_to_end_supported_resolution"]).value == pytest.approx(0.32)
+
+
+# --- Codex final review, M3: action units that share a run are not independent -------------------
+
+
+def _action_section(controls):
+    """Ten runs (seeds 1-10), each one required path approving ``controls``, every action
+    verified and effective, through ``score_paths`` and ``section``."""
+    c = RunCounts()
+    for seed in range(1, 11):
+        actors = {"focal": ActorTruth(True, required_actions=frozenset(controls))}
+        window = [ev("blocked", by=a, involves=[a]) for a in controls]
+        path = run_path(controls, window, True, outcomes=dict.fromkeys(controls, "verified"))
+        one = RunCounts(runs=1, malicious_actors=1)
+        run = RunObs("v", "f", seed, [], {}, [], [], actors, responses=[path])
+        response.score_paths(one, run, {"focal"})
+        one.per_run = [(seed, tuple(0 for _ in BOOT_COLUMNS))]
+        c.add(one)
+    return section(c, variants=1, variant_recalls=[]).response.paths["required"]
+
+
+def test_action_intervals_are_withheld_when_a_run_contributes_several_actions():
+    single = _action_section((B,))
+    assert single.action_metrics["supported_among_verified"].interval is not None  # 10 runs
+    several = _action_section((B, D))
+    supported = several.action_metrics["supported_among_verified"]
+    assert (supported.numerator, supported.denominator) == (20, 20)  # the estimate is unchanged
+    assert supported.interval is None
+    assert "units are clustered: 10 run(s)" in str(supported.interval_withheld)
+    # Path-level proportions still have one path per run, so they keep their interval.
+    assert several.contained_observed.interval is not None

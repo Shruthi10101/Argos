@@ -406,6 +406,15 @@ def _path(c: RunCounts, name: str, variants: int) -> PathResult:
     def prop(k: int, d: int = n) -> Ratio:
         return proportion(k, d, runs=runs, clustered_runs=clustered, paired_variants=variants)
 
+    def action_prop(k: int, d: int) -> Ratio:  # the unit is an approved action, not a path
+        return proportion(
+            k,
+            d,
+            runs=runs,
+            clustered_runs=c.action_clustered_runs[name],
+            paired_variants=variants,
+        )
+
     actions = {
         truth: {o: c.action_truth[f"{name}/{truth}"][o] for o in response.ACTION_OUTCOMES}
         for truth in response.ACTION_TRUTH
@@ -431,7 +440,7 @@ def _path(c: RunCounts, name: str, variants: int) -> PathResult:
         },
         action_confusion=actions,
         action_metrics={
-            key: prop(k, d) for key, (k, d) in response.action_metrics(actions).items()
+            key: action_prop(k, d) for key, (k, d) in response.action_metrics(actions).items()
         },
     )
 

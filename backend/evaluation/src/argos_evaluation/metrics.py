@@ -182,6 +182,9 @@ class RunCounts:
     residual_passed: Counter[str] = field(default_factory=Counter)  # passed despite residual
     action_truth: dict[str, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
     path_clustered_runs: Counter[str] = field(default_factory=Counter)  # >1 runnable path
+    # runs contributing more than one approved action to a path's action grid: those actions
+    # share a run, so action-level proportions are clustered (§8.2)
+    action_clustered_runs: Counter[str] = field(default_factory=Counter)
     e2e_actors: int = 0
     e2e_success: int = 0
     e2e_clustered_runs: int = 0  # runs with more than one actor with required actions
