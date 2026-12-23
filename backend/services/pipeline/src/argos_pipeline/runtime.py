@@ -503,6 +503,7 @@ class OutboxRelay:
         self.sleep = sleep
         self.fault = fault
         self.published = 0
+        self.transient_retries = 0
         self._producer: Producer | None = None
         self._stop = threading.Event()
 
@@ -557,6 +558,31 @@ class OutboxRelay:
             total += n
         return total
 
+    def step_retrying(self) -> int:
+        """``step``, backing off and retrying while the broker or database is unavailable."""
+
+        def on_retry(exc: BaseException, attempt: int) -> None:
+            self.transient_retries += 1
+            m.RETRIES.labels(self.service, "transient").inc()
+            log.warning(
+                "outbox publish failed transiently; backing off",
+                extra={"error_type": type(exc).__name__, "attempt": attempt},
+            )
+
+        return retry_transient(
+            self.step,
+            policy=self.policy,
+            sleep=self.sleep,
+            should_stop=self._stop.is_set,
+            on_retry=on_retry,
+        )
+
+    def drain_retrying(self) -> int:
+        total = 0
+        while (n := self.step_retrying()) > 0:
+            total += n
+        return total
+
     def _fault(self, point: str) -> None:
         if self.fault is not None:
             self.fault(point)
@@ -567,13 +593,7 @@ class OutboxRelay:
         while not self._stop.is_set():
             if self.health is not None:
                 self.health.heartbeat()
-            published = retry_transient(
-                self.step,
-                policy=self.policy,
-                sleep=self.sleep,
-                should_stop=self._stop.is_set,
-                on_retry=lambda exc, _n: m.RETRIES.labels(self.service, "transient").inc(),
-            )
+            published = self.step_retrying()
             if published == 0:
                 self._stop.wait(self.idle_wait)
         # Graceful shutdown: publish what is already committed, then close.

@@ -112,7 +112,7 @@ class LocalCluster:
         for _ in range(max_rounds):
             moved = 0
             for relay in self.relays.values():
-                moved += relay.drain()
+                moved += relay.drain_retrying()
             for loop in self.loops.values():
                 moved += loop.step()
             total += moved

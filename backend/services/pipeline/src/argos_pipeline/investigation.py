@@ -241,6 +241,9 @@ class InvestigationWorker(Worker):
         projected = sorted(self.batch_touched)
         for incident_id in projected:
             self._project(incident_id)
+        # Persist them too: _emit_update gives each a new graph revision, which the API compares
+        # with the projector's cursor to report the graph as consistent or catching up.
+        touched.update(projected)
         self.batch_touched.clear()
         pending = (self.progress.pending or {}).get("verification")
         if pending and pending["command_id"] == batch.command_id:
