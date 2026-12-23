@@ -3,4 +3,4 @@ variant_id: dev-ins-03
 family: insider_exfiltration
 split: development
 actors:
-  actor-0: {malicious: true, expected_hypothesis: null}  # insider_exfil; no hypothesis template models it
+  actor-0: {malicious: true, expected_hypothesis: null}  # insider_exfil; no hypothesis template models it; no simulated control stops file access or USB, so no actions

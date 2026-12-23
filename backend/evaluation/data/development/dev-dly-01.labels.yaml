@@ -3,4 +3,4 @@ variant_id: dev-dly-01
 family: delayed_delivery
 split: development
 actors:
-  actor-0: {malicious: true, expected_hypothesis: credential_compromise}  # brute_force_c2
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise, required_actions: [[block_ip, 91.234.33.20]], valid_insufficient_actions: [[block_ip, 185.220.101.45], [disable_account, admin]]}  # brute_force_c2

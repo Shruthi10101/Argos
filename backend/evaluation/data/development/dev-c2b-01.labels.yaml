@@ -3,4 +3,4 @@ variant_id: dev-c2b-01
 family: c2_beaconing
 split: development
 actors:
-  actor-0: {malicious: true, expected_hypothesis: null}  # c2_beacon; no hypothesis template models it
+  actor-0: {malicious: true, expected_hypothesis: null, required_actions: [[block_ip, 91.243.44.12]]}  # c2_beacon; no hypothesis template models it

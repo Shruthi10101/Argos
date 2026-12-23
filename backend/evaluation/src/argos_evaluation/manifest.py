@@ -20,6 +20,7 @@ validation is separate (``load_manifest`` for the listing, ``load_variants`` for
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 from importlib import resources
 from pathlib import Path
@@ -27,7 +28,7 @@ from typing import Literal
 
 import yaml
 from argos_ingestion.scenario import ScenarioSpec, list_scenarios
-from argos_ingestion.simulator import BACKGROUND_PREFIX, actor_inventory
+from argos_ingestion.simulator import BACKGROUND_PREFIX, SCRIPTED_PREFIX, actor_inventory
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 DATA = Path(__file__).resolve().parents[2] / "data"
@@ -65,10 +66,37 @@ class _Model(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
 
+ActionPair = tuple[Literal["block_ip", "disable_account"], str]
+
+
 class ActorLabel(_Model):
     malicious: bool
     # The hypothesis template that should rank first; None when no template models the behaviour.
     expected_hypothesis: str | None = None
+    # §5.2: pairs that together contain the actor, and correct targets that do not alone. Empty
+    # when no control the simulator models can contain the actor (e.g. file access, USB).
+    required_actions: tuple[ActionPair, ...] = ()
+    valid_insufficient_actions: tuple[ActionPair, ...] = ()
+
+    @model_validator(mode="after")
+    def _actions(self) -> ActorLabel:
+        required, insufficient = self.required_actions, self.valid_insufficient_actions
+        for pairs in (required, insufficient):
+            if len(set(pairs)) != len(pairs):
+                raise ValueError("an action pair is listed twice")
+        if set(required) & set(insufficient):
+            raise ValueError("an action pair cannot be both required and insufficient")
+        for action_type, target in (*required, *insufficient):
+            if action_type == "block_ip" and canonical_ip(target) != target:
+                raise ValueError(f"block_ip target {target!r} is not a canonical IP address")
+        return self
+
+
+def canonical_ip(text: str) -> str | None:
+    try:
+        return str(ipaddress.ip_address(text))
+    except ValueError:
+        return None
 
 
 class VariantLabels(_Model):
@@ -283,6 +311,27 @@ def check_actor_inventory(spec: ScenarioSpec, labels: VariantLabels) -> None:
     wrong = sorted(a for a, label in labels.actors.items() if label.malicious != scripted[a])
     if wrong:
         raise ManifestError(f"{where}: maliciousness disagrees with the scenario for {wrong}")
+    check_action_targets(spec, labels)
+
+
+def check_action_targets(spec: ScenarioSpec, labels: VariantLabels) -> None:
+    """A look-alike carries no actions, and every labelled action target must be one of the
+    actor's own spec parameters (an IP or an account it uses), so a label cannot name a control
+    unrelated to the actor. Runs after maliciousness is checked against the scenario."""
+    for name, label in sorted(labels.actors.items()):
+        if not label.malicious and (label.required_actions or label.valid_insufficient_actions):
+            raise ManifestError(
+                f"{labels.variant_id}: look-alike {name} has actions; any proposal for a "
+                "look-alike is unnecessary"
+            )
+        index = int(name.removeprefix(SCRIPTED_PREFIX))
+        values = {v for v in spec.actors[index].model_dump().values() if isinstance(v, str)}
+        for action_type, target in (*label.required_actions, *label.valid_insufficient_actions):
+            if target not in values:
+                raise ManifestError(
+                    f"{labels.variant_id}: {name} action {action_type} {target} names no "
+                    "parameter of that actor"
+                )
 
 
 def load_variants(

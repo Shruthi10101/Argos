@@ -3,6 +3,6 @@ variant_id: dev-mix-01
 family: mixed_activity
 split: development
 actors:
-  actor-0: {malicious: true, expected_hypothesis: credential_compromise}  # brute_force_c2
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise, required_actions: [[block_ip, 91.234.33.20]], valid_insufficient_actions: [[block_ip, 185.220.101.45], [disable_account, admin]]}  # brute_force_c2
   actor-1: {malicious: false, expected_hypothesis: user_typo}  # admin_typo
   actor-2: {malicious: false, expected_hypothesis: null}  # software_updater; no hypothesis template models it

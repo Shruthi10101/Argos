@@ -3,4 +3,4 @@ variant_id: dev-cbf-02
 family: credential_brute_force
 split: development
 actors:
-  actor-0: {malicious: true, expected_hypothesis: credential_compromise}  # brute_force_c2
+  actor-0: {malicious: true, expected_hypothesis: credential_compromise, required_actions: [[block_ip, 185.100.87.41]], valid_insufficient_actions: [[block_ip, 45.155.205.233], [disable_account, ops]]}  # brute_force_c2
