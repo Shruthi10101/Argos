@@ -124,8 +124,22 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     their hashes, excluding `status`. Every result records it (`provenance.dataset_identity`).
   - *Exposure history:* `data/exposure/<split>.jsonl`, separate from the manifest and
     append-only. Each entry names the identity, date, commit, command and the SHA-256 of the
-    canonical result it produced, and chains the
-    previous line's SHA-256, so an edit or deletion is refused.
+    canonical result it produced, and chains the previous line's SHA-256, so an edit or
+    deletion of an earlier entry is refused.
+  - *Exposure receipt and retained results:* the chain cannot see a change to the last entry
+    or its removal. Each gate run therefore also writes the result's canonical JSON to
+    `data/exposure/results/<split>/<sha256>.json` and a receipt,
+    `data/exposure/<split>.receipt.json`. The receipt records the dataset identity, entry
+    count, SHA-256 of the last line, evaluated revision and result digest. The journal,
+    receipt and retained result are committed together after the run. Verification reads the
+    receipt **as committed at the revision under check** (never the working copy) and refuses:
+    - a journal that differs from its committed copy;
+    - a count, last-line digest, identity, revision or result digest that differs from the
+      receipt (a changed final entry, truncation or extension);
+    - a missing, unsafe or altered retained result for any entry;
+    - a journal without a committed receipt, or a committed journal that has been emptied.
+
+    The receipt is as trustworthy as the reviewed commit history that holds it.
   - *Split integrity:* the ✓ checks above, plus no variant ID or file shared across splits.
     Structural identity compares specs with identifiers, titles, descriptions and seeds removed
     and every hostname, user name and IP replaced by a positional placeholder.
@@ -133,11 +147,19 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     after hashes, variants and integrity check out; sealed and exposed manifests are never
     refreshed.
   - *Gate execution:* a held-out run needs `--phase-gate`, a sealed or exposed manifest whose
-    files are committed and unmodified, status and history in agreement, and a passing
-    integrity check, all before any simulation. The run appends to the exposure history. The
-    next run is refused until the manifest is marked `exposed`
-    (`argos_evaluation.heldout.mark_exposed`); later results carry `prior_exposures` > 0 and are
-    post-exposure.
+    files are committed and unmodified, status and verified history in agreement, and a
+    passing integrity check, all before any simulation. The run records its exposure (above).
+    The next run is refused until the exposure record is committed and the manifest is marked
+    `exposed` (`argos_evaluation.heldout.mark_exposed`, which also verifies the committed
+    receipt). Later results carry `prior_exposures` > 0 and are post-exposure.
+  - *Frozen inputs:* manifest, label and spec paths must be relative, normalised (no `.`, `..`,
+    `//`, backslash or trailing `/`) and inside the data directory, with no symbolic link on
+    the way. Before any simulation, and again after it and before the exposure is recorded,
+    the run checks, through a strict view of git, that HEAD is the frozen revision and the tree
+    is clean. It also checks that every sealed input (manifest, labels, specs, bundled specs
+    included) is a regular file committed at that revision with identical bytes, so a file
+    hidden from `git status` (for example by `--assume-unchanged`) is still caught. Any git
+    failure (git missing, an unknown revision, a failed command) refuses the run.
   - *Sealed seed set and frozen revision:* a held-out run uses exactly the sealed seed set. A
     `--seeds` override that differs from it (a subset, a superset or other seeds) is refused,
     and so is a manifest object that differs from the committed one. The run also needs
@@ -243,17 +265,25 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     - Red-team labels are read only by `argos_evaluation.public`, never by ingestion. Events
       without a red-team match are `unknown`, never benign.
   - **Applicable metrics:**
-    - known-compromise coverage: uniquely matched red-team events cited by any detection /
-      uniquely matched red-team events;
-    - label-join coverage: uniquely matched records / all records;
-    - coverage over all red-team records;
+    - known-compromise coverage (event units): uniquely matched red-team events cited by any
+      detection / uniquely matched red-team events;
+    - label-join coverage (record units): uniquely matched records / all records;
+    - coverage over all red-team records (record units): records whose uniquely matched event
+      is cited / all records;
+    - red-team records that repeat an earlier record's tuple (`redteam_repeated_tuples`). They
+      stay in every record count and are reported separately, because several records can
+      name one event;
     - counts of detections citing red-team, ambiguous, or only unknown events.
     - Precision and every incident, grouping, hypothesis, verdict and response metric are
       `not_applicable` (no benign or actor labels; recorded telemetry has no simulator).
   - **Resources and provenance:**
-    - Input is streamed line by line, gzip included, and never decompressed to disk.
-      `max_records` refuses longer input rather than truncating it, so no partial replay can
-      pass as a full-corpus result.
+    - Input is streamed in bounded reads, gzip included, and never decompressed to disk. A
+      line longer than the adapter's limit is read in bounded pieces and skipped, never held
+      whole.
+    - `ResourceLimits` bounds physical lines and decompressed bytes per file, accepted
+      events, red-team records and skipped-line diagnostics. Exceeding any refuses the
+      evaluation with the limit's name rather than truncating it, so no partial replay can
+      pass as a result. The limits are recorded in the provenance.
     - The replay is one continuous detector state, in a stable order by (time, line number).
       Out-of-order records are counted.
     - Every input record is accounted for, by activity or by skip reason. Detector eligibility
@@ -282,7 +312,7 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
       whole file once, so every period shares it.
     - *Bounded development subset.* Not implemented. A chronological subset and the public
       split boundary (the reviewer proposes days 1–33 / 34–58) need the owner's approval with
-      the download. Until then, `max_records` refuses rather than truncates.
+      the download. Until then, the resource limits refuse rather than truncate.
     - *Red-team user field.* Joined against the authentication source `user@domain`, as the
       reviewer's tuple says. Whether it should be the source or destination account must be
       confirmed on real data before scoring is frozen (guidance §2.3).
@@ -809,6 +839,10 @@ An event *involves* `block_ip x` when *x* is its source or destination IP, and
     independent. When any run in a stratum contributes more than one unit to a proportion (two
     malicious actors in a mixed run, say), the Wilson interval is withheld and the result says
     why (`interval_withheld`), with the number of such runs.
+  - The same rule holds for **per-action proportions** (§7.11 action metrics), whose unit is an
+    approved action, not a path. A run approving two or more actions (across a path's
+    incidents) contributes several dependent units, so the action metrics withhold the Wilson
+    interval whenever any run does. Path-level proportions keep their own rule.
   - **Run-level recall** is reported alongside: runs with malicious actors in which every one was
     detected / runs with malicious actors. The run is the independent unit, so it keeps its
     Wilson interval.
@@ -1035,6 +1069,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Bootstrap intervals record resamples drawn and zero-denominator resamples skipped (§8.2); held-out exposure entries record the canonical result digest (§3.3) | Independent reviewer's implementation guidance §4.3–§4.5 |
 | 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
+| 2026-12-23 | Held-out: data paths must be normalised and contained, with no symbolic link; every sealed input is checked against its committed bytes at the frozen revision, git failures refuse, and the check repeats before the exposure is recorded. Exposure journal verified against a committed receipt, with retained canonical results (§3.3). LANL: each coverage ratio keeps one unit, repeated red-team tuples reported; resource limits on lines, decompressed bytes, events, red-team records and diagnostics refuse rather than truncate (§3.5). Action-level Wilson intervals withheld when a run contributes several actions (§8.2) | Codex final implementation review of `d88a52d` (H1, H2, M1, M2, M3) |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |

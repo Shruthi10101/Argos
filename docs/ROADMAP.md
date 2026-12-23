@@ -664,6 +664,20 @@ one separate commit:
 - 2.1: verification of the held-out gate (2026-12-22) found three gaps, now closed in
   `43f4e9f`. A `--seeds` override was accepted, no code revision was required, and `--timings`
   ran held-out variants ungated and unrecorded.
+- 2.1, 2.4: **Codex's final implementation review of `d88a52d`** (2026-12-23) raised five
+  findings, resolved in `645b9b1`, `451ce17` and `01c19fe` (EVALUATION.md §3.3, §3.5, §8.2):
+  - H1, frozen inputs: data paths are normalised, contained and free of symbolic links. Every
+    sealed input is checked against its committed bytes at the frozen revision. Git failures
+    refuse, and the check repeats before the exposure is recorded.
+  - H2, exposure journal: each gate run retains its canonical result and writes a receipt.
+    The journal is verified against the receipt as committed, so a changed final entry,
+    truncation, a changed result digest or a missing retained result is refused.
+  - M1, LANL accounting: each coverage ratio keeps one unit (events or records), and repeated
+    red-team tuples are reported.
+  - M2, LANL resources: lines, decompressed bytes, events, red-team records and diagnostics are
+    bounded; exceeding any refuses the evaluation.
+  - M3, dependence: action-level Wilson intervals are withheld when a run contributes several
+    actions.
 - 2.4: `duplicate_records_removed` is reported for every LANL result. With one `auth.txt` file
   read once, no event ID can repeat, so it can only be non-zero when the same records are
   offered twice. Cross-file overlap (for example overlapping extracts) has different positions,
