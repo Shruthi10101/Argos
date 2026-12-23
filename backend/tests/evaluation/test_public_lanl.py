@@ -6,6 +6,7 @@ and nothing is downloaded.
 
 import gzip
 import inspect
+import io
 import ipaddress
 from datetime import UTC, datetime
 
@@ -17,7 +18,10 @@ from argos_evaluation.public import (
     REDTEAM,
     UNKNOWN,
     PublicLabelError,
+    ResourceLimitError,
+    ResourceLimits,
     associate,
+    bounded_lines,
     evaluate_lanl,
     parse_redteam,
 )
@@ -442,3 +446,128 @@ def test_no_raw_telemetry_or_identity_in_the_result(tmp_path):
             assert line not in text
         for identity in ("U7@DOM1", "U22", "C17", "C586", "C625", "10.1"):
             assert identity not in text
+
+
+# --- Codex final review, M1: each coverage ratio keeps one unit ---------------------------------
+
+
+def test_coverage_ratios_keep_their_units_and_repeated_tuples_are_reported(tmp_path):
+    """Two red-team records name the same tuple, which matches one event. Event coverage counts
+    that event once; the record ratios count both records. Before the fix, coverage over all
+    records divided cited events (1) by records (3)."""
+    repeated = REDTEAM_LINES + REDTEAM_LINES + "999,U9@DOM1,C1,C2\n"
+    auth, redteam = _write(tmp_path, redteam=repeated)
+    result = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    assert (result.redteam_records, result.redteam_records_unique) == (3, 2)
+    assert (result.redteam_records_unmatched, result.redteam_repeated_tuples) == (1, 1)
+    assert result.redteam_events == 1
+    events = result.known_compromise_coverage
+    assert (events.numerator, events.denominator) == (1, 1)  # events
+    join = result.label_join_coverage
+    assert (join.numerator, join.denominator) == (2, 3)  # records
+    overall = result.coverage_over_all_records
+    assert (overall.numerator, overall.denominator) == (2, 3)  # records, not events / records
+
+
+def test_record_coverage_counts_only_records_whose_event_is_cited(tmp_path):
+    auth, redteam = _write(tmp_path, redteam=REDTEAM_LINES + "160,C625$@DOM1,C625,C625\n")
+    result = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    assert (result.redteam_records_unique, result.redteam_events) == (2, 2)
+    assert result.redteam_repeated_tuples == 0
+    assert (result.known_compromise_coverage.numerator, result.redteam_events) == (1, 2)
+    overall = result.coverage_over_all_records
+    assert (overall.numerator, overall.denominator) == (1, 2)
+
+
+# --- Codex final review, M2: resource bounds refuse, never truncate -----------------------------
+
+
+@pytest.mark.parametrize(
+    ("limits", "auth", "redteam", "message"),
+    [
+        (ResourceLimits(max_input_lines=5), AUTH, REDTEAM_LINES, "max_input_lines=5"),
+        (ResourceLimits(max_input_lines=7), "\n" * 8, REDTEAM_LINES, "max_input_lines=7"),
+        (ResourceLimits(max_input_bytes=100), AUTH, REDTEAM_LINES, "max_input_bytes=100"),
+        (ResourceLimits(max_records=5), AUTH, REDTEAM_LINES, "max_records=5"),
+        (ResourceLimits(max_redteam_records=1), AUTH, REDTEAM_LINES * 2, "max_redteam_records=1"),
+        (ResourceLimits(max_diagnostics=1), AUTH + "x\ny\n", REDTEAM_LINES, "max_diagnostics=1"),
+    ],
+)
+def test_each_resource_limit_refuses_the_evaluation(tmp_path, limits, auth, redteam, message):
+    auth_path, redteam_path = _write(tmp_path, auth=auth, redteam=redteam)
+    with pytest.raises(ResourceLimitError, match=f"exceeds {message}; the evaluation is refused"):
+        evaluate_lanl(auth_path, redteam_path, origin=ORIGIN, limits=limits)
+
+
+def test_inputs_at_the_limits_are_accepted_and_the_limits_recorded(tmp_path):
+    auth, redteam = _write(tmp_path, auth=AUTH + "x\n")
+    limits = ResourceLimits(
+        max_input_lines=7,
+        max_input_bytes=len((AUTH + "x\n").encode()),
+        max_records=6,
+        max_redteam_records=1,
+        max_diagnostics=1,
+    )
+    result = evaluate_lanl(auth, redteam, origin=ORIGIN, limits=limits)
+    assert (result.events, result.skipped_lines) == (6, 1)
+    assert result.provenance.limits == limits
+    assert evaluate_lanl(auth, redteam, origin=ORIGIN).provenance.limits == ResourceLimits()
+
+
+def test_the_byte_limit_counts_decompressed_bytes(tmp_path):
+    auth, redteam = _write(tmp_path)
+    packed = tmp_path / "auth.txt.gz"
+    body = AUTH * 200
+    with gzip.open(packed, "wt", encoding="utf-8") as handle:
+        handle.write(body)
+    limit = len(body.encode()) - 1
+    assert packed.stat().st_size < limit  # the compressed file alone would pass
+    with pytest.raises(ResourceLimitError, match=f"max_input_bytes={limit}"):
+        evaluate_lanl(
+            packed,
+            redteam,
+            origin=ORIGIN,
+            limits=ResourceLimits(
+                max_input_bytes=limit, max_input_lines=10_000, max_records=10_000
+            ),
+        )
+
+
+class _Recording(io.BytesIO):
+    """Records the longest single read, to show no line is held whole."""
+
+    longest = 0
+
+    def readline(self, size=-1):
+        piece = super().readline(size)
+        self.longest = max(self.longest, len(piece))
+        return piece
+
+
+def test_an_oversize_line_is_read_in_bounded_pieces_and_skipped(tmp_path):
+    lines = AUTH.splitlines()
+    oversize = "1," + "A" * (1 << 20)  # one megabyte without a line break
+    body = "\n".join([lines[0], oversize, *lines[1:]]) + "\n"
+    handle = _Recording(body.encode())
+    read = list(bounded_lines(handle, ResourceLimits()))
+    assert handle.longest <= lanl.MAX_LINE_BYTES + 2
+    assert len(read) == len(lines) + 1  # physical line numbers are kept
+    assert len(read[1].encode()) > lanl.MAX_LINE_BYTES  # the parser refuses it as too long
+    auth, redteam = _write(tmp_path, auth=body)
+    result = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    assert result.events == 6 and result.record_accounting["skipped:line too long"] == 1
+    assert result.redteam_events == 1  # the later red-team line still joins its event
+
+
+def test_crlf_input_converts_as_lf_input_did(tmp_path):
+    auth, redteam = _write(tmp_path)
+    crlf = tmp_path / "crlf"
+    crlf.mkdir()
+    (crlf / "auth.txt").write_bytes(AUTH.replace("\n", "\r\n").encode())
+    first = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    second = evaluate_lanl(crlf / "auth.txt", redteam, origin=ORIGIN)
+    assert first.provenance.canonical_events_sha256 == second.provenance.canonical_events_sha256

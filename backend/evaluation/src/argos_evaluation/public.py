@@ -34,21 +34,25 @@ Their count is reported as ``duplicate_records_removed``. The same event ID with
 content is an inconsistent replay and is refused. A red-team record whose tuple matches several
 events (repeats) makes them ``ambiguous``, as above.
 
-**Resources and provenance** (guidance §2.5, §2.6): input is streamed line by line, gzip
-included (``.gz``). ``max_records`` refuses, rather than truncates, longer input, so a partial
-replay is never reported as a full-corpus result. Events are replayed once, in a stable order
-by (time, line number), through one continuous detector state. Records out of time order are
-put in place by that sort and counted, so the reordering is disclosed, not silent. The
-provenance records file digests and sizes, versions, the projection's mapping digest, the
-policies, the canonical event digest, and the git, lockfile and Python state. Results hold
-counts only, never raw records or identities.
+**Resources and provenance** (guidance §2.5, §2.6): input is streamed in bounded reads, gzip
+included (``.gz``), so no line is held whole past ``lanl.MAX_LINE_BYTES``. ``ResourceLimits``
+bounds physical lines and decompressed bytes per file, accepted events, red-team records and
+skipped-line diagnostics. Exceeding any refuses the evaluation with the limit's name, rather than
+truncating it, so a partial replay is never reported as a result. Events are replayed once, in a
+stable order by (time, line number), through one continuous detector state. Records out of time
+order are put in place by that sort and counted, so the reordering is disclosed, not silent. The
+provenance records file digests and sizes, versions, the projection's mapping digest, the policies,
+the limits, the canonical event digest, and the git, lockfile and Python state. Results hold counts
+only, never raw records or identities.
 
-**Capability-limited metrics** (§3.5, guidance §2.3): known-compromise coverage (uniquely
-matched red-team events cited by any detection / uniquely matched red-team events), label-join
-coverage (uniquely matched records / all records), coverage over all records, and counts of
-detections by what they cite. Precision, incident, grouping, hypothesis, verdict and response
-metrics need benign or actor labels the dataset does not have, and are listed as
-``not_applicable`` with the reason.
+**Capability-limited metrics** (§3.5, guidance §2.3). Each ratio keeps one unit: known-compromise
+coverage counts events (uniquely matched red-team events cited by any detection / uniquely matched
+red-team events); label-join coverage counts records (uniquely matched records / all records);
+coverage over all records counts records (records whose uniquely matched event is cited / all
+records). Red-team records repeating an earlier record's tuple stay in every record count and are
+reported separately (``redteam_repeated_tuples``), as are counts of detections by what they cite.
+Precision, incident, grouping, hypothesis, verdict and response metrics need benign or actor labels
+the dataset does not have, and are listed as ``not_applicable`` with the reason.
 """
 
 from __future__ import annotations
@@ -61,7 +65,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Final, Literal, TextIO
+from typing import Final, Literal, Protocol
 
 from argos_core.entities import HostDirectory
 from argos_core.events import Event
@@ -70,7 +74,7 @@ from argos_detection.correlation import Correlator
 from argos_detection.detectors import default_detectors
 from argos_ingestion import lanl
 from argos_investigation.workflow import Investigator
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from argos_evaluation import provenance as git_provenance
 from argos_evaluation.ratios import Ratio, ratio
@@ -167,11 +171,81 @@ class ReplayConflictError(ValueError):
     """The same source position (event ID) arrived twice with different content."""
 
 
-def parse_redteam(lines: Iterable[str]) -> list[RedTeamRecord]:
-    records = []
+class ResourceLimitError(RuntimeError):
+    """Input exceeded a resource limit. The evaluation is refused, never truncated: a partial
+    replay must not be reported as a result over the files given."""
+
+
+class ResourceLimits(_Model):
+    """Bounds on one LANL evaluation, recorded in its provenance (guidance §2.5). Each applies
+    to the files given; exceeding any refuses the whole evaluation with the limit's name."""
+
+    max_input_lines: int = Field(default=2_000_000, ge=1)  # physical lines, per file
+    max_input_bytes: int = Field(default=512 * 2**20, ge=1)  # decompressed bytes, per file
+    max_records: int = Field(default=1_000_000, ge=1)  # accepted authentication events
+    max_redteam_records: int = Field(default=100_000, ge=1)
+    max_diagnostics: int = Field(default=10_000, ge=0)  # skipped-line diagnostics kept
+
+
+def _refuse(limit: str, value: int) -> ResourceLimitError:
+    return ResourceLimitError(f"input exceeds {limit}={value}; the evaluation is refused")
+
+
+class _LineReader(Protocol):
+    def readline(self, size: int = -1, /) -> bytes: ...
+
+
+def bounded_lines(handle: _LineReader, limits: ResourceLimits) -> Iterator[str]:
+    """Physical lines of a binary stream as text, with bounded reads: a line longer than
+    ``lanl.MAX_LINE_BYTES`` is read in bounded pieces, its excess discarded, and only its first
+    piece passed on (which the parser refuses as too long), so line numbers stay physical and
+    no line is ever held whole. Counts lines and (decompressed) bytes against the limits."""
+    piece_limit = lanl.MAX_LINE_BYTES + 2  # a longest valid line and its line ending
+    total = lines = 0
+    while True:
+        piece = handle.readline(piece_limit)
+        if not piece:
+            return
+        lines += 1
+        if lines > limits.max_input_lines:
+            raise _refuse("max_input_lines", limits.max_input_lines)
+        total += len(piece)
+        first = piece
+        while len(piece) == piece_limit and not piece.endswith(b"\n"):  # an oversize line
+            piece = handle.readline(piece_limit)
+            total += len(piece)
+            if total > limits.max_input_bytes:
+                raise _refuse("max_input_bytes", limits.max_input_bytes)
+        if total > limits.max_input_bytes:
+            raise _refuse("max_input_bytes", limits.max_input_bytes)
+        if first is not piece:  # truncated: decoded only to be refused as too long
+            yield first.decode("utf-8", errors="replace")
+            continue
+        if first.endswith(b"\r\n"):  # as text mode's newline translation did
+            first = first[:-2] + b"\n"
+        yield first.decode("utf-8")
+
+
+class _Diagnostics(list[lanl.Skipped]):
+    """Skipped-line diagnostics, refusing the evaluation past ``max_diagnostics``."""
+
+    def __init__(self, limit: int) -> None:
+        super().__init__()
+        self.limit = limit
+
+    def append(self, item: lanl.Skipped) -> None:
+        if len(self) >= self.limit:
+            raise _refuse("max_diagnostics", self.limit)
+        super().append(item)
+
+
+def parse_redteam(lines: Iterable[str], *, max_records: int | None = None) -> list[RedTeamRecord]:
+    records: list[RedTeamRecord] = []
     for number, line in enumerate(lines, start=1):
         if not line.strip():
             continue
+        if max_records is not None and len(records) == max_records:
+            raise _refuse("max_redteam_records", max_records)
         if len(line.encode("utf-8")) > lanl.MAX_LINE_BYTES:
             raise PublicLabelError(f"redteam line {number} is too long")
         parts = [p.strip() for p in line.rstrip("\r\n").split(",")]
@@ -201,6 +275,8 @@ class Association:
     unique: int  # red-team records matching exactly one event
     ambiguous: int  # red-team records matching several events (all of those ambiguous)
     unmatched: int  # red-team records matching no event
+    record_events: tuple[str, ...] = ()  # per uniquely matched record (record units), its event
+    repeated_tuples: int = 0  # records whose tuple repeats an earlier red-team record's
 
 
 def associate(events: list[Event], redteam: list[RedTeamRecord]) -> Association:
@@ -215,12 +291,17 @@ def associate(events: list[Event], redteam: list[RedTeamRecord]) -> Association:
     labels = dict.fromkeys((e.event_id for e in events), UNKNOWN)
     positions: dict[str, int] = {}
     unique = ambiguous = unmatched = 0
+    record_events: list[str] = []
+    seen: set[tuple[int, str, str, str]] = set()
+    repeated = 0
     for record in redteam:
-        found = candidates.get(
-            (record.time, record.user, record.source_computer, record.destination_computer), []
-        )
+        key = (record.time, record.user, record.source_computer, record.destination_computer)
+        repeated += key in seen
+        seen.add(key)
+        found = candidates.get(key, [])
         if len(found) == 1:
             unique += 1
+            record_events.append(found[0])
             if labels[found[0]] != AMBIGUOUS:
                 labels[found[0]] = REDTEAM
                 positions.setdefault(found[0], record.line)
@@ -231,7 +312,9 @@ def associate(events: list[Event], redteam: list[RedTeamRecord]) -> Association:
                 positions.pop(event_id, None)
         else:
             unmatched += 1
-    return Association(labels, positions, unique, ambiguous, unmatched)
+    return Association(
+        labels, positions, unique, ambiguous, unmatched, tuple(record_events), repeated
+    )
 
 
 def repeated_identical(events: list[Event]) -> int:
@@ -333,7 +416,7 @@ class PublicProvenance(_Model):
     ordering_policy: str
     duplicate_policy: str
     detector_state: str
-    max_records: int
+    limits: ResourceLimits
     canonical_events_sha256: str
     git_commit: str
     git_dirty: bool
@@ -354,12 +437,16 @@ class PublicResult(_Model):
     redteam_records_unique: int
     redteam_records_ambiguous: int
     redteam_records_unmatched: int
+    redteam_repeated_tuples: int  # records repeating an earlier record's tuple (all counted)
     redteam_events: int  # uniquely matched
     ambiguous_events: int
     unknown_events: int
-    known_compromise_coverage: Ratio  # cited uniquely matched events / uniquely matched events
-    label_join_coverage: Ratio  # uniquely matched records / all records
-    coverage_over_all_records: Ratio  # cited uniquely matched events / all records
+    # Event units: cited uniquely matched events / uniquely matched events.
+    known_compromise_coverage: Ratio
+    # Record units: uniquely matched records / all red-team records.
+    label_join_coverage: Ratio
+    # Record units: records whose uniquely matched event is cited / all red-team records.
+    coverage_over_all_records: Ratio
     detections: int
     detections_citing_redteam: int
     detections_citing_ambiguous: int  # citing an ambiguous event but no red-team event
@@ -377,14 +464,15 @@ def sha256_file(path: Path) -> str:
 
 
 @contextmanager
-def open_text(path: Path) -> Iterator[TextIO]:
-    """Stream a text file, decompressing ``.gz`` on the fly (never to disk)."""
+def open_lines(path: Path, limits: ResourceLimits) -> Iterator[Iterator[str]]:
+    """Stream a file's lines within ``limits``, decompressing ``.gz`` on the fly (never to
+    disk); the byte limit counts decompressed bytes."""
     if path.suffix == ".gz":
-        with gzip.open(path, "rt", encoding="utf-8") as handle:
-            yield handle
+        with gzip.open(path, "rb") as handle:
+            yield bounded_lines(handle, limits)
     else:
-        with path.open(encoding="utf-8") as handle:
-            yield handle
+        with path.open("rb") as handle:
+            yield bounded_lines(handle, limits)
 
 
 def _record_name(path: Path) -> str:
@@ -398,7 +486,7 @@ def evaluate_lanl(
     redteam: Path,
     *,
     origin: datetime,
-    max_records: int = 1_000_000,
+    limits: ResourceLimits | None = None,
     project_addresses: bool = False,
     projection_approved: bool = False,
     dataset_release: str | None = None,
@@ -408,23 +496,27 @@ def evaluate_lanl(
     compatibility experiment, never combined with a native result."""
     if project_addresses and not projection_approved:
         raise PermissionError(PROJECTION_REFUSED)
+    limits = limits or ResourceLimits()
     mode: Mode = PROJECTION if project_addresses else NATIVE
-    skipped: list[lanl.Skipped] = []
+    skipped = _Diagnostics(limits.max_diagnostics)
     projection = lanl.AddressProjection() if project_addresses else None
-    with open_text(auth) as handle:
-        events = list(
-            lanl.read_auth(
-                handle,
-                origin=origin,
-                file_name=_record_name(auth),
-                max_records=max_records,
-                project_addresses=project_addresses,
-                skipped=skipped,
-                projection=projection,
+    with open_lines(auth, limits) as lines:
+        try:
+            events = list(
+                lanl.read_auth(
+                    lines,
+                    origin=origin,
+                    file_name=_record_name(auth),
+                    max_records=limits.max_records,
+                    project_addresses=project_addresses,
+                    skipped=skipped,
+                    projection=projection,
+                )
             )
-        )
-    with open_text(redteam) as handle:
-        records = parse_redteam(handle)
+        except lanl.LanlRecordError as exc:  # malformed lines are skipped: only the bound
+            raise _refuse("max_records", limits.max_records) from exc
+    with open_lines(redteam, limits) as lines:
+        records = parse_redteam(lines, max_records=limits.max_redteam_records)
     association = associate(events, records)
     labels = association.labels
     run = run_events(events)
@@ -435,7 +527,8 @@ def evaluate_lanl(
     detections = run.detections
     cited = {i for _, ids in detections for i in ids}
     status = Counter(labels.values())
-    cited_redteam = sum(1 for i in cited if labels[i] == REDTEAM)
+    cited_redteam = sum(1 for i in cited if labels[i] == REDTEAM)  # event units
+    cited_records = sum(1 for i in association.record_events if i in cited)  # record units
     citing = sum(1 for _, ids in detections if any(labels[i] == REDTEAM for i in ids))
     citing_ambiguous = sum(
         1
@@ -485,7 +578,7 @@ def evaluate_lanl(
             ordering_policy=ORDERING_POLICY,
             duplicate_policy=DUPLICATE_POLICY,
             detector_state=DETECTOR_STATE,
-            max_records=max_records,
+            limits=limits,
             canonical_events_sha256=events_digest(events),
             git_commit=commit,
             git_dirty=dirty,
@@ -503,12 +596,13 @@ def evaluate_lanl(
         redteam_records_unique=association.unique,
         redteam_records_ambiguous=association.ambiguous,
         redteam_records_unmatched=association.unmatched,
+        redteam_repeated_tuples=association.repeated_tuples,
         redteam_events=status[REDTEAM],
         ambiguous_events=status[AMBIGUOUS],
         unknown_events=status[UNKNOWN],
         known_compromise_coverage=ratio(cited_redteam, status[REDTEAM]),
         label_join_coverage=ratio(association.unique, len(records)),
-        coverage_over_all_records=ratio(cited_redteam, len(records)),
+        coverage_over_all_records=ratio(cited_records, len(records)),
         detections=len(detections),
         detections_citing_redteam=citing,
         detections_citing_ambiguous=citing_ambiguous,
