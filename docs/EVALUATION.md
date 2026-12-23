@@ -136,7 +136,12 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
 - **Transformation `synthetic-timestamp-v1`:** each line without a leading timestamp gets
   `2026-01-01 00:00:00` plus *k* seconds, where *k* is the line's zero-based index within its case.
   Lines that already start with a timestamp are unchanged. The transformation never alters the
-  rest of the line.
+  rest of the line. Empty lines carry nothing to parse and stay empty (they still count towards
+  *k*).
+- **Implementation:** `backend/evaluation/data/fixtures/pr2/` holds the copies;
+  `argos_evaluation.fixtures` checks their hashes before reading and runs `argos fixtures`. The
+  system under test is the Phase 1 batch pipeline (`argos_api.analyze.run_batch`), not the v1
+  keyword mapper PR #2 measured, so PR #2's numbers are not comparable.
 - **Reporting:** every technique-mapping result is reported twice, for the *original* and the
   *transformed* input, and labelled as such. The report must state:
   > Synthetic timestamps make these cases parseable. They cannot validate temporal detection
@@ -552,7 +557,8 @@ A detection-flagged look-alike with a benign verdict is the intended Phase 1 beh
 
 ### 7.9 Technique mapping (PR #2 cases)
 
-- **Predicted set** per case: the union of `technique_id`s over the case's detections.
+- **Predicted set** per case: the union of `technique_id`s over the technique candidates of the
+  case's detections.
 - **Per case:** TP, FP and FN set sizes, plus the false-positive and false-negative technique
   lists. Exact match when the predicted set equals the expected set.
 - **Aggregate:** micro precision, recall and F1 over all cases, and the exact-match rate.
@@ -885,5 +891,6 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
+| 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |
 | 2026-12-22 | Response labels, validation and paths implemented: control-specific action truth with an `inconclusive` class, residual activity, conditional success, verification correctness and end-to-end effectiveness (§5.2, §7.11); detection time and the missed-actor split (§7.7); seed-clustered bootstrap (§8.2); result schema version 6 | Owner request: remaining Phase 2 metrics |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |

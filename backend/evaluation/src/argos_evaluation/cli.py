@@ -4,6 +4,7 @@
     argos manifest check [--split development]
     argos manifest refresh --split development
     argos compare A/result.json B/result.json   # identical apart from provenance?
+    argos fixtures [--out DIR]                  # PR #2 technique mapping, original and transformed
 
 Held-out evaluation needs ``--phase-gate`` and a sealed manifest; none exists yet. There is no
 live LLM mode: ``--live`` is refused. Error messages are fixed strings.
@@ -19,6 +20,7 @@ from pathlib import Path
 from typing import cast
 
 from argos_evaluation.evaluate import evaluate, measure
+from argos_evaluation.fixtures import FixtureError, evaluate_fixtures, render_fixtures
 from argos_evaluation.manifest import (
     ManifestError,
     Split,
@@ -64,7 +66,26 @@ def build_parser() -> argparse.ArgumentParser:
     compare = commands.add_parser("compare", help="compare two results, ignoring provenance")
     compare.add_argument("first", type=Path)
     compare.add_argument("second", type=Path)
+    fixtures = commands.add_parser("fixtures", help="PR #2 technique-mapping cases (§7.9)")
+    fixtures.add_argument("--out", type=Path, help="directory for result.json and report.md")
     return parser
+
+
+def _fixtures(args: argparse.Namespace) -> int:
+    try:
+        result = evaluate_fixtures()
+    except FixtureError as exc:
+        print(f"fixture problem: {exc}", file=sys.stderr)
+        return 2
+    payload = json.dumps(result.model_dump(mode="json"), indent=2, sort_keys=True) + "\n"
+    report = render_fixtures(result)
+    if args.out:
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "result.json").write_text(payload, encoding="utf-8")
+        (args.out / "report.md").write_text(report, encoding="utf-8")
+    else:
+        sys.stdout.write(report)
+    return 0
 
 
 def _compare(first: Path, second: Path) -> int:
@@ -144,6 +165,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _eval(args, args_list)
     if args.command == "compare":
         return _compare(args.first, args.second)
+    if args.command == "fixtures":
+        return _fixtures(args)
     return _manifest(args)
 
 
