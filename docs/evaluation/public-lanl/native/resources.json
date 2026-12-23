@@ -1,0 +1,14 @@
+{
+  "note": "Local hardware, one process; not comparable across machines.",
+  "mode": "native",
+  "subset_rule": "every source record with 763200 <= time < 770400",
+  "auth_records": 1279762,
+  "events": 1279762,
+  "seconds": 67.582,
+  "events_per_second": 18936.4,
+  "peak_rss_bytes": 3714023424,
+  "peak_rss_gib": 3.459,
+  "python": "3.13.18",
+  "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+  "cpu": "Apple M1"
+}

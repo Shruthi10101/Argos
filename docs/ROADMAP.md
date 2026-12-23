@@ -602,7 +602,7 @@ definitions, splits, leakage controls, label formats and protocols.
 | 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`). **Reconciliation after the report at `d856213`** (2026-12-22): verification defects kept as strict regression cases (`6b26c4c`); held-out runs bound to the sealed seed set and the frozen revision (`43f4e9f`). **Reviewer guidance reconciled** (2026-12-22): response rubric and hand-calculated examples (`598278e`); bootstrap resample counts and exposure result digests (`820558a`); [benchmark at `ca9147b`](evaluation/README.md#development), schema v8 | B |
 | 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
 | 2.3 | PR #2 fixture port and technique-mapping evaluation. **Done** (2026-12-22, `82950be`): 22 cases and 3 sample files byte for byte with hash checks, `synthetic-timestamp-v1`, [original and transformed results](evaluation/README.md#pr2-fixtures). PR #2 itself untouched | B |
-| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource controls reconciled with the reviewer's specification (`ca9147b`); public split and download await the owner; no download | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource controls reconciled with the reviewer's specification (`ca9147b`). **Public LANL evaluation done** (2026-12-23, `806dd7d`): archive verified, labels qualified, pilots measured, one pre-committed window, both modes run; adapter version 3 accepts the archive's `Fail` (`dfe86a5`); [results](evaluation/public-lanl/README.md) | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
 
 **Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
@@ -639,14 +639,20 @@ one separate commit:
   Reported, not fixed. The owner classified it as a release-readiness defect under Phase 6 (3
   strict regression cases).
 - Outstanding non-blocking items from the reviewer's guidance, not built in Phase 2:
-  - *Public data (Decision A):* the LANL subset (`auth.txt.gz`, `redteam.txt.gz`) and the
-    Splunk fallback captures are not acquired. Before the public split is approved:
-    - the split boundary (the reviewer proposes days 1–33 / 34–58);
-    - a label-availability check of the evaluation portion;
-    - the red-team user field, confirmed on real data;
-    - a bounded chronological subset, with its memory and disk needs (not measured).
-    OTRF licensing needs clarifying only if that collection is chosen. CIC datasets are
-    deferred until a network detector consumes them.
+  - *Public data (Decision A):* **done for LANL** (2026-12-23,
+    [public LANL evaluation](evaluation/public-lanl/README.md)). The owner acquired `auth.txt.gz`
+    and `redteam.txt.gz`. The outstanding checks were settled on the archive:
+    - integrity verified and provenance recorded;
+    - labels qualified (731 of 749 unique; the source and destination accounts agree on every
+      match);
+    - the reviewer's days 1–33 / 34–58 split was dropped, because no labels fall after day 30;
+    - pilots of 10,000, 100,000 and 1,000,000 records measured memory and time;
+    - one window (hours 212–213) was chosen by a pre-committed rule within a memory-derived
+      budget.
+    Results: known-compromise coverage 0/86 in native and projection modes, explained by the
+    login rule's precondition (no red-team logon is preceded by three failures). The Splunk
+    captures are not acquired. OTRF licensing needs clarifying only if that collection is
+    chosen. CIC datasets are deferred until a network detector consumes them.
   - *Held-out manifest format* (guidance §4.3): the proposal's `protocol_version`,
     `simulator_revision`, `seed_policy` and per-variant `structural_sha256` and
     `shift_dimensions` are not in the manifest, and the exposure record lacks
@@ -946,3 +952,5 @@ them remains.
 | 2026-12-22 | LANL: native-hostname evaluation is the primary telemetry-faithful mode; deterministic private-address projection is a separately reported compatibility experiment; projected addresses are never evidence of external origin; native and projected results are never pooled; genuine repeated authentications are preserved, only confirmed duplicates removed, overlap disclosed; both modes tested on local fixtures, no acquisition yet | Owner; applied in `27b9b16` |
 | 2026-12-22 | The two false containment verifications and 60 untested actions are release-readiness defects for the response-engine phase (Phase 6), preserved as regression cases | Owner; recorded in `6b26c4c` |
 | 2026-12-22 | The three residual-activity verification failures (`dev-mix-02` seeds 2, 7, 10) are release-readiness defects for Phase 6, preserved as strict regression cases; Phase 6 acceptance updated | Owner |
+| 2026-12-23 | LANL adapter correction authorised: `Fail` and `Failure` are both a failed authentication; other unknown results still refused. The public benchmark uses the corrected revision; the synthetic baselines stay frozen at `efd95eb` | Owner; applied in `dfe86a5` |
+| 2026-12-23 | Public LANL evaluation approved and run: native hostnames primary, private-address projection as a separate experiment, about 8 GiB memory budget, windows never chosen from detector results | Owner; results at `806dd7d` |

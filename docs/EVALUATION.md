@@ -226,7 +226,8 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     cannot score incident grouping.
   - Metrics that don't apply are reported as `not_applicable` with the reason.
 - Public results are never averaged with synthetic results.
-- **LANL authentication adapter (prepared, not run on real data):** `argos_ingestion.lanl`
+- **LANL authentication adapter (run on the real archive, 2026-12-23; results in
+  [evaluation/public-lanl](evaluation/public-lanl/README.md)):** `argos_ingestion.lanl`
   streams `auth.txt` records into canonical authentication events. Its field mapping, label
   association, provenance and resource controls are reconciled with the independent reviewer's
   adapter specification (implementation guidance §2.2–§2.6). The deliberate differences, and
@@ -308,6 +309,10 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     login rule requires a source IP, so in native mode it never fires (known-compromise coverage
     0.0 on the fixture), and with the projection it does (1.0). The native result is the primary
     figure. The gap is a capability finding, not something the projection repairs.
+  - Measured on the real archive (adapter version 3, `806dd7d`): one two-hour window, 1,279,762
+    records, 86 uniquely labelled red-team logons. Known-compromise coverage is 0/86 in both
+    modes. Native has no detections; projection has 5, none citing a red-team event. None of the
+    86 logons has the three failures the login rule needs, so this is a capability finding.
   - **Differences from the reviewer's specification, deliberately kept:**
     - *Primary mode.* The reviewer recommended the projection as the primary mode. The owner
       chose native hostnames as primary, with the projection as a separately reported
@@ -318,12 +323,16 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     - *Projection uniqueness.* One-to-one, as required. Collisions are resolved by probing the
       next SHA-256 candidate, so the mapping is fixed for one whole-file replay. Replay the
       whole file once, so every period shares it.
-    - *Bounded development subset.* Not implemented. A chronological subset and the public
-      split boundary (the reviewer proposes days 1–33 / 34–58) need the owner's approval with
-      the download. Until then, the resource limits refuse rather than truncate.
+    - *Bounded subset and split boundary.* One chronological evaluation window, not a
+      development / evaluation split. The window holds the most red-team records among
+      whole-hour windows within a record budget set from measured memory. The rule was committed
+      before any detector ran on it and reads no detector output. The reviewer's days 1–33 /
+      34–58 split is not used: every red-team record falls in days 2–30, so days 34–58 hold no
+      labels. Nothing is tuned on public data, so no development portion is needed.
     - *Red-team user field.* Joined against the authentication source `user@domain`, as the
-      reviewer's tuple says. Whether it should be the source or destination account must be
-      confirmed on real data before scoring is frozen (guidance §2.3).
+      reviewer's tuple says. Checked on the archive: on every matched row the source and
+      destination accounts are identical, so either join gives the same associations
+      (731 unique, 4 ambiguous, 14 unmatched of 749).
 
 ---
 
@@ -1079,6 +1088,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-23 | Held-out: data paths must be normalised and contained, with no symbolic link; every sealed input is checked against its committed bytes at the frozen revision, git failures refuse, and the check repeats before the exposure is recorded. Exposure journal verified against a committed receipt, with retained canonical results (§3.3). LANL: each coverage ratio keeps one unit, repeated red-team tuples reported; resource limits on lines, decompressed bytes, events, red-team records and diagnostics refuse rather than truncate (§3.5). Action-level Wilson intervals withheld when a run contributes several actions (§8.2) | Codex final implementation review of `d88a52d` (H1, H2, M1, M2, M3) |
 | 2026-12-23 | LANL adapter version 3: the archive's `Fail` token is a failed authentication, like `Failure`; other unknown results are still refused (§3.5). The public benchmark uses this revision; synthetic baselines stay at `efd95eb` | Real-data pilot finding; owner-authorised correction |
+| 2026-12-23 | Public LANL evaluation run on the real archive: integrity and labels qualified, resource pilots, one window chosen by a pre-committed label-density rule within a measured memory budget, native and projection results published; the days 1–33 / 34–58 split dropped (no labels after day 30) (§3.5) | Owner-approved public evaluation |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |

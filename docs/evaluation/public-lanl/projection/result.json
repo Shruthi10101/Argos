@@ -1,0 +1,143 @@
+{
+  "provenance": {
+    "dataset": "LANL Comprehensive, Multi-Source Cyber-Security Events (auth.txt, redteam.txt)",
+    "dataset_release": "LANL Comprehensive, Multi-Source Cyber-Security Events (cyber1), csr.lanl.gov/data/cyber1, downloaded by the owner on 2026-12-23; doi:10.17021/1179829; CC0 1.0",
+    "files": {
+      "auth.txt": "d1676cfa5ddd76c3b2835bb7f39937576c1081359c05dba325a00a2de8595cb6",
+      "redteam.txt": "25a54bdd2a117be3a5e7f0262af9b6f18015aa8d8fe8d95339326b370796cab0"
+    },
+    "file_bytes": {
+      "auth.txt": 87475351,
+      "redteam.txt": 2803
+    },
+    "adapter": "argos_ingestion.lanl",
+    "adapter_version": "3",
+    "origin": "2026-01-01T00:00:00Z",
+    "mode": "private-address-projection",
+    "role": "compatibility experiment",
+    "disclosure": "synthetic private-address aliases (one per hostname) preserve source identity for IP-keyed detectors; they carry no network or geographic meaning and are never external",
+    "projection": {
+      "version": "sha256-probe-1",
+      "mapping_sha256": "90ca475bd861f3b47a3f4f03d1a419e32129a05f1bc8ebba23db191143730d14",
+      "hostnames": 9120,
+      "collisions_resolved": 5
+    },
+    "label_association": "exact (time, source user@domain, source computer, destination computer) over logon events; one candidate: redteam; several: ambiguous; none: unmatched",
+    "split_boundary": "not set: the public split needs the owner's approval before the first run (the reviewer proposes days 1-33 development, 34-58 evaluation)",
+    "ordering_policy": "stable sort by (relative time, line number); out-of-order records counted",
+    "duplicate_policy": "repeated identical records kept; the same event ID with the same content removed and counted; with different content refused",
+    "detector_state": "one continuous replay; detector state never reset",
+    "limits": {
+      "max_input_lines": 1279762,
+      "max_input_bytes": 87475351,
+      "max_records": 1279762,
+      "max_redteam_records": 93,
+      "max_diagnostics": 1279762
+    },
+    "canonical_events_sha256": "3f131d34a1f6d324c08f82d3d3e6110d58d17ce7f9f800b02578499ec92df293",
+    "git_commit": "806dd7d06106be673b91562420477a784a8498bb",
+    "git_dirty": false,
+    "uv_lock_sha256": "a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc",
+    "python_version": "3.13.18"
+  },
+  "events": 1279762,
+  "skipped_lines": 0,
+  "record_accounting": {
+    "activity:authmap": 9848,
+    "activity:logoff": 570704,
+    "activity:logon": 553184,
+    "activity:screenlock": 16,
+    "activity:screenunlock": 15,
+    "activity:tgs": 104631,
+    "activity:tgt": 41364
+  },
+  "detector_eligibility": {
+    "logon_events": 553184,
+    "with_user_and_source_address": 553184,
+    "without_user": 0,
+    "without_source_address": 0,
+    "with_unknown_status": 0
+  },
+  "out_of_order_records": 0,
+  "repeated_identical_records": 0,
+  "duplicate_records_removed": 0,
+  "redteam_records": 93,
+  "redteam_records_unique": 86,
+  "redteam_records_ambiguous": 0,
+  "redteam_records_unmatched": 7,
+  "redteam_repeated_tuples": 0,
+  "redteam_events": 86,
+  "ambiguous_events": 0,
+  "unknown_events": 1279676,
+  "known_compromise_coverage": {
+    "numerator": 0,
+    "denominator": 86,
+    "value": 0.0,
+    "undefined": null,
+    "interval": null,
+    "interval_withheld": null
+  },
+  "label_join_coverage": {
+    "numerator": 86,
+    "denominator": 93,
+    "value": 0.9247311827956989,
+    "undefined": null,
+    "interval": null,
+    "interval_withheld": null
+  },
+  "coverage_over_all_records": {
+    "numerator": 0,
+    "denominator": 93,
+    "value": 0.0,
+    "undefined": null,
+    "interval": null,
+    "interval_withheld": null
+  },
+  "detections": 5,
+  "detections_citing_redteam": 0,
+  "detections_citing_ambiguous": 0,
+  "detections_citing_only_unknown": 5,
+  "external_origin_claims": 0,
+  "applicability": [
+    {
+      "metric": "known-compromise coverage (uniquely matched red-team events cited)",
+      "status": "implemented",
+      "reason": null
+    },
+    {
+      "metric": "label-join coverage and coverage over all records",
+      "status": "implemented",
+      "reason": null
+    },
+    {
+      "metric": "detections citing red-team, ambiguous, or only unknown events",
+      "status": "implemented",
+      "reason": "counts only; unknown is not benign"
+    },
+    {
+      "metric": "detection and event precision (§7.1, §7.2)",
+      "status": "not_applicable",
+      "reason": "unlabelled events are unknown, not benign, so no false positive can be counted"
+    },
+    {
+      "metric": "behavioural support and actor recall (§7, §7.1)",
+      "status": "not_applicable",
+      "reason": "labels are per event; there are no actor labels or phases"
+    },
+    {
+      "metric": "incidents, grouping, look-alikes, hypotheses, verdicts (§7.3-§7.8)",
+      "status": "not_applicable",
+      "reason": "no incident, campaign or benign-explanation labels"
+    },
+    {
+      "metric": "response and containment (§7.10, §7.11)",
+      "status": "not_applicable",
+      "reason": "recorded telemetry: no simulator, so no outcome under a response"
+    },
+    {
+      "metric": "time to detect (§7.7)",
+      "status": "not_implemented",
+      "reason": "needs a campaign start per compromise; red-team records give none"
+    }
+  ]
+}
