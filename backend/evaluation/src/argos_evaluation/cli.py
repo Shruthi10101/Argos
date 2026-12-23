@@ -34,7 +34,10 @@ from argos_evaluation.schema import EvaluationResult
 
 LIVE_REFUSED = "live LLM evaluation is not authorised in Phase 2; nothing was run"
 HELD_OUT_REFUSED = "held-out evaluation runs only at a phase gate (--phase-gate)"
-PUBLIC_UNAVAILABLE = "no approved public dataset adapter exists yet"
+PUBLIC_UNAVAILABLE = (
+    "no public dataset has been acquired or approved for a benchmark; the LANL adapter is tested "
+    "on synthetic files only; nothing was run"
+)
 
 
 def _seeds(text: str) -> list[int]:

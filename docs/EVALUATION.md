@@ -174,6 +174,21 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
     cannot score incident grouping.
   - Metrics that don't apply are reported as `not_applicable` with the reason.
 - Public results are never averaged with synthetic results.
+- **LANL authentication adapter (prepared, not run on real data):** `argos_ingestion.lanl`
+  streams `auth.txt` records into canonical authentication events. Its field mapping,
+  provenance record, label-association rule and resource limits are the implementer's and are
+  **pending reconciliation** with the reviewer's proposal.
+  - Computers stay native hostnames; no address is invented. An optional deterministic
+    private-address projection (`10.128.0.0/9`, SHA-256 of the hostname) exists, off by
+    default; the evaluation refuses it unless the caller records the owner's approval.
+  - Red-team labels are read only by `argos_evaluation.public`, never by ingestion. Events
+    without a red-team match are `unknown`, never benign.
+  - Applicable metrics: red-team event recall and counts of detections by what they cite.
+    Precision and every incident, grouping, hypothesis, verdict and response metric are
+    `not_applicable` (no benign or actor labels; recorded telemetry has no simulator).
+  - Measured on synthetic files: the Phase 1 login rule requires a source IP, so on native
+    hostnames it never fires. With the projection it does. Which to use for a benchmark is the
+    owner's decision.
 
 ---
 
@@ -891,6 +906,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Step 2.2 development library: five actor types, delayed delivery, three added families (`benign_auth_failure`, `mixed_activity`, `delayed_delivery`), 30 variants; outcome, outcome reason and preventing control in labels (§5.1); spec files and `Platform.run_spec` (§6) | Owner request: expanded development library |
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
+| 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |
 | 2026-12-22 | Response labels, validation and paths implemented: control-specific action truth with an `inconclusive` class, residual activity, conditional success, verification correctness and end-to-end effectiveness (§5.2, §7.11); detection time and the missed-actor split (§7.7); seed-clustered bootstrap (§8.2); result schema version 6 | Owner request: remaining Phase 2 metrics |
 | 2026-12-22 | Simulator `outcome` label field and file-path scenario loader approved by the owner; deferred to the milestone that needs them (containment metrics, evaluation-only variants) | Owner approval; first milestone limited to core infrastructure |
