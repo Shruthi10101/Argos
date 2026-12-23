@@ -1,0 +1,23 @@
+[project]
+name = "argos-storage"
+version = "0.1.0"
+description = "Argos PostgreSQL (SQLAlchemy, Alembic) and Neo4j adapters"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "argos-messaging",
+    "argos-investigation",
+    "argos-core",
+    "alembic>=1.20.1,<2",
+    "neo4j>=6.4.1,<7",
+    "psycopg[binary]>=3.3.11,<4",
+    "sqlalchemy>=2.1.10,<3",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+argos-core = { workspace = true }
+argos-investigation = { workspace = true }
+argos-messaging = { workspace = true }
