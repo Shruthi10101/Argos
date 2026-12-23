@@ -15,8 +15,8 @@ from pathlib import Path
 folder = Path(sys.argv[1])
 redteam = set()
 for line in (folder / "redteam.txt").read_text().splitlines():
-    t, user, src, dst = line.split(",")
-    redteam.add((int(t), user, src, dst))
+    when, account, source, target = line.split(",")
+    redteam.add((int(when), account, source, target))
 failures: dict[tuple[str, str, str], list[int]] = defaultdict(list)
 logons: dict[tuple[int, str, str, str], str] = {}
 with (folder / "auth.txt").open() as handle:
