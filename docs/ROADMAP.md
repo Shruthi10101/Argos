@@ -599,10 +599,10 @@ definitions, splits, leakage controls, label formats and protocols.
 | Step | Content | Gate |
 | --- | --- | --- |
 | 2.0 | Roadmap status correction; EVALUATION.md | A |
-| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`). **Reconciliation after the report at `d856213`** (2026-12-22): verification defects kept as strict regression cases (`6b26c4c`); held-out runs bound to the sealed seed set and the frozen revision (`43f4e9f`). The reviewer's hand-calculated examples are still pending: not received | B |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`). **Reconciliation after the report at `d856213`** (2026-12-22): verification defects kept as strict regression cases (`6b26c4c`); held-out runs bound to the sealed seed set and the frozen revision (`43f4e9f`). **Reviewer guidance reconciled** (2026-12-22): response rubric and hand-calculated examples (`598278e`); bootstrap resample counts and exposure result digests (`820558a`); [benchmark at `ca9147b`](evaluation/README.md#development), schema v8 | B |
 | 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
 | 2.3 | PR #2 fixture port and technique-mapping evaluation. **Done** (2026-12-22, `82950be`): 22 cases and 3 sample files byte for byte with hash checks, `synthetic-timestamp-v1`, [original and transformed results](evaluation/README.md#pr2-fixtures). PR #2 itself untouched | B |
-| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource-control reconciliation pending the reviewer's report (not received); no download | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource controls reconciled with the reviewer's specification (`ca9147b`); public split and download await the owner; no download | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
 
 **Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
@@ -623,15 +623,43 @@ one separate commit:
 - 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
   defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).
 - 2.1: claimed behaviours are expressed as ground-truth phases, a proxy for finer behaviour labels.
-- 2.1 and 2.4: **the reviewer's reports have not been received.** They were not supplied with
-  the implementation request after Gate B, nor with the reconciliation request on the report at
-  `d856213`, which said they were attached. They have not been found in the repository, its
-  remote or the shared artifacts. Pending on them:
-  - the reviewer's hand-calculated response-evaluation examples, to be added as regression
-    tests (the current tests use the implementer's own examples);
-  - reconciliation of the LANL field mapping, label association, provenance record and
-    resource controls with the reviewer's proposal;
-  - the reviewer's non-blocking findings, to be recorded here.
+- 2.1 and 2.4: **the reviewer's two reports** (the implementation guidance and the Gate B
+  review of `83ca39a`) were received on 2026-12-22 and reconciled:
+  - the hand-calculated examples (guidance §3.3–§3.7) are regression tests, and the response
+    rubric follows them (`598278e`);
+  - the LANL adapter follows the reviewer's specification, with deliberate differences recorded
+    in EVALUATION.md §3.5 (`ca9147b`);
+  - the Gate B blocker and both non-blocking findings were already resolved in `a6f77e1`:
+    duplicate YAML keys (H1), the keyboard test race (M2), and cross-variant dependence (M1,
+    with paired Wilson intervals withheld and the seed-clustered bootstrap's qualification).
+- 2.1: **new finding from the aligned rubric.** In `dev-mix-02`, seeds 2, 7 and 10, the required
+  path's verification passed while another malicious actor in the same incident kept
+  succeeding (6 successful connections each). Actor-1 was merged into actor-0's incident. The
+  focal resolution is correct, but the incident-wide verification is not (guidance §3.6).
+  Reported, not fixed; listed under Phase 6 as a candidate for the owner to classify.
+- Outstanding non-blocking items from the reviewer's guidance, not built in Phase 2:
+  - *Public data (Decision A):* the LANL subset (`auth.txt.gz`, `redteam.txt.gz`) and the
+    Splunk fallback captures are not acquired. Before the public split is approved:
+    - the split boundary (the reviewer proposes days 1–33 / 34–58);
+    - a label-availability check of the evaluation portion;
+    - the red-team user field, confirmed on real data;
+    - a bounded chronological subset, with its memory and disk needs (not measured).
+    OTRF licensing needs clarifying only if that collection is chosen. CIC datasets are
+    deferred until a network detector consumes them.
+  - *Held-out manifest format* (guidance §4.3): the proposal's `protocol_version`,
+    `simulator_revision`, `seed_policy` and per-variant `structural_sha256` and
+    `shift_dimensions` are not in the manifest, and the exposure record lacks
+    `sealed_revision`, `first_exposed_at` and `exposure_reason`.
+    - What is enforced: the frozen revision at run time (`--frozen-revision`), structural
+      separation at sealing, and the exposure history with result digests.
+    - To be settled with the reviewer when the held-out set is authored.
+  - *Statistics* (guidance §4.5): the bootstrap resamples seed clusters, because variants share
+    seeds.
+    - A variant-then-run bootstrap needs at least 10 variants per stratum; families have 3.
+    - A paired comparison between revisions is not implemented.
+    - Both are for the statistical reporting milestone.
+  - *Partial observability* (guidance §4.1, §4.6): no development variant limits telemetry, so
+    the "incomplete observation" class has no cases yet.
 - 2.1: verification of the held-out gate (2026-12-22) found three gaps, now closed in
   `43f4e9f`. A `--seeds` override was accepted, no code revision was required, and `--timings`
   ran held-out variants ungated and unrecorded.
@@ -836,8 +864,18 @@ defect remains.
    - `dev-mix-01` 9 (1, 3, 4, 12, 14, 16, 18, 19, 20);
    - `dev-mix-02` 15 (1, 2, 3, 6, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 20).
 
-   The correct outcome is `unverified` (no attacker attempt tested). Another 220 no-attempt actions are already reported as
-   `unverified`.
+   The correct outcome is `unverified` (no attacker attempt tested). Another 220 no-attempt
+   actions are already reported as `unverified`. With the reviewer-aligned metrics this shows as
+   unsupported verification among verified actions: 60/60 on the insufficient path.
+
+**Candidate, for the owner to classify** (found after the two defects above were assigned):
+
+3. **Incident-wide verification passes with another attacker still active (3 runs).** In
+   `dev-mix-02`, seeds 2, 7 and 10, actor-1 is merged into actor-0's incident. Blocking actor-0's
+   C2 address contains actor-0, and verification passes. Meanwhile actor-1 makes 6 successful
+   connections to 91.243.44.12 in each window. The benchmark reports it as passed despite
+   residual activity: 3/138 on the required path. No regression case is written yet. That waits
+   on the owner's classification.
 
 ---
 
