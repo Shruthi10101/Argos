@@ -182,8 +182,11 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
   adapter's transformations are recorded.
 - **Split:** by time. The earlier period is development, the later is held-out, with a boundary
   fixed before any run.
-  - Records duplicated across the boundary (identical normalised content apart from the event ID
-    and time) are removed from the held-out side, and their count is reported.
+  - Genuine repeated records are kept: an authentication logged twice is two events, even when
+    the lines are identical. Only confirmed duplicates are removed, meaning the same source
+    record (same file and line) read twice. Their count is reported. Records with identical
+    content on both sides of the boundary are disclosed as an overlap count, not removed
+    (owner decision, 2026-12-22).
   - Entity overlap across the boundary is unavoidable over time and is reported as a count of
     shared entities.
 - **Capability-limited scoring:** a metric is computed only if the dataset's labels and telemetry
@@ -195,18 +198,34 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
 - **LANL authentication adapter (prepared, not run on real data):** `argos_ingestion.lanl`
   streams `auth.txt` records into canonical authentication events. Its field mapping,
   provenance record, label-association rule and resource limits are the implementer's and are
-  **pending reconciliation** with the reviewer's proposal.
-  - Computers stay native hostnames; no address is invented. An optional deterministic
-    private-address projection (`10.128.0.0/9`, SHA-256 of the hostname) exists, off by
-    default; the evaluation refuses it unless the caller records the owner's approval.
+  **pending reconciliation** with the reviewer's proposal, which has not been received.
+  - **Two modes, never pooled** (owner decision, 2026-12-22).
+    - `native` is the primary, telemetry-faithful mode: computers stay native hostnames and
+      no address is invented.
+    - `private-address-projection` is a separately reported compatibility experiment for the
+      existing IP-dependent detectors. Each computer gets a deterministic private address
+      (`10.128.0.0/9`, SHA-256 of the hostname). The evaluation refuses this mode unless the
+      caller records the owner's approval.
+    - Each result's provenance names its `mode` and `role` (`primary` or `compatibility
+      experiment`). No function combines results across modes.
+  - **Projected addresses are never evidence of external network origin.** They are private,
+    and production treats an address as external only when `is_public_ip` holds. A projected
+    run refuses to produce a result if any hypothesis passes `external_source`, and every
+    result reports `external_origin_claims`.
+  - **Repeated records are preserved** (owner decision, 2026-12-22). Each line is its own event,
+    so identical repeated authentications are kept and counted (`repeated_identical_records`).
+    Only confirmed duplicates (the same event ID offered twice) are removed and counted
+    (`duplicate_records_removed`). A red-team record whose key matches several events labels
+    all of them, and `redteam_records_matching_several_events` discloses this.
   - Red-team labels are read only by `argos_evaluation.public`, never by ingestion. Events
     without a red-team match are `unknown`, never benign.
   - Applicable metrics: red-team event recall and counts of detections by what they cite.
     Precision and every incident, grouping, hypothesis, verdict and response metric are
     `not_applicable` (no benign or actor labels; recorded telemetry has no simulator).
-  - Measured on synthetic files: the Phase 1 login rule requires a source IP, so on native
-    hostnames it never fires. With the projection it does. Which to use for a benchmark is the
-    owner's decision.
+  - Measured on synthetic files (`backend/tests/evaluation/test_public_lanl.py`): the Phase 1
+    login rule requires a source IP, so in native mode it never fires (red-team recall 0.0 on the
+    fixture), and with the projection it does (1.0). The native result is the primary figure.
+    The gap is a capability finding, not something the projection repairs.
 
 ---
 
@@ -220,7 +239,7 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
 | Guarded code references evaluation paths | String grep | New test: no string constant in guarded code mentions `evaluation/`, `labels`, `manifest` or `held-out` |
 | Held-out specs leak into development | Sealing, hashes, authorship | Tests in §3.3. Held-out specs live in `backend/evaluation/scenarios/held-out/`, never in the bundled scenario directory the API and UI list |
 | Related variants leak across splits | Structural and entity disjointness | Tests in §3.3 |
-| Near-duplicate public records across the time boundary | De-duplication on normalised content | Adapter step, count reported (§3.5) |
+| Repeated public records across the time boundary | Overlap disclosed; only confirmed duplicates (same source record) removed; genuine repeats kept | Adapter and evaluation counts (§3.5) |
 | Seeds mistaken for generalisation | Reporting rule | Per-variant breakdown. Seed variability is labelled as such (§8.2) |
 | Tuning on held-out | Process | Held-out runs only at gates; exposure marks the set consumed (§3.3) |
 
@@ -925,6 +944,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
+| 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
 | 2026-12-22 | LANL authentication adapter and capability-limited public metrics, tested on synthetic files only; projection off by default (§3.5) | Owner request: public dataset preparation |
 | 2026-12-22 | PR #2 fixtures ported byte for byte with hash checks; `synthetic-timestamp-v1` and technique-mapping metrics implemented, original and transformed reported separately (§3.4, §7.9) | Owner request: PR #2 port |
 | 2026-12-22 | Response labels, validation and paths implemented: control-specific action truth with an `inconclusive` class, residual activity, conditional success, verification correctness and end-to-end effectiveness (§5.2, §7.11); detection time and the missed-actor split (§7.7); seed-clustered bootstrap (§8.2); result schema version 6 | Owner request: remaining Phase 2 metrics |

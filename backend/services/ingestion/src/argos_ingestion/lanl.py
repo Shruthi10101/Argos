@@ -20,7 +20,11 @@ mapping:
 * ``?`` means unknown and becomes ``None``.
 * Optional, off by default: ``project_addresses=True`` also writes a deterministic private
   address for each computer (``project_address``), for detectors that key on IPs. It changes
-  what detectors see, so a benchmark may enable it only with the owner's approval.
+  what detectors see, so a benchmark may enable it only with the owner's approval. Native
+  hostnames are the primary mode; projection is a separately reported compatibility experiment.
+  A projected address is private and is never evidence of external network origin.
+* Each line is its own event (ID from file and line), so genuine repeated authentications,
+  even identical lines, are kept as separate events.
 
 Resource controls: input is read line by line (never whole files), lines over ``MAX_LINE_BYTES``
 and malformed records are skipped with a reason, and ``max_records`` bounds one call.

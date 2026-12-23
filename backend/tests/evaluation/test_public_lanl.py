@@ -9,6 +9,7 @@ import ipaddress
 from datetime import UTC, datetime
 
 import pytest
+from argos_core.entities import is_public_ip
 from argos_core.events import EventClass, Status
 from argos_evaluation import public
 from argos_evaluation.public import (
@@ -27,6 +28,7 @@ from argos_ingestion.lanl import (
     project_address,
     read_auth,
 )
+from argos_investigation import hypotheses
 
 ORIGIN = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -151,10 +153,11 @@ def test_redteam_parsing():
 
 def test_unlabelled_events_are_unknown_never_benign():
     events = list(read_auth(AUTH.splitlines(), origin=ORIGIN))
-    labels, unmatched = associate(events, parse_redteam(REDTEAM_LINES.splitlines()))
+    association = associate(events, parse_redteam(REDTEAM_LINES.splitlines()))
+    labels = association.labels
     assert set(labels.values()) == {REDTEAM, UNKNOWN}
     assert [labels[e.event_id] for e in events] == [UNKNOWN] * 3 + [REDTEAM] + [UNKNOWN] * 2
-    assert unmatched == 0
+    assert (association.unmatched, association.several) == (0, 0)
 
 
 def test_lanl_metrics_on_synthetic_files(tmp_path):
@@ -166,7 +169,7 @@ def test_lanl_metrics_on_synthetic_files(tmp_path):
     # This is a measured capability gap, not hidden by projecting addresses.
     assert result.redteam_event_recall.value == 0.0
     assert (result.detections, result.detections_citing_redteam) == (0, 0)
-    assert result.provenance.project_addresses is False
+    assert (result.provenance.mode, result.provenance.role) == ("native", "primary")
     assert set(result.provenance.files) == {"auth.txt", "redteam.txt"}
     statuses = {s.metric: s.status for s in result.applicability}
     assert statuses["detection and event precision (§7.1, §7.2)"] == "not_applicable"
@@ -179,7 +182,85 @@ def test_projection_needs_the_owners_approval(tmp_path):
     approved = evaluate_lanl(
         auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
     )
-    assert approved.provenance.project_addresses is True
+    assert approved.provenance.mode == "private-address-projection"
+    assert approved.provenance.role == "compatibility experiment"
     # With projected addresses the login rule sees a source and cites the red-team success.
     assert approved.redteam_event_recall.value == 1.0
     assert approved.detections == approved.detections_citing_redteam == 1
+
+
+# --- owner decisions of 2026-12-22: modes, external origin, repeated records ---------------------
+
+
+def test_both_modes_on_one_fixture_are_separate_results(tmp_path):
+    """Native is primary; the projection is a separately reported experiment, never pooled."""
+    auth, redteam = _write(tmp_path)
+    native = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    projected = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    assert (native.provenance.mode, projected.provenance.mode) == (
+        public.NATIVE,
+        public.PROJECTION,
+    )
+    # Same telemetry and labels in both: the mode changes only what detectors can see.
+    assert native.provenance.files == projected.provenance.files
+    for field in ("events", "redteam_events", "unknown_events", "redteam_records_unmatched"):
+        assert getattr(native, field) == getattr(projected, field)
+    assert (native.redteam_event_recall.value, projected.redteam_event_recall.value) == (0.0, 1.0)
+    # One mode per result, and nothing in the result model holds a second mode or a pooled
+    # figure.
+    assert "mode" not in public.PublicResult.model_fields
+    assert not [f for f in public.PublicResult.model_fields if "pool" in f or "combined" in f]
+    assert [n for n in dir(public) if "pool" in n.lower() or "combine" in n.lower()] == []
+
+
+def test_projected_addresses_are_never_external_origin(tmp_path):
+    hosts = [f"C{i}" for i in range(5000)] + ["C625$", "ANONYMOUS LOGON", "TGT", "?x"]
+    for host in hosts:
+        address = project_address(host)
+        assert ipaddress.ip_address(address) in PROJECTION_NETWORK
+        assert not is_public_ip(address)  # the only test production uses for external origin
+    auth, redteam = _write(tmp_path)
+    projected = evaluate_lanl(
+        auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+    )
+    assert projected.detections == 1  # the login rule fired, so hypotheses were scored
+    assert projected.external_origin_claims == 0
+
+
+def test_a_projected_run_refuses_any_external_origin_claim(tmp_path, monkeypatch):
+    """The backstop: if anything ever treated a projected address as public, no result."""
+    monkeypatch.setattr(hypotheses, "is_public_ip", lambda value: True)
+    auth, redteam = _write(tmp_path)
+    with pytest.raises(public.ProjectionEvidenceError):
+        evaluate_lanl(
+            auth, redteam, origin=ORIGIN, project_addresses=True, projection_approved=True
+        )
+
+
+REPEATED = AUTH + "140,U7@DOM1,U7@DOM1,C17,C586,NTLM,Network,LogOn,Success\n"
+
+
+def test_genuine_repeated_records_are_kept_and_disclosed(tmp_path):
+    """An identical line on another line number is a separate authentication, not a duplicate."""
+    events = list(read_auth(REPEATED.splitlines(), origin=ORIGIN))
+    assert len(events) == 7 and len({e.event_id for e in events}) == 7
+    association = associate(events, parse_redteam(REDTEAM_LINES.splitlines()))
+    assert [association.labels[e.event_id] for e in events].count(REDTEAM) == 2
+    assert (association.unmatched, association.several) == (0, 1)
+    auth, redteam = _write(tmp_path, auth=REPEATED)
+    result = evaluate_lanl(auth, redteam, origin=ORIGIN)
+    assert (result.events, result.redteam_events) == (7, 2)
+    assert result.repeated_identical_records == 1
+    assert result.duplicate_records_removed == 0
+    assert result.redteam_records_matching_several_events == 1
+
+
+def test_only_confirmed_duplicates_are_removed():
+    """The same file and line offered twice is one event; the second copy is removed and counted."""
+    events = list(read_auth(AUTH.splitlines(), origin=ORIGIN, project_addresses=True))
+    once = public.run_events(events)
+    twice = public.run_events(events + events[3:4])
+    assert (once.duplicates_removed, twice.duplicates_removed) == (0, 1)
+    assert twice.detections == once.detections
