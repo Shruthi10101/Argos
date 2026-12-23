@@ -74,7 +74,11 @@ class Database:
         """A read-only, repeatable-read view: every query sees the same committed state."""
         with self.engine.connect() as conn:
             if self.is_postgres:
-                conn.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+                # Applied by the driver when the transaction begins (a SET TRANSACTION statement
+                # here would itself autobegin one). The pool resets both on return.
+                conn = conn.execution_options(
+                    isolation_level="REPEATABLE READ", postgresql_readonly=True
+                )
             with conn.begin():
                 yield conn
 

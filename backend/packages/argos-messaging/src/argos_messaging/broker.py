@@ -19,7 +19,7 @@ import threading
 import time
 import zlib
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 
@@ -234,3 +234,68 @@ class InMemoryConsumer:
         with self._broker._cond:
             self._closed = True
             self._broker._cond.notify_all()
+
+
+class NamespacedBroker:
+    """Any ``Broker`` with every topic and consumer group name prefixed by ``namespace``.
+
+    For tests and benchmarks that share one real Kafka cluster: each run gets its own topics,
+    groups and committed offsets, so runs cannot consume each other's records. Records handed to
+    callers carry the unprefixed topic name; nothing above the broker sees the prefix."""
+
+    def __init__(self, inner: Broker, namespace: str) -> None:
+        self.inner = inner
+        self.namespace = namespace
+
+    def topic(self, name: str) -> str:
+        return f"{self.namespace}{name}"
+
+    def producer(self, client_id: str) -> Producer:
+        return _NamespacedProducer(self, self.inner.producer(client_id))
+
+    def consumer(self, group: str, topics: Iterable[str], client_id: str) -> Consumer:
+        inner = self.inner.consumer(self.topic(group), [self.topic(t) for t in topics], client_id)
+        return _NamespacedConsumer(self, inner)
+
+    def ping(self, timeout: float) -> None:
+        self.inner.ping(timeout)
+
+
+class _NamespacedProducer:
+    def __init__(self, broker: NamespacedBroker, inner: Producer) -> None:
+        self._broker = broker
+        self._inner = inner
+
+    def produce(self, topic: str, key: str | None, value: bytes, headers: dict[str, str]) -> None:
+        self._inner.produce(self._broker.topic(topic), key, value, headers)
+
+    def flush(self, timeout: float) -> None:
+        self._inner.flush(timeout)
+
+    def close(self) -> None:
+        self._inner.close()
+
+
+class _NamespacedConsumer:
+    def __init__(self, broker: NamespacedBroker, inner: Consumer) -> None:
+        self._broker = broker
+        self._inner = inner
+        self._prefix = broker.namespace
+
+    def _strip(self, topic: str) -> str:
+        return topic[len(self._prefix) :] if topic.startswith(self._prefix) else topic
+
+    def poll_batch(self, max_records: int, timeout: float) -> list[Record]:
+        return [
+            replace(r, topic=self._strip(r.topic))
+            for r in self._inner.poll_batch(max_records, timeout)
+        ]
+
+    def commit(self, records: Iterable[Record]) -> None:
+        self._inner.commit([replace(r, topic=self._broker.topic(r.topic)) for r in records])
+
+    def lag(self) -> dict[tuple[str, int], int]:
+        return {(self._strip(t), p): n for (t, p), n in self._inner.lag().items()}
+
+    def close(self) -> None:
+        self._inner.close()

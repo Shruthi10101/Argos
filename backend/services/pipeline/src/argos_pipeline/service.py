@@ -141,11 +141,18 @@ def run_worker(settings: Settings) -> int:
         )
         for w in workers
     ]
-    relay = OutboxRelay(db, broker, workers[0].service, policy=policy, health=health)
+    # One relay per outbox owner: the investigation process also hosts the graph projector,
+    # whose dead letters are written to the outbox under its own service name.
+    relays = [
+        OutboxRelay(db, broker, service, policy=policy, health=health)
+        for service in dict.fromkeys(w.service for w in workers)
+    ]
     threads = [
         threading.Thread(target=loop.run, args=(stop,), name=loop.worker.group) for loop in loops
     ]
-    threads.append(threading.Thread(target=relay.run, args=(stop,), name="outbox"))
+    threads += [
+        threading.Thread(target=r.run, args=(stop,), name=f"outbox-{r.service}") for r in relays
+    ]
     for thread in threads:
         thread.start()
     exit_code = 0

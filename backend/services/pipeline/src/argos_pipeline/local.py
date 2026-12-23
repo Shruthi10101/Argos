@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from argos_api.live import LiveFeed
-from argos_messaging.broker import InMemoryBroker
+from argos_messaging.broker import Broker, InMemoryBroker
 from argos_messaging.retry import RetryPolicy
 from argos_storage.database import Database
 
@@ -39,15 +39,17 @@ class LocalCluster:
         self,
         db: Database,
         *,
-        broker: InMemoryBroker | None = None,
+        broker: Broker | None = None,
         graph_for: Callable[[str], ProjectionTarget] | None = None,
         max_batch: int = 500,
         timeout: float = 60.0,
+        poll_timeout: float = 0.0,
         generation_ids: Callable[[], str] | None = None,
     ) -> None:
         self.db = db
-        self.broker = broker or InMemoryBroker()
+        self.transport: Broker = broker or InMemoryBroker()
         self.max_batch = max_batch
+        self.poll_timeout = poll_timeout  # >0 against Kafka, whose fetches are asynchronous
         self.graphs: dict[str, InMemoryProjection] = {}
         self.graph_for = graph_for or self._memory_graph
         self.policy = RetryPolicy(max_attempts=3, base_delay=0.0, max_delay=0.0)
@@ -65,6 +67,13 @@ class LocalCluster:
         self.platform = DistributedPlatform(
             db, self.client, graph_for=self.graph_for, live=self.live, **kwargs
         )
+
+    @property
+    def broker(self) -> InMemoryBroker:
+        """The in-memory broker, for fault-injection helpers (outages, record inspection)."""
+        if not isinstance(self.transport, InMemoryBroker):
+            raise TypeError("this cluster runs on a real broker; use .transport")
+        return self.transport
 
     def _memory_graph(self, generation_id: str) -> InMemoryProjection:
         return self.graphs.setdefault(generation_id, InMemoryProjection())
@@ -85,10 +94,10 @@ class LocalCluster:
         loop = ConsumerLoop(
             self._worker(name),
             self.db,
-            self.broker,
+            self.transport,
             policy=self.policy,
             max_batch=self.max_batch,
-            poll_timeout=0.0,
+            poll_timeout=self.poll_timeout,
             sleep=lambda _s: None,
             fault=self._fault(name),
             client_id=f"{name}-local",
@@ -99,7 +108,7 @@ class LocalCluster:
     def _relay(self, service: str) -> OutboxRelay:
         return OutboxRelay(
             self.db,
-            self.broker,
+            self.transport,
             service,
             policy=self.policy,
             sleep=lambda _s: None,

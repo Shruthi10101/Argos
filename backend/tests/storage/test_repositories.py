@@ -155,3 +155,24 @@ def test_naive_datetimes_are_refused(sql_db: Database) -> None:
             error=None,
             executed_at=datetime(2026, 1, 1),
         )
+
+
+def test_snapshot_sees_one_committed_state(sql_db: Database) -> None:
+    """API reads run in ``snapshot()``: a commit made while a snapshot is open is not visible
+    inside it (PostgreSQL: REPEATABLE READ; SQLite: the WAL read transaction), and on
+    PostgreSQL the snapshot refuses writes."""
+    first = new_generation(sql_db)
+    with sql_db.snapshot() as view:
+        before = repo.active_generation(view)
+        assert before is not None and before.generation_id == first
+        second = new_generation(sql_db)  # committed by another connection meanwhile
+        during = repo.active_generation(view)
+        assert during is not None and during.generation_id == first
+    with sql_db.snapshot() as view:
+        after = repo.active_generation(view)
+        assert after is not None and after.generation_id == second
+    if sql_db.is_postgres:
+        from sqlalchemy.exc import InternalError
+
+        with pytest.raises(InternalError, match="read-only"), sql_db.snapshot() as view:
+            view.execute(update(t.generations).values(active=False))

@@ -47,6 +47,14 @@ app.include_router(
     )
 )
 
+# Phase 3: ARGOS_MODE=distributed serves the same routes from PostgreSQL, Kafka and Neo4j
+# (argos_pipeline.api). Only the distributed service image installs argos-pipeline, and the
+# import happens here, so the default in-process app neither needs nor loads it.
+if os.getenv("ARGOS_MODE", "inprocess") == "distributed":
+    from argos_pipeline.api import configure_distributed
+
+    configure_distributed(app)
+
 # Simple in-memory per-IP rate limit for /analyze (it can call a paid LLM when asked to).
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))
 _request_log: dict[str, deque] = defaultdict(deque)

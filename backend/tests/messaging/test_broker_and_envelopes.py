@@ -201,3 +201,21 @@ def test_kafka_adapter_honours_the_broker_contract() -> None:
             break
     assert [r.value for r in redelivered] == [b"2", b"3", b"4"]
     again.close()
+
+
+def test_namespaced_broker_isolates_topics_and_groups_and_hides_the_prefix() -> None:
+    from argos_messaging.broker import InMemoryBroker, NamespacedBroker
+
+    inner = InMemoryBroker()
+    a, b = NamespacedBroker(inner, "run-a."), NamespacedBroker(inner, "run-b.")
+    producer = a.producer("p")
+    producer.produce("events.normalized", "k", b"1", {})
+    producer.flush(1)
+    assert [r.value for r in inner.records("run-a.events.normalized")] == [b"1"]
+    assert b.consumer("g", ["events.normalized"], "c").poll_batch(10, 0) == []
+    consumer = a.consumer("g", ["events.normalized"], "c")
+    [record] = consumer.poll_batch(10, 0)
+    assert record.topic == "events.normalized" and record.value == b"1"
+    consumer.commit([record])
+    assert inner.committed("run-a.g", "run-a.events.normalized", 0) == 1
+    assert consumer.lag() == {("events.normalized", 0): 0}
