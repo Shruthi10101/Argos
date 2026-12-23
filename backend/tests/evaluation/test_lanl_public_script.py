@@ -8,11 +8,19 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "lanl_public_eval.py"
-_spec = importlib.util.spec_from_file_location("lanl_public_eval", SCRIPT)
-assert _spec is not None and _spec.loader is not None
-driver = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(driver)
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
+
+
+def _load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+driver = _load("lanl_public_eval")
+window = _load("lanl_select_window")
 
 AUTH = "".join(
     f"{t},U1@DOM1,U1@DOM1,C1,C2,NTLM,Network,LogOn,Success\n" for t in (1, 1, 2, 5, 5, 9)
@@ -63,3 +71,16 @@ def test_out_of_order_input_is_refused(tmp_path):
                 to_time=99,
             )
         )
+
+
+def test_the_window_holds_most_labels_within_the_budget():
+    hours = {0: 50, 1: 60, 2: 70, 3: 40, 4: 90}
+    redteam = [3600 + 5, 2 * 3600, 2 * 3600 + 1, 4 * 3600]  # hours 1, 2, 2, 4
+    chosen = window.choose(hours, redteam, budget=130)
+    assert (chosen["from_time"], chosen["to_time"]) == (3600, 3 * 3600)  # hours 1-2: 3 labels
+    assert (chosen["records"], chosen["redteam_records"]) == (130, 3)
+    # A tie on labels goes to fewer records, then the earliest.
+    tie = window.choose({0: 10, 1: 5, 2: 5}, [10, 2 * 3600], budget=10)
+    assert (tie["from_time"], tie["to_time"], tie["records"]) == (2 * 3600, 3 * 3600, 5)
+    with pytest.raises(SystemExit, match="no whole hour fits"):
+        window.choose({0: 99}, [], budget=10)
