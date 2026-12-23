@@ -4,8 +4,8 @@
 
 ## Provenance
 
-- Commit `9543f66240c844fee3b4d02ef142bafd9d0043a4`
-- Command: `argos eval --split development --out ../docs/evaluation/development --timings 5`
+- Commit `a6f77e1f573c862aa2eeaf35bffd943e73b553ab`
+- Command: `argos eval --split development --out /private/tmp/claude-501/s/586524962456/scratchpad/gateb`
 - Manifest `d25800ff2015a8d10173f5fbb47f3e63bd3d5a986ed42ff0d9dfa00989fecc2e` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
@@ -17,19 +17,19 @@ Sample sizes: 600 runs, 30 variant(s), 224663 events (15144 malicious), 876 dete
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 0.757 (663/876) | 0.769 (277/360), no interval (units are clustered: 40 run(s) contribute more than one; an independent-unit Wilson interval does not apply) | not computed (different units) |
+| Detection (recall over actors) | 0.757 (663/876) | 0.769 (277/360), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | 0.764 (4258/5576) | 0.281 (4258/15144) | 0.411 |
-| Incident | 0.570 (254/446) | 0.706 (254/360), no interval (units are clustered: 40 run(s) contribute more than one; an independent-unit Wilson interval does not apply) | 0.630 |
+| Incident | 0.570 (254/446) | 0.706 (254/360), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | 0.630 |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.723 (217/300), 95% wilson [0.670, 0.771].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.723 (217/300), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.281 (4258/15144).
 - Citation composition of P (5576 events): 4258 essential, 86 legitimate context, 0 unrelated (in supported detections), 1232 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 254 matched, 0 fragment, 192 look-alike, 0 false.
 - Grouping purity: 0.677 (593/876); completeness: 0.997 (661/663).
-- Look-alike actors with a detection: 0.626 (213/340), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.003 (1/340), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- Look-alike actors with a detection: 0.626 (213/340), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.003 (1/340), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: 0.875 (140/160) (no template for 94).
 - Between-variant spread of actor recall: 0.000 to 1.000 over 15 variants.
 
@@ -80,7 +80,7 @@ Detection precision = behaviourally supported detections / detections (§7). Act
 
 - Incidents: 0 matched, 0 fragment, 40 look-alike, 0 false.
 - Grouping purity: 0.000 (0/40); completeness: undefined (zero denominator; 0/0).
-- Look-alike actors with a detection: 0.667 (40/60), 95% wilson [0.541, 0.773]; with a malicious verdict: 0.000 (0/60), 95% wilson [0.000, 0.060].
+- Look-alike actors with a detection: 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: undefined (zero denominator; 0/0) (no template for 0).
 - Between-variant spread of actor recall: undefined (fewer than 2 variants with malicious actors).
 
@@ -162,7 +162,7 @@ Detection precision = behaviourally supported detections / detections (§7). Act
 
 - Incidents: 0 matched, 0 fragment, 40 look-alike, 0 false.
 - Grouping purity: 0.000 (0/40); completeness: undefined (zero denominator; 0/0).
-- Look-alike actors with a detection: 0.667 (40/60), 95% wilson [0.541, 0.773]; with a malicious verdict: 0.000 (0/60), 95% wilson [0.000, 0.060].
+- Look-alike actors with a detection: 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: undefined (zero denominator; 0/0) (no template for 0).
 - Between-variant spread of actor recall: undefined (fewer than 2 variants with malicious actors).
 
@@ -191,13 +191,13 @@ Sample sizes: 60 runs, 3 variant(s), 20982 events (2600 malicious), 77 detection
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 1.000 (77/77) | 1.000 (60/60), 95% wilson [0.940, 1.000] | not computed (different units) |
+| Detection (recall over actors) | 1.000 (77/77) | 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | 0.955 (360/377) | 0.138 (360/2600) | 0.242 |
-| Incident | 1.000 (60/60) | 1.000 (60/60), 95% wilson [0.940, 1.000] | 1.000 |
+| Incident | 1.000 (60/60) | 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | 1.000 |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 1.000 (60/60), 95% wilson [0.940, 1.000].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.138 (360/2600).
 - Citation composition of P (377 events): 360 essential, 17 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
@@ -236,13 +236,13 @@ Sample sizes: 60 runs, 3 variant(s), 24590 events (3065 malicious), 180 detectio
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 1.000 (180/180) | 1.000 (60/60), 95% wilson [0.940, 1.000] | not computed (different units) |
+| Detection (recall over actors) | 1.000 (180/180) | 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | 0.993 (1320/1329) | 0.431 (1320/3065) | 0.601 |
-| Incident | 1.000 (60/60) | 1.000 (60/60), 95% wilson [0.940, 1.000] | 1.000 |
+| Incident | 1.000 (60/60) | 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | 1.000 |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 1.000 (60/60), 95% wilson [0.940, 1.000].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.431 (1320/3065).
 - Citation composition of P (1329 events): 1320 essential, 9 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
@@ -283,19 +283,19 @@ Sample sizes: 60 runs, 3 variant(s), 21356 events (3404 malicious), 141 detectio
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 0.908 (128/141) | 0.950 (57/60), 95% wilson [0.863, 0.983] | not computed (different units) |
+| Detection (recall over actors) | 0.908 (128/141) | 0.950 (57/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | 0.901 (698/775) | 0.205 (698/3404) | 0.334 |
-| Incident | 0.814 (57/70) | 0.950 (57/60), 95% wilson [0.863, 0.983] | 0.877 |
+| Incident | 0.814 (57/70) | 0.950 (57/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | 0.877 |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.950 (57/60), 95% wilson [0.863, 0.983].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.950 (57/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.205 (698/3404).
 - Citation composition of P (775 events): 698 essential, 25 legitimate context, 0 unrelated (in supported detections), 52 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 57 matched, 0 fragment, 13 look-alike, 0 false.
 - Grouping purity: 0.908 (128/141); completeness: 1.000 (128/128).
-- Look-alike actors with a detection: 0.650 (13/20), 95% wilson [0.433, 0.819]; with a malicious verdict: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- Look-alike actors with a detection: 0.650 (13/20), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.000 (0/20), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: 1.000 (40/40) (no template for 17).
 - Between-variant spread of actor recall: 0.850 to 1.000 over 3 variants.
 
@@ -330,13 +330,13 @@ Sample sizes: 60 runs, 3 variant(s), 22385 events (860 malicious), 0 detections,
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | undefined (zero denominator; 0/0) | 0.000 (0/60), 95% wilson [0.000, 0.060] | not computed (different units) |
+| Detection (recall over actors) | undefined (zero denominator; 0/0) | 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | undefined (zero denominator; 0/0) | 0.000 (0/860) | undefined |
-| Incident | undefined (zero denominator; 0/0) | 0.000 (0/60), 95% wilson [0.000, 0.060] | undefined |
+| Incident | undefined (zero denominator; 0/0) | 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | undefined |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.000 (0/60), 95% wilson [0.000, 0.060].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.000 (0/860).
 - Citation composition of P (0 events): 0 essential, 0 legitimate context, 0 unrelated (in supported detections), 0 cited only by unsupported findings; 0 malicious events cited but not essential.
 
@@ -376,19 +376,19 @@ Sample sizes: 60 runs, 3 variant(s), 29943 events (5215 malicious), 338 detectio
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 0.822 (278/338) | 0.833 (100/120), no interval (units are clustered: 40 run(s) contribute more than one; an independent-unit Wilson interval does not apply) | not computed (different units) |
+| Detection (recall over actors) | 0.822 (278/338) | 0.833 (100/120), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | not computed (different units) |
 | Event | 0.834 (1880/2255) | 0.360 (1880/5215) | 0.503 |
-| Incident | 0.664 (77/116) | 0.642 (77/120), no interval (units are clustered: 40 run(s) contribute more than one; an independent-unit Wilson interval does not apply) | 0.653 |
+| Incident | 0.664 (77/116) | 0.642 (77/120), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) | 0.653 |
 
 Detection precision = behaviourally supported detections / detections (§7). Actor recall = malicious actors with at least one supported detection / malicious actors. No detection F1 is formed from them: they count different units. Event precision and recall are over the predicted-positive set P = every cited event. Incident precision and recall use the one-to-one matching (§7.3).
 
-- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.667 (40/60), 95% wilson [0.541, 0.773].
+- Run-level recall (runs with malicious actors in which every one was detected; the run is the independent unit): 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Malicious evidence coverage (essential evidence of supported detections / malicious events): 0.360 (1880/5215).
 - Citation composition of P (2255 events): 1880 essential, 35 legitimate context, 0 unrelated (in supported detections), 340 cited only by unsupported findings; 0 malicious events cited but not essential.
 
 - Incidents: 77 matched, 0 fragment, 39 look-alike, 0 false.
 - Grouping purity: 0.615 (208/338); completeness: 0.993 (276/278).
-- Look-alike actors with a detection: 0.750 (60/80), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.013 (1/80), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- Look-alike actors with a detection: 0.750 (60/80), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.013 (1/80), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: 0.667 (40/60) (no template for 17).
 - Between-variant spread of actor recall: 0.667 to 1.000 over 3 variants.
 
@@ -437,7 +437,7 @@ Detection precision = behaviourally supported detections / detections (§7). Act
 
 - Incidents: 0 matched, 0 fragment, 0 look-alike, 0 false.
 - Grouping purity: undefined (zero denominator; 0/0); completeness: undefined (zero denominator; 0/0).
-- Look-alike actors with a detection: 0.000 (0/60), 95% wilson [0.000, 0.060]; with a malicious verdict: 0.000 (0/60), 95% wilson [0.000, 0.060].
+- Look-alike actors with a detection: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: undefined (zero denominator; 0/0) (no template for 0).
 - Between-variant spread of actor recall: undefined (fewer than 2 variants with malicious actors).
 
@@ -478,7 +478,7 @@ Detection precision = behaviourally supported detections / detections (§7). Act
 
 - Incidents: 0 matched, 0 fragment, 60 look-alike, 0 false.
 - Grouping purity: 0.000 (0/60); completeness: undefined (zero denominator; 0/0).
-- Look-alike actors with a detection: 1.000 (60/60), 95% wilson [0.940, 1.000]; with a malicious verdict: 0.000 (0/60), 95% wilson [0.000, 0.060].
+- Look-alike actors with a detection: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply); with a malicious verdict: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 - Hypothesis top-1 on matched malicious incidents: undefined (zero denominator; 0/0) (no template for 0).
 - Between-variant spread of actor recall: undefined (fewer than 2 variants with malicious actors).
 

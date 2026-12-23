@@ -26,24 +26,30 @@ From `backend/`, on macOS with `UV_PROJECT_ENVIRONMENT` set as in the README:
 ```bash
 PYTHON_DOTENV_DISABLED=1 OPENAI_API_KEY= uv run argos eval --split development --out /tmp/argos-dev
 uv run argos compare ../docs/evaluation/development/result.json /tmp/argos-dev/result.json
-# expected: "results identical apart from provenance" (checked at 9543f66)
+# expected: "results identical apart from provenance" (checked at a6f77e1)
 ```
 
 ### Overall
 
 | Level | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| Detection (recall over actors) | 0.757 (663/876) | 0.769 (277/360), no interval: clustered | not computed (different units) |
+| Detection (recall over actors) | 0.757 (663/876) | 0.769 (277/360), no interval: clustered, paired | not computed (different units) |
 | Event (over all cited events) | 0.764 (4258/5576) | 0.281 (4258/15144) | 0.411 |
-| Incident (one-to-one) | 0.570 (254/446) | 0.706 (254/360), no interval: clustered | 0.630 |
+| Incident (one-to-one) | 0.570 (254/446) | 0.706 (254/360), no interval: clustered, paired | 0.630 |
 
-- **Run-level recall** (every malicious actor of the run detected): 0.723 (217/300), 95% Wilson
-  [0.670, 0.771].
-- **Statistical dependence.** 40 `mixed_activity` runs contain more than one malicious actor, and 20
-  more than one look-alike. Those actors share a run, so they are not independent: the report
-  withholds Wilson intervals on actor recall, incident recall and look-alike rates for every
-  stratum that includes them (overall and `mixed_activity`), and gives the run-level figure above
-  instead. Single-actor families keep their actor intervals.
+- **Run-level recall** (every malicious actor of the run detected): 0.723 (217/300), no interval:
+  paired runs (below).
+- **Statistical dependence.**
+  - 40 `mixed_activity` runs contain more than one malicious actor, and 20 more than one
+    look-alike. Those actors share a run, so they are not independent: Wilson intervals on actor
+    recall, incident recall and look-alike rates are withheld for every stratum that includes
+    them.
+  - Every variant runs on the same 20 seeds, and the simulator keys each random stream by seed
+    and actor name, so same-seed runs of different variants share stochastic inputs (Gate B
+    review of `83ca39a`). Every stratum pooling more than one variant (overall and each family)
+    therefore withholds its Wilson intervals, run-level recall included. Per-variant sections,
+    whose runs use distinct seeds, keep theirs. The earlier overall run-recall interval
+    [0.670, 0.771] (`83ca39a`) is withdrawn.
 - Look-alike actors with a detection: 213/340; with a malicious verdict: 1/340.
 - Hypothesis top-1 on matched malicious incidents with an expected template: 140/160; 94 matched
   incidents have no template that models the behaviour (all standalone C2 beacons).
