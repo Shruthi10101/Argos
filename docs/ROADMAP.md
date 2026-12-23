@@ -623,8 +623,17 @@ one separate commit:
 - 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
   defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).
 - 2.1: claimed behaviours are expressed as ground-truth phases, a proxy for finer behaviour labels.
-- 2.1: event-level bootstrap intervals (§8.2) are not implemented; pooled event and grouping ratios
-  carry counts only.
+- 2.1: the reviewer's own hand-calculated examples and non-blocking findings were not supplied
+  with the later implementation request; the tests use the implementer's examples, and the
+  reviewer's are to be added as regression tests when provided.
+- 2.3: response evaluation found a **false verification of containment**: in `dev-mix-02`
+  (seeds 14 and 16) the insufficient path's verification passed while the brute-force implant
+  kept beaconing (10 successful connections in the window). Per-action verification also marks
+  60 no-attempt actions `verified`. Both are reported, not fixed (Phase 2 changes no production
+  behaviour); they are inputs for later-phase verification work.
+- 2.3: no simulated control stops file access or USB transfers, so insider actors carry no
+  response labels and their paths are not runnable. Modelling such a control would change the
+  simulator and is out of scope here.
 - 2.2: the development benchmark shows grouping and verdict errors in mixed runs (`dev-mix-03`),
   and the beacon detector failing under delayed delivery (`dev-dly-02`). Neither is fixed in
   Phase 2, which changes no detection behaviour; both are inputs for the owner's later-phase
