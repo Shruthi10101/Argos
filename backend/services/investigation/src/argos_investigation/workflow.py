@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import ipaddress
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from argos_core.detections import Detection
@@ -62,6 +63,22 @@ _A = ActionStatus
 # Called with an approved action; applies it to the (simulated) environment and returns a
 # description of what changed. Raising aborts the execution before the action is marked executed.
 Executor = Callable[[Action], str]
+
+
+@dataclass
+class InvestigatorState:
+    """An investigator's records, as ``export_state`` returns and ``restore_state`` accepts.
+
+    Dict insertion order is meaningful (it orders an incident's actions), so stores that persist
+    this must keep it."""
+
+    incidents: dict[str, Incident] = field(default_factory=dict)
+    detections: dict[str, Detection] = field(default_factory=dict)
+    hypotheses: dict[str, list[Hypothesis]] = field(default_factory=dict)
+    actions: dict[str, Action] = field(default_factory=dict)
+    verifications: dict[str, list[VerificationResult]] = field(default_factory=dict)
+    verdicts: dict[str, response.Verdict] = field(default_factory=dict)
+    pending_review: dict[str, list[Detection]] = field(default_factory=dict)
 
 
 class UnknownRecordError(LookupError):
@@ -332,7 +349,19 @@ class Investigator:
         now: datetime,
         executor: Executor,
     ) -> Action:
-        """Approve an action and execute it (simulated). No other path executes an action."""
+        """Approve an action and execute it (simulated). No other path executes an action.
+
+        In-process this is ``begin_approval``, the executor and ``record_execution`` in one call.
+        The distributed pipeline (Phase 3) runs the same two halves on either side of the
+        simulator, which lives in another service; the audit trail is identical."""
+        action = self.begin_approval(action_id, approver=approver, reason=reason, now=now)
+        effect = executor(action)
+        return self.record_execution(action_id, effect=effect, now=now)
+
+    def begin_approval(
+        self, action_id: str, *, approver: str, reason: str, now: datetime
+    ) -> Action:
+        """Validate and record an approval; the action is left ``executing`` for the executor."""
         approver = _human(approver)
         action = self.action(action_id)
         incident = self.incident(action.incident_id)
@@ -345,10 +374,38 @@ class Investigator:
         if incident.investigation_state is _I.AWAITING_APPROVAL:
             self._move(incident, _I.EXECUTING, now, f"executing approved action {action_id}")
         self._move_action(action, _A.EXECUTING, now, SYSTEM_ACTOR, "executing (simulated)")
-        effect = executor(action)
+        return action
+
+    def record_execution(self, action_id: str, *, effect: str, now: datetime) -> Action:
+        """Record that the simulated environment applied an ``executing`` action."""
+        action = self.action(action_id)
         self._move_action(action, _A.EXECUTED, now, SYSTEM_ACTOR, effect)
         action.executed_at = now
         return action
+
+    # ------------------------------------------------------------------ durable state
+
+    def export_state(self) -> InvestigatorState:
+        """Everything this investigator holds apart from the audit log, for persistence."""
+        return InvestigatorState(
+            incidents=dict(self.incidents),
+            detections=dict(self.detections),
+            hypotheses={k: list(v) for k, v in self.hypotheses.items()},
+            actions=dict(self.actions),
+            verifications={k: list(v) for k, v in self.verifications.items()},
+            verdicts=dict(self.verdicts),
+            pending_review={k: list(v) for k, v in self._pending_review.items()},
+        )
+
+    def restore_state(self, state: InvestigatorState) -> None:
+        """Replace this investigator's records with persisted ones (insertion order kept)."""
+        self.incidents = dict(state.incidents)
+        self.detections = dict(state.detections)
+        self.hypotheses = {k: list(v) for k, v in state.hypotheses.items()}
+        self.actions = dict(state.actions)
+        self.verifications = {k: list(v) for k, v in state.verifications.items()}
+        self.verdicts = dict(state.verdicts)
+        self._pending_review = {k: list(v) for k, v in state.pending_review.items()}
 
     # ------------------------------------------------------------------ verification
 
