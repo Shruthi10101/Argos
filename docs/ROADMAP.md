@@ -630,7 +630,8 @@ one separate commit:
   (seeds 14 and 16) the insufficient path's verification passed while the brute-force implant
   kept beaconing (10 successful connections in the window). Per-action verification also marks
   60 no-attempt actions `verified`. Both are reported, not fixed (Phase 2 changes no production
-  behaviour); they are inputs for later-phase verification work.
+  behaviour). They are recorded as release-readiness defects under Phase 6 and kept as strict
+  expected-failure regression cases in `backend/tests/evaluation/test_response_defects.py`.
 - 2.1: no simulated control stops file access or USB transfers, so insider actors carry no
   response labels and their paths are not runnable. Modelling such a control would change the
   simulator and is out of scope here.
@@ -781,6 +782,45 @@ tests.
   - An insufficient action leads to failed verification.
   - An attacker pivot is detected as reappearance.
 - Verification correctness is reported by the harness: true resolution vs. a false "resolved".
+- The release-readiness defects below are fixed, and their regression cases pass with the
+  `xfail` markers removed.
+
+### Release-readiness defects (found in Phase 2, not fixed there)
+
+Found by the Phase 2 response evaluation on the development split
+([benchmark at `3c49553`](evaluation/README.md#development), EVALUATION.md §7.11). Phase 2
+changes no response or verification behaviour, so both are preserved as regression cases in
+`backend/tests/evaluation/test_response_defects.py`. Each case asserts the correct behaviour and
+is marked `xfail(strict=True)`. It starts failing as soon as the defect is fixed, so the marker
+has to come off and the case then guards the fix. Argos is not release-ready while either
+defect remains.
+
+1. **False verification of containment (2 runs).** In `dev-mix-02`, seeds 14 and 16, on the
+   insufficient path (approved: block the brute-force source, disable the targeted account),
+   verification passes. The brute-force actor's implant still makes 10 successful connections
+   to its C2 address (185.100.87.41) in the verification window. The cause, seen in both runs:
+   that actor's detections for 185.100.87.41 join the other actor's C2 incident, not its own
+   login incident. The first-seen-destination detection also cites a background user's event.
+   The login incident therefore holds only the login detection. Verification checks the C2
+   channels already in the incident, the login source and new detections, so it never checks
+   that address and passes. In seed 15 of the same variant the channel joins the login
+   incident, and verification correctly fails.
+2. **Untested actions marked `verified` (60 actions).** On the insufficient path,
+   `disable_account` is marked `verified` even though no malicious event in the window acts on
+   the account. In the cases inspected (`brute_force_c2` seed 1, `dev-mix-02` seed 1), the
+   only event behind the verdict is one legitimate background login to that account, refused
+   by the disable. That shows the account is disabled, not that the attacker was stopped. All
+   60 are `disable_account` on the first scripted actor:
+   - `brute_force_c2` 7 (seeds 1, 3, 4, 8, 12, 17, 19);
+   - `dev-cbf-02` 12 (2, 3, 4, 6, 7, 12, 13, 14, 15, 17, 18, 20);
+   - `dev-cbf-03` 5 (1, 13, 17, 19, 20);
+   - `dev-dly-01` 7 (1, 3, 4, 8, 12, 17, 19);
+   - `dev-dly-03` 5 (1, 13, 17, 19, 20);
+   - `dev-mix-01` 9 (1, 3, 4, 12, 14, 16, 18, 19, 20);
+   - `dev-mix-02` 15 (1, 2, 3, 6, 8, 9, 11, 12, 13, 15, 16, 17, 18, 19, 20).
+
+   The correct outcome is `unverified` (no attacker attempt tested). Another 220 no-attempt actions are already reported as
+   `unverified`.
 
 ---
 
