@@ -59,6 +59,24 @@ of detection quality**: held-out evaluation is Phase 2.
 
 The command, git SHA and environment are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#phase-1-functional-vertical-slice-in-process).
 
+### Evaluation harness (Phase 2, in progress)
+
+`backend/evaluation` measures the pipeline against evaluator-owned ground truth
+([docs/EVALUATION.md](docs/EVALUATION.md)); results, with their commands, commits and limits, are
+in [docs/evaluation/README.md](docs/evaluation/README.md). All of it is development data the
+implementer could see: not held-out accuracy and not real-world effectiveness.
+
+```bash
+cd backend
+uv run argos eval --split development --out DIR   # 30 variants x 20 seeds, incl. response paths
+uv run argos compare A/result.json B/result.json  # identical apart from provenance?
+uv run argos fixtures --out DIR                   # PR #2 technique-mapping cases, two inputs
+uv run argos manifest check                       # hashes and semantic validation
+```
+
+Held-out runs need a sealed manifest and `--phase-gate`; none exists yet. The LANL adapter is
+tested on synthetic files only; no public dataset has been downloaded.
+
 ### `/analyze` (pasted logs)
 
 `POST /analyze` keeps the v1 request and response contract, but **it is now deterministic and
@@ -109,6 +127,7 @@ Argos
 │   ├── services/investigation/   hypotheses, verdicts, proposals, verification, approval workflow
 │   ├── services/api/             composition root, graph projection, /api routes, /analyze mapping
 │   ├── agents/, knowledge/       v1 modules (the opt-in LLM narrative still uses agents/report_agent)
+│   ├── evaluation/               argos-evaluation (dev-only): metrics, response paths, fixtures, held-out safeguards; data/
 │   ├── scripts/                  export_openapi.py, scenario_sweep.py
 │   ├── tests/                    pytest (offline; tests/phase1 covers the slice)
 │   └── main.py                   FastAPI app: /health, /analyze, /api/*
