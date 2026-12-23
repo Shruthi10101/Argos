@@ -184,7 +184,8 @@ withheld: look-alikes are clustered in mixed runs, and families pool seed-paired
   - **3 of these 138 passed while another malicious actor in the same incident kept
     succeeding:** `dev-mix-02` seeds 2, 7 and 10. Actor-1 was merged into actor-0's incident and
     made 6 successful connections to 91.243.44.12 in each window. The focal resolution is
-    correct, but the incident-wide verification is not (reviewer guidance §3.6).
+    correct, but the incident-wide verification is not (reviewer guidance §3.6). A
+    release-readiness defect (ROADMAP, Phase 6), kept as strict regression cases.
 - **`insufficient` path:** runnable for 140 actors (blocking the attack source and disabling the
   target account). The focal actor is never contained (140/140, as expected by construction).
   Verification correctly reports 138 of them. **In 2 runs verification passed while the actor

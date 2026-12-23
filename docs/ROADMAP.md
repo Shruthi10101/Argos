@@ -636,7 +636,8 @@ one separate commit:
   path's verification passed while another malicious actor in the same incident kept
   succeeding (6 successful connections each). Actor-1 was merged into actor-0's incident. The
   focal resolution is correct, but the incident-wide verification is not (guidance §3.6).
-  Reported, not fixed; listed under Phase 6 as a candidate for the owner to classify.
+  Reported, not fixed. The owner classified it as a release-readiness defect under Phase 6 (3
+  strict regression cases).
 - Outstanding non-blocking items from the reviewer's guidance, not built in Phase 2:
   - *Public data (Decision A):* the LANL subset (`auth.txt.gz`, `redteam.txt.gz`) and the
     Splunk fallback captures are not acquired. Before the public split is approved:
@@ -827,18 +828,26 @@ tests.
   - An insufficient action leads to failed verification.
   - An attacker pivot is detected as reappearance.
 - Verification correctness is reported by the harness: true resolution vs. a false "resolved".
-- The release-readiness defects below are fixed, and their regression cases pass with the
-  `xfail` markers removed.
+- The three release-readiness defects below are fixed. All 65 regression cases in
+  `backend/tests/evaluation/test_response_defects.py` pass with their `xfail` markers removed,
+  and their pinning tests still pass:
+  - no false verification of containment (2 cases);
+  - no action marked `verified` without a tested attacker attempt (60 cases);
+  - no incident resolved while another malicious actor in it is still succeeding (3 cases).
+- On the development benchmark, the reviewer-aligned measures reach zero:
+  - `false_verification_of_containment` on both paths;
+  - `unsupported_among_verified` among verified actions;
+  - `passed_with_residual` on both paths.
 
 ### Release-readiness defects (found in Phase 2, not fixed there)
 
 Found by the Phase 2 response evaluation on the development split
 ([benchmark at `3c49553`](evaluation/README.md#development), EVALUATION.md §7.11). Phase 2
-changes no response or verification behaviour, so both are preserved as regression cases in
+changes no response or verification behaviour, so all three are preserved as regression cases in
 `backend/tests/evaluation/test_response_defects.py`. Each case asserts the correct behaviour and
 is marked `xfail(strict=True)`. It starts failing as soon as the defect is fixed, so the marker
-has to come off and the case then guards the fix. Argos is not release-ready while either
-defect remains.
+has to come off and the case then guards the fix. Argos is not release-ready while any of
+them remains.
 
 1. **False verification of containment (2 runs).** In `dev-mix-02`, seeds 14 and 16, on the
    insufficient path (approved: block the brute-force source, disable the targeted account),
@@ -868,14 +877,18 @@ defect remains.
    actions are already reported as `unverified`. With the reviewer-aligned metrics this shows as
    unsupported verification among verified actions: 60/60 on the insufficient path.
 
-**Candidate, for the owner to classify** (found after the two defects above were assigned):
-
-3. **Incident-wide verification passes with another attacker still active (3 runs).** In
-   `dev-mix-02`, seeds 2, 7 and 10, actor-1 is merged into actor-0's incident. Blocking actor-0's
-   C2 address contains actor-0, and verification passes. Meanwhile actor-1 makes 6 successful
-   connections to 91.243.44.12 in each window. The benchmark reports it as passed despite
-   residual activity: 3/138 on the required path. No regression case is written yet. That waits
-   on the owner's classification.
+3. **Incident-wide verification passes with another attacker still active (3 runs).**
+   Classified by the owner on 2026-12-22; found by the reviewer-aligned metrics
+   ([benchmark at `ca9147b`](evaluation/README.md#development)).
+   - In `dev-mix-02`, seeds 2, 7 and 10, on the required path, actor-1 is merged into actor-0's
+     incident.
+   - Blocking actor-0's C2 address contains actor-0, and verification passes. Meanwhile
+     actor-1 makes 6 successful connections to 91.243.44.12 in each window.
+   - The focal resolution is correct, but the incident-wide verification is not (reviewer
+     guidance §3.6). The benchmark reports it as passed despite residual activity: 3/138 on
+     the required path.
+   - The correct outcome is a failed verification, so the incident is not resolved while an
+     attacker in it is still active.
 
 ---
 
@@ -918,3 +931,4 @@ defect remains.
 | 2026-12-21 | Phase 2: one branch (`phase-2-evaluation`), three review gates (spec, harness, baselines); owner closes PR #2 after the port merges | Owner |
 | 2026-12-22 | LANL: native-hostname evaluation is the primary telemetry-faithful mode; deterministic private-address projection is a separately reported compatibility experiment; projected addresses are never evidence of external origin; native and projected results are never pooled; genuine repeated authentications are preserved, only confirmed duplicates removed, overlap disclosed; both modes tested on local fixtures, no acquisition yet | Owner; applied in `27b9b16` |
 | 2026-12-22 | The two false containment verifications and 60 untested actions are release-readiness defects for the response-engine phase (Phase 6), preserved as regression cases | Owner; recorded in `6b26c4c` |
+| 2026-12-22 | The three residual-activity verification failures (`dev-mix-02` seeds 2, 7, 10) are release-readiness defects for Phase 6, preserved as strict regression cases; Phase 6 acceptance updated | Owner |
