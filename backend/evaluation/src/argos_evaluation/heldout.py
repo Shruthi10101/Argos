@@ -7,7 +7,8 @@ is present. Tests exercise these checks on throwaway manifests in temporary dire
   spec and label references with their hashes). It leaves out ``status``, so it is the same
   before and after exposure, and any change to the data changes it.
 * **Exposure history**: a separate, append-only JSON Lines file per split. Each entry names the
-  dataset identity, date, commit and command of a run whose results were produced, and chains
+  dataset identity, date, commit, command and canonical result digest of a run whose results
+  were produced, and chains
   the SHA-256 of the previous line, so an edited or deleted entry is detected.
 * **Split integrity** (§3.3): seed ranges disjoint and held-out seeds at or above 10001;
   variant IDs and files not shared; hostnames, user names and external IPs disjoint from the
@@ -78,6 +79,7 @@ class ExposureEntry(_Model):
     date: date
     commit: str
     command: tuple[str, ...]
+    result_sha256: str  # canonical digest of the result this run produced (``result_digest``)
     previous_sha256: str  # SHA-256 of the previous line, or GENESIS for the first entry
 
 
@@ -108,8 +110,21 @@ def read_exposures(split: Split, data: Path = DATA) -> list[ExposureEntry]:
     return entries
 
 
+def result_digest(result: BaseModel) -> str:
+    """SHA-256 of a result's canonical JSON (sorted keys, no whitespace)."""
+    body = json.dumps(result.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
 def record_exposure(
-    split: Split, identity: str, *, on: date, commit: str, command: Iterable[str], data: Path = DATA
+    split: Split,
+    identity: str,
+    *,
+    on: date,
+    commit: str,
+    command: Iterable[str],
+    result_sha256: str,
+    data: Path = DATA,
 ) -> ExposureEntry:
     """Append one entry (never rewrites earlier ones)."""
     path = exposure_path(split, data)
@@ -122,6 +137,7 @@ def record_exposure(
         date=on,
         commit=commit,
         command=tuple(command),
+        result_sha256=result_sha256,
         previous_sha256=previous,
     )
     path.parent.mkdir(parents=True, exist_ok=True)

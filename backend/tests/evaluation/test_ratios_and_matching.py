@@ -3,7 +3,14 @@
 import pytest
 from argos_evaluation.evaluate import nearest_rank
 from argos_evaluation.matching import MAX_ACTORS, match
-from argos_evaluation.ratios import ZERO_DENOMINATOR, f1, proportion, ratio, wilson
+from argos_evaluation.ratios import (
+    ZERO_DENOMINATOR,
+    cluster_bootstrap,
+    f1,
+    proportion,
+    ratio,
+    wilson,
+)
 
 
 def test_ratio_keeps_counts():
@@ -113,3 +120,15 @@ def test_proportion_withholds_wilson_for_seed_paired_variants():
     single = proportion(15, 20, runs=20, paired_variants=1)
     assert single.interval is not None and single.interval.method == "wilson"
     assert proportion(15, 20, runs=9, paired_variants=2).interval_withheld is None  # counts only
+
+
+def test_bootstrap_counts_zero_denominator_resamples():
+    """Reviewer guidance §4.5: replicates with a zero denominator are recorded, not hidden."""
+    rows = [(1, 1)] + [(0, 0)] * 9  # only the first of 10 clusters has a denominator
+    (sparse,) = cluster_bootstrap(rows, [(0, 1)])
+    assert sparse is not None and sparse.resamples == 2000
+    # A resample misses the one useful cluster with probability (9/10)^10, about 0.35.
+    skipped = sparse.zero_denominator_resamples
+    assert skipped is not None and 0 < skipped < 2000
+    (dense,) = cluster_bootstrap([(1, 2)] * 10, [(0, 1)])
+    assert dense is not None and dense.zero_denominator_resamples == 0

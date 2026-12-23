@@ -49,6 +49,8 @@ class Interval(BaseModel):
     low: float
     high: float
     clusters: int | None = None  # resampled units (cluster bootstrap only)
+    resamples: int | None = None  # resamples drawn (cluster bootstrap only)
+    zero_denominator_resamples: int | None = None  # drawn but skipped: denominator 0
     qualification: str | None = None  # what the interval does and does not describe
 
 
@@ -138,7 +140,8 @@ def cluster_bootstrap(
     ``clusters`` gives each run's cluster key (default: every run is its own cluster). Runs that
     share a key are summed and resampled together, which keeps paired runs paired: the harness
     passes the seed, so same-seed runs of different variants, which share stochastic inputs,
-    never separate. Resamples whose denominator is 0 are skipped. With fewer than
+    never separate. Resamples whose denominator is 0 are skipped and counted on the interval
+    (the reviewer's guidance §4.5: record zero-denominator replicates). With fewer than
     ``MIN_RUNS_FOR_INTERVAL`` clusters, or no valid resample, a ratio gets no interval.
     Percentiles are nearest rank, so the result is deterministic for a given seed and input order.
     """
@@ -184,6 +187,8 @@ def cluster_bootstrap(
                 low=round(low, 6),
                 high=round(high, 6),
                 clusters=n,
+                resamples=resamples,
+                zero_denominator_resamples=resamples - m,
             )
         )
     return intervals

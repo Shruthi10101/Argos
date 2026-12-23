@@ -23,6 +23,7 @@ from argos_evaluation.heldout import (
     normalised_structure,
     read_exposures,
     record_exposure,
+    result_digest,
     seal_manifest,
     spec_entities,
 )
@@ -126,7 +127,13 @@ def test_development_identity_is_stable():
 def test_exposure_history_is_append_only_and_chained(data):
     for k in range(2):
         record_exposure(
-            "held-out", f"id{k}", on=date(2026, 12, 22), commit="c", command=["x"], data=data
+            "held-out",
+            f"id{k}",
+            on=date(2026, 12, 22),
+            commit="c",
+            command=["x"],
+            result_sha256="r" * 64,
+            data=data,
         )
     entries = read_exposures("held-out", data)
     assert [e.dataset_identity for e in entries] == ["id0", "id1"]
@@ -281,6 +288,7 @@ def test_gate_run_records_exposure_and_requires_acknowledgement(data, monkeypatc
     assert entry.dataset_identity == first.provenance.dataset_identity
     assert entry.commit == FROZEN
     assert first.provenance.seeds == (10001, 10002)  # the whole sealed set
+    assert entry.result_sha256 == result_digest(first)  # the exposure names what it produced
     # The history now records this data: a sealed manifest no longer matches it.
     with pytest.raises(ManifestError, match="manifest is sealed"):
         evaluate("held-out", data=data, phase_gate=True, frozen_revision=FROZEN)

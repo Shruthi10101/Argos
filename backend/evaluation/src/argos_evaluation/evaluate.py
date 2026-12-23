@@ -141,6 +141,7 @@ def evaluate(
             on=date.today(),
             commit=commit,
             command=command,
+            result_sha256=heldout.result_digest(result),
             data=data,
         )
     return result

@@ -123,7 +123,8 @@ order, while event timestamps are unchanged. Specs without `delivery` simulate e
   - *Dataset identity:* SHA-256 over the canonical split, seeds and variant references with
     their hashes, excluding `status`. Every result records it (`provenance.dataset_identity`).
   - *Exposure history:* `data/exposure/<split>.jsonl`, separate from the manifest and
-    append-only. Each entry names the identity, date, commit and command, and chains the
+    append-only. Each entry names the identity, date, commit, command and the SHA-256 of the
+    canonical result it produced, and chains the
     previous line's SHA-256, so an edit or deletion is refused.
   - *Split integrity:* the ✓ checks above, plus no variant ID or file shared across splits.
     Structural identity compares specs with identifiers, titles, descriptions and seeds removed
@@ -776,7 +777,9 @@ An event *involves* `block_ip x` when *x* is its source or destination IP, and
     cluster. The interval needs at least 10 clusters, records their number, and states that it
     describes seed variability for that fixed set of variants, not variant variability.
   - 2,000 resamples, percentile interval, bootstrap RNG seed `20261221`, so the interval is
-    deterministic.
+    deterministic. Each ratio is recomputed from summed numerator and denominator in every
+    resample. Resamples with a zero denominator are skipped, and the interval records how many
+    (`zero_denominator_resamples`) beside the number drawn.
 - An interval is reported only when the stratum has at least 10 runs (or cases). Otherwise counts
   only.
 - **Seed variability and variant variability are different quantities.**
@@ -977,6 +980,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Wilson intervals withheld when a run contributes more than one actor; run-level recall added (§8.2); result schema version 5 | Owner request: mixed-actor runs are not independent units |
 | 2026-12-22 | Duplicate-key validation extended to scenario specs, bundled and file-based, before parsing and before any run (§5.5); Wilson intervals withheld in strata that pool seed-paired variants (§8.2) | Independent Gate B review of `83ca39a` |
 | 2026-12-22 | Held-out safeguards: dataset identity, chained exposure history, split-integrity checks, sealing and gate preconditions (§3.3); result schema version 7 adds `dataset_identity` and `prior_exposures` | Owner request: held-out safeguards |
+| 2026-12-22 | Bootstrap intervals record resamples drawn and zero-denominator resamples skipped (§8.2); held-out exposure entries record the canonical result digest (§3.3) | Independent reviewer's implementation guidance §4.3–§4.5 |
 | 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |
