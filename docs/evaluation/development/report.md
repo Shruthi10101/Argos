@@ -4,12 +4,12 @@
 
 ## Provenance
 
-- Commit `3c49553b1efc2a62394e850c9d62cc25b4f2d5c0`
+- Commit `ca9147b0cf7a2b0aa2819fc8dd21889b96a5ae6d`
 - Command: `argos eval --split development --out ../docs/evaluation/development --timings 5`
 - Manifest `b7216c6ffa9a8d8d7d7a10b10b7b3af8a2d41158b36267e43742e2606eb2d4c4` (status open)
 - Seeds: 1–20 (20)
 - uv.lock `a3caef8b5810aec26dc073b221f047c466b285398edb2d8fed1d8353820352fc`; Python 3.13.18; macOS-15.6.1-arm64-arm-64bit-Mach-O
-- Result schema version 7
+- Result schema version 8
 
 ## Overall
 
@@ -72,18 +72,29 @@ Response proposals (matched incidents): precision 1.000 (418/418), 95% cluster_b
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.493 (138/280), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 3; merged_actor 23; missing_required_proposal 116; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 138. Supported resolutions 138; no applicable response 80 malicious actor(s). End to end over all malicious actors: 0.383 (138/360), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- detection actor recall: 0.989 (277/280), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.493 (138/280), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- execution success: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- incident recall: 0.907 (254/280), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.543 (138/254), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- verification sensitivity: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `required` path: 138 run; not runnable: a required action was not proposed: 116; no matched incident: 106.
   - Observed contained (conditional success): 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.022 (3/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events).
+  - Residual malicious activity by other incident actors: 0.022 (3/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events); passed despite it: 0.022 (3/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: correct_resolution 138.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 138 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -93,18 +104,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false resolution among passed: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 1.000 (138/138), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `insufficient` path: 140 run; not runnable: no matched incident: 106; no valid-insufficient action was proposed: 20; no valid-insufficient actions labelled: 94.
   - Observed contained (conditional success): 0.000 (0/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 1.000 (140/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.014 (2/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 0.986 (138/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.021 (3/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events).
+  - Residual malicious activity by other incident actors: 0.021 (3/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events); passed despite it: 0.000 (0/2), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: false_verification_of_containment 2; unsuccessful_containment_reported 138.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 2 | 138 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -113,6 +140,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 60 | 0 | 220 |
+
+  - false among verified: 0.000 (0/60), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: 1.000 (2/2), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: 0.014 (2/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification of containment: 0.014 (2/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 0.000 (0/60), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 0.000 (0/2), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 1.000 (140/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 1.000 (60/60), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/2), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 0.986 (138/140), no interval (runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
 Trigger diagnostics (secondary, not used to score): recorded 876, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -171,19 +213,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 40, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -238,19 +290,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -307,19 +369,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 40, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -380,19 +452,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 60; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 60.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no valid-insufficient actions labelled: 60.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 77, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -455,18 +537,29 @@ Response proposals (matched incidents): precision 1.000 (180/180), 95% cluster_b
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 60. Supported resolutions 60; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- detection actor recall: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- execution success: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- incident recall: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- required proposal availability: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- verification sensitivity: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `required` path: 60 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events); passed despite it: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: correct_resolution 60.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 60 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -476,18 +569,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false resolution among passed: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `insufficient` path: 60 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 60.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 60 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -496,6 +605,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 24 | 0 | 96 |
+
+  - false among verified: 0.000 (0/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification of containment: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 0.000 (0/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 1.000 (24/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (60/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
 Trigger diagnostics (secondary, not used to score): recorded 180, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -558,18 +682,29 @@ Response proposals (matched incidents): precision 1.000 (120/120), 95% cluster_b
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 3; merged_actor 0; missing_required_proposal 17; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 40. Supported resolutions 40; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- detection actor recall: 0.950 (57/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.667 (40/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- execution success: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- incident recall: 0.950 (57/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.702 (40/57), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- verification sensitivity: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `required` path: 40 run; not runnable: a required action was not proposed: 17; no matched incident: 3.
   - Observed contained (conditional success): 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events); passed despite it: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: correct_resolution 40.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 40 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -579,18 +714,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false resolution among passed: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `insufficient` path: 40 run; not runnable: no matched incident: 3; no valid-insufficient actions labelled: 17.
   - Observed contained (conditional success): 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 40.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 40 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -599,6 +750,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 12 | 0 | 68 |
+
+  - false among verified: 0.000 (0/12), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification of containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 0.000 (0/12), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 1.000 (12/12), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
 Trigger diagnostics (secondary, not used to score): recorded 141, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -658,19 +824,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 60 malicious actor(s). End to end over all malicious actors: 0.000 (0/60), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: no matched incident: 60.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 60.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -735,18 +911,29 @@ Response proposals (matched incidents): precision 1.000 (118/118), 95% cluster_b
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.380 (38/100), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 23; missing_required_proposal 39; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 38. Supported resolutions 38; no applicable response 20 malicious actor(s). End to end over all malicious actors: 0.317 (38/120), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- detection actor recall: 1.000 (100/100), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.380 (38/100), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- execution success: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- incident recall: 0.770 (77/100), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.494 (38/77), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+- verification sensitivity: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `required` path: 38 run; not runnable: a required action was not proposed: 39; no matched incident: 43.
   - Observed contained (conditional success): 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.079 (3/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events).
+  - Residual malicious activity by other incident actors: 0.079 (3/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events); passed despite it: 0.079 (3/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: correct_resolution 38.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 38 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -756,18 +943,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false resolution among passed: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 1.000 (38/38), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+
 - `insufficient` path: 40 run; not runnable: no matched incident: 43; no valid-insufficient action was proposed: 20; no valid-insufficient actions labelled: 17.
   - Observed contained (conditional success): 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Unsuccessful containment (response property): 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - False verification of containment (verification error): 0.050 (2/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Verification correct: 0.950 (38/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
-  - Residual malicious activity by other incident actors: 0.075 (3/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events).
+  - Residual malicious activity by other incident actors: 0.075 (3/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply) (18 successful events); passed despite it: 0.000 (0/2), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
   - Named outcomes: false_verification_of_containment 2; unsuccessful_containment_reported 38.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 2 | 38 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -776,6 +979,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 24 | 0 | 56 |
+
+  - false among verified: 0.000 (0/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: 1.000 (2/2), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification given continuation: 0.050 (2/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - false verification of containment: 0.050 (2/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - inconclusive or unobserved: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported among verified: 0.000 (0/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - supported resolution among passed: 0.000 (0/2), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsuccessful containment: 1.000 (40/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported among verified: 1.000 (24/24), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - unsupported resolution among passed: 0.000 (0/2), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
+  - verification correct: 0.950 (38/40), no interval (runs are paired: 3 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply).
 
 Trigger diagnostics (secondary, not used to score): recorded 338, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -830,19 +1048,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -899,19 +1127,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -970,19 +1208,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1037,19 +1285,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1112,18 +1370,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -1133,18 +1402,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -1153,6 +1438,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 7 | 0 | 33 |
+
+  - false among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (7/7), 95% wilson [0.646, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1207,19 +1507,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1274,19 +1584,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1347,19 +1667,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/20), 95% wilson [0.000, 0.161].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 20; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no valid-insufficient actions labelled: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1420,19 +1750,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/20), 95% wilson [0.000, 0.161].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 20; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no valid-insufficient actions labelled: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 37, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1493,19 +1833,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/20), 95% wilson [0.000, 0.161].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 20; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no valid-insufficient actions labelled: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1568,18 +1918,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -1589,18 +1950,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -1609,6 +1986,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 12 | 0 | 28 |
+
+  - false among verified: 0.000 (0/12), 95% wilson [0.000, 0.242].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/12), 95% wilson [0.000, 0.242].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (12/12), 95% wilson [0.758, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1671,18 +2063,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -1692,18 +2095,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -1712,6 +2131,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 5 | 0 | 35 |
+
+  - false among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (5/5), 95% wilson [0.566, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1774,18 +2208,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -1795,18 +2240,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -1815,6 +2276,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 7 | 0 | 33 |
+
+  - false among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/7), 95% wilson [0.000, 0.354].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (7/7), 95% wilson [0.646, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 60, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1875,19 +2351,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/20), 95% wilson [0.000, 0.161].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 3; merged_actor 0; missing_required_proposal 17; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 0.850 (17/20), 95% wilson [0.640, 0.948].
+- end to end supported resolution: 0.000 (0/20), 95% wilson [0.000, 0.161].
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 0.850 (17/20), 95% wilson [0.640, 0.948].
+- required proposal availability: 0.000 (0/17), 95% wilson [0.000, 0.184].
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 17; no matched incident: 3.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 3; no valid-insufficient actions labelled: 17.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 17, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -1950,18 +2436,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -1971,18 +2468,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -1991,6 +2504,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 5 | 0 | 35 |
+
+  - false among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/5), 95% wilson [0.000, 0.434].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (5/5), 95% wilson [0.566, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 64, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2050,19 +2578,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 20 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2122,19 +2660,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 20 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2194,19 +2742,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 20 malicious actor(s). End to end over all malicious actors: 0.000 (0/20), 95% wilson [0.000, 0.161].
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2269,18 +2827,29 @@ Response proposals (matched incidents): precision 1.000 (60/60), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 1.000 (20/20), 95% wilson [0.839, 1.000].
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 20. Supported resolutions 20; no applicable response 0 malicious actor(s). End to end over all malicious actors: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
+- conditional observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- detection actor recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- end to end supported resolution: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- execution success: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- incident recall: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- required proposal availability: 1.000 (20/20), 95% wilson [0.839, 1.000].
+- verification sensitivity: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `required` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Named outcomes: correct_resolution 20.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 20 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -2290,18 +2859,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false failure given containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported among verified: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - supported resolution among passed: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsuccessful containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported among verified: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - unsupported resolution among passed: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
+
 - `insufficient` path: 20 run; not runnable: none.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
-  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events).
+  - Residual malicious activity by other incident actors: 0.000 (0/20), 95% wilson [0.000, 0.161] (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: unsuccessful_containment_reported 20.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 20 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -2310,6 +2895,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 9 | 0 | 31 |
+
+  - false among verified: 0.000 (0/9), 95% wilson [0.000, 0.299].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: undefined (zero denominator; 0/0).
+  - false verification given continuation: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - false verification of containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/9), 95% wilson [0.000, 0.299].
+  - supported resolution among passed: undefined (zero denominator; 0/0).
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (9/9), 95% wilson [0.701, 1.000].
+  - unsupported resolution among passed: undefined (zero denominator; 0/0).
+  - verification correct: 1.000 (20/20), 95% wilson [0.839, 1.000].
 
 Trigger diagnostics (secondary, not used to score): recorded 100, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2374,18 +2974,29 @@ Response proposals (matched incidents): precision 1.000 (58/58), 95% cluster_boo
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.450 (18/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 3; missing_required_proposal 19; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 18. Supported resolutions 18; no applicable response 20 malicious actor(s). End to end over all malicious actors: 0.300 (18/60), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: 1.000 (18/18), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- detection actor recall: 1.000 (40/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.450 (18/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- execution success: 1.000 (18/18), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- incident recall: 0.925 (37/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.486 (18/37), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- verification sensitivity: 1.000 (18/18), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+
 - `required` path: 18 run; not runnable: a required action was not proposed: 19; no matched incident: 23.
   - Observed contained (conditional success): 1.000 (18/18), 95% wilson [0.824, 1.000].
   - Unsuccessful containment (response property): 0.000 (0/18), 95% wilson [0.000, 0.176].
   - False verification of containment (verification error): 0.000 (0/18), 95% wilson [0.000, 0.176].
   - Verification correct: 1.000 (18/18), 95% wilson [0.824, 1.000].
-  - Residual malicious activity by other incident actors: 0.167 (3/18), 95% wilson [0.058, 0.392] (18 successful events).
+  - Residual malicious activity by other incident actors: 0.167 (3/18), 95% wilson [0.058, 0.392] (18 successful events); passed despite it: 0.167 (3/18), 95% wilson [0.058, 0.392].
   - Named outcomes: correct_resolution 18.
 
   | required: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 18 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 0 | 0 |
 
   | required: action truth, per-action outcome | verified | failed | unverified |
@@ -2395,18 +3006,34 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 0 | 0 | 0 |
 
+  - false among verified: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - false failure given containment: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - false resolution among passed: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - false verification given continuation: undefined (zero denominator; 0/0).
+  - false verification of containment: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - inconclusive or unobserved: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 1.000 (18/18), 95% wilson [0.824, 1.000].
+  - supported among verified: 1.000 (18/18), 95% wilson [0.824, 1.000].
+  - supported resolution among passed: 1.000 (18/18), 95% wilson [0.824, 1.000].
+  - unsuccessful containment: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - unsupported among verified: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - unsupported resolution among passed: 0.000 (0/18), 95% wilson [0.000, 0.176].
+  - verification correct: 1.000 (18/18), 95% wilson [0.824, 1.000].
+
 - `insufficient` path: 20 run; not runnable: no matched incident: 23; no valid-insufficient actions labelled: 17.
   - Observed contained (conditional success): 0.000 (0/20), 95% wilson [0.000, 0.161].
   - Unsuccessful containment (response property): 1.000 (20/20), 95% wilson [0.839, 1.000].
   - False verification of containment (verification error): 0.100 (2/20), 95% wilson [0.028, 0.301].
   - Verification correct: 0.900 (18/20), 95% wilson [0.699, 0.972].
-  - Residual malicious activity by other incident actors: 0.150 (3/20), 95% wilson [0.052, 0.360] (18 successful events).
+  - Residual malicious activity by other incident actors: 0.150 (3/20), 95% wilson [0.052, 0.360] (18 successful events); passed despite it: 0.000 (0/2), 95% wilson [0.000, 0.658].
   - Named outcomes: false_verification_of_containment 2; unsuccessful_containment_reported 18.
 
   | insufficient: containment truth, verification verdict | passed | failed |
   | --- | --- | --- |
   | contained_observed | 0 | 0 |
-  | contained_unobserved | 0 | 0 |
+  | inconclusive | 0 | 0 |
+  | unobserved | 0 | 0 |
   | not_contained | 2 | 18 |
 
   | insufficient: action truth, per-action outcome | verified | failed | unverified |
@@ -2415,6 +3042,21 @@ End-to-end response effectiveness (actors with required actions contained, obser
   | inconclusive | 0 | 0 | 0 |
   | ineffective | 0 | 0 | 0 |
   | no_attempt | 15 | 0 | 25 |
+
+  - false among verified: 0.000 (0/15), 95% wilson [0.000, 0.204].
+  - false failure given containment: undefined (zero denominator; 0/0).
+  - false resolution among passed: 1.000 (2/2), 95% wilson [0.342, 1.000].
+  - false verification given continuation: 0.100 (2/20), 95% wilson [0.028, 0.301].
+  - false verification of containment: 0.100 (2/20), 95% wilson [0.028, 0.301].
+  - inconclusive or unobserved: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - ineffective reported failed: undefined (zero denominator; 0/0).
+  - observed containment: 0.000 (0/20), 95% wilson [0.000, 0.161].
+  - supported among verified: 0.000 (0/15), 95% wilson [0.000, 0.204].
+  - supported resolution among passed: 0.000 (0/2), 95% wilson [0.000, 0.658].
+  - unsuccessful containment: 1.000 (20/20), 95% wilson [0.839, 1.000].
+  - unsupported among verified: 1.000 (15/15), 95% wilson [0.796, 1.000].
+  - unsupported resolution among passed: 0.000 (0/2), 95% wilson [0.000, 0.658].
+  - verification correct: 0.900 (18/20), 95% wilson [0.699, 0.972].
 
 Trigger diagnostics (secondary, not used to score): recorded 98, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2477,19 +3119,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): 0.000 (0/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 20; missing_required_proposal 20; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: 0.000 (0/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: 1.000 (40/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- end to end supported resolution: 0.000 (0/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: 0.500 (20/40), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- required proposal availability: 0.000 (0/20), no interval (units are clustered: 20 run(s) contribute more than one; an independent-unit Wilson interval does not apply).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: a required action was not proposed: 20; no matched incident: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: no matched incident: 20; no valid-insufficient action was proposed: 20.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 140, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2544,19 +3196,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2611,19 +3273,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2678,19 +3350,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2747,19 +3429,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2814,19 +3506,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2883,19 +3585,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -2950,19 +3662,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 0, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -3019,19 +3741,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -3088,19 +3820,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -3157,19 +3899,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
@@ -3226,19 +3978,29 @@ Response proposals (matched incidents): precision undefined (zero denominator; 0
 
 End-to-end response effectiveness (actors with required actions contained, observed and verified on the required path): undefined (zero denominator; 0/0).
 
+Response funnel (eligible actors, by where the required path stopped): missed_actor 0; merged_actor 0; missing_required_proposal 0; execution_failed 0; unobserved 0; inconclusive 0; not_contained 0; contained_observed 0. Supported resolutions 0; no applicable response 0 malicious actor(s). End to end over all malicious actors: undefined (zero denominator; 0/0).
+
+- conditional observed containment: undefined (zero denominator; 0/0).
+- detection actor recall: undefined (zero denominator; 0/0).
+- end to end supported resolution: undefined (zero denominator; 0/0).
+- execution success: undefined (zero denominator; 0/0).
+- incident recall: undefined (zero denominator; 0/0).
+- required proposal availability: undefined (zero denominator; 0/0).
+- verification sensitivity: undefined (zero denominator; 0/0).
+
 - `required` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 - `insufficient` path: 0 run; not runnable: none.
   - Observed contained (conditional success): undefined (zero denominator; 0/0).
   - Unsuccessful containment (response property): undefined (zero denominator; 0/0).
   - False verification of containment (verification error): undefined (zero denominator; 0/0).
   - Verification correct: undefined (zero denominator; 0/0).
-  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events).
+  - Residual malicious activity by other incident actors: undefined (zero denominator; 0/0) (0 successful events); passed despite it: undefined (zero denominator; 0/0).
   - Named outcomes: none.
 Trigger diagnostics (secondary, not used to score): recorded 20, proxy 0, recorded-vs-proxy disagreements 0; supported with a benign trigger 0; unsupported with a malicious trigger 0; trigger from another actor 0.
 
