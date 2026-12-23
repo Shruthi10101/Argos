@@ -599,10 +599,10 @@ definitions, splits, leakage controls, label formats and protocols.
 | Step | Content | Gate |
 | --- | --- | --- |
 | 2.0 | Roadmap status correction; EVALUATION.md | A |
-| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`) | B |
+| 2.1 | `argos-evaluation` package: labels, manifests, metrics, JSON and Markdown output, CLI, leakage tests. **First milestone done** (2026-12-22): core metrics, matching, provenance, isolation tests, [development smoke benchmark](evaluation/README.md); behavioural support criteria (`0978da9`); semantic input validation and result reconciliation (`a858d20`, the remediation of the review of `a5b4227`). **Remaining metrics done** (2026-12-22): Gate B corrections (`a6f77e1`); response labels (`f265dae`); response paths, containment, verification, time to detect, background and look-alike rates, seed-clustered bootstrap (`d517260`); held-out safeguards (`31e2a5a`). **Reconciliation after the report at `d856213`** (2026-12-22): verification defects kept as strict regression cases (`6b26c4c`); held-out runs bound to the sealed seed set and the frozen revision (`43f4e9f`). The reviewer's hand-calculated examples are still pending: not received | B |
 | 2.2 | Scenario library: new actor types (simulation only), development variants; held-out authored and sealed by Codex. **Development library done** (2026-12-22, `9543f66`): five actor types, delayed delivery, outcome labels with reasons and preventing controls, spec files run through `Platform.run_spec`, 30 variants in 10 families, [expanded development benchmark](evaluation/README.md#development). Held-out: pending, Codex | B |
 | 2.3 | PR #2 fixture port and technique-mapping evaluation. **Done** (2026-12-22, `82950be`): 22 cases and 3 sample files byte for byte with hash checks, `synthetic-timestamp-v1`, [original and transformed results](evaluation/README.md#pr2-fixtures). PR #2 itself untouched | B |
-| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only; mappings pending review; no download | B |
+| 2.4 | Public dataset vetting note → owner approval → download → adapter. **LANL adapter prepared** (2026-12-22, `e4df4a8`) and tested on synthetic files only. Owner decisions applied (`27b9b16`): native mode primary; projection a separate compatibility experiment, never pooled and never external origin; repeats kept, confirmed duplicates removed, overlap disclosed. Mapping, association, provenance and resource-control reconciliation pending the reviewer's report (not received); no download | B |
 | 2.5 | Baselines: development, public, held-out (once) | C |
 
 **Gate B review of `83ca39a`** (independent reviewer): earlier blockers resolved, the expanded
@@ -623,9 +623,26 @@ one separate commit:
 - 2.1: the behavioural criteria's minimums (3 guesses, 6 beacon connections) equal the production
   defaults, so they bind only when citations mix actors or behaviours (EVALUATION.md §7).
 - 2.1: claimed behaviours are expressed as ground-truth phases, a proxy for finer behaviour labels.
-- 2.1: the reviewer's own hand-calculated examples and non-blocking findings were not supplied
-  with the later implementation request; the tests use the implementer's examples, and the
-  reviewer's are to be added as regression tests when provided.
+- 2.1 and 2.4: **the reviewer's reports have not been received.** They were not supplied with
+  the implementation request after Gate B, nor with the reconciliation request on the report at
+  `d856213`, which said they were attached. They have not been found in the repository, its
+  remote or the shared artifacts. Pending on them:
+  - the reviewer's hand-calculated response-evaluation examples, to be added as regression
+    tests (the current tests use the implementer's own examples);
+  - reconciliation of the LANL field mapping, label association, provenance record and
+    resource controls with the reviewer's proposal;
+  - the reviewer's non-blocking findings, to be recorded here.
+- 2.1: verification of the held-out gate (2026-12-22) found three gaps, now closed in
+  `43f4e9f`. A `--seeds` override was accepted, no code revision was required, and `--timings`
+  ran held-out variants ungated and unrecorded.
+- 2.4: `duplicate_records_removed` is reported for every LANL result. With one `auth.txt` file
+  read once, no event ID can repeat, so it can only be non-zero when the same records are
+  offered twice. Cross-file overlap (for example overlapping extracts) has different positions,
+  so it is kept and disclosed as repeated identical records, not removed.
+- 2.4: the projection compatibility experiment shows the gap it bridges. On the synthetic
+  fixture, native red-team recall is 0.0 and projected recall is 1.0, because the Phase 1 login
+  rule needs a source IP. Closing that gap natively (a hostname-keyed login rule) is detection
+  work for a later phase, not Phase 2.
 - 2.1: response evaluation found a **false verification of containment**: in `dev-mix-02`
   (seeds 14 and 16) the insufficient path's verification passed while the brute-force implant
   kept beaconing (10 successful connections in the window). Per-action verification also marks
@@ -861,3 +878,5 @@ defect remains.
 | 2026-12-21 | Phase 2: public dataset chosen by documented comparison of OTRF, Splunk attack_data, LANL and CIC-IDS; no download before approval | Owner |
 | 2026-12-21 | Phase 2: metrics dashboard deferred; JSON and Markdown reports instead; live LLM evaluation deferred | Owner |
 | 2026-12-21 | Phase 2: one branch (`phase-2-evaluation`), three review gates (spec, harness, baselines); owner closes PR #2 after the port merges | Owner |
+| 2026-12-22 | LANL: native-hostname evaluation is the primary telemetry-faithful mode; deterministic private-address projection is a separately reported compatibility experiment; projected addresses are never evidence of external origin; native and projected results are never pooled; genuine repeated authentications are preserved, only confirmed duplicates removed, overlap disclosed; both modes tested on local fixtures, no acquisition yet | Owner; applied in `27b9b16` |
+| 2026-12-22 | The two false containment verifications and 60 untested actions are release-readiness defects for the response-engine phase (Phase 6), preserved as regression cases | Owner; recorded in `6b26c4c` |
