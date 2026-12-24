@@ -78,7 +78,7 @@ def run_init(settings: Settings) -> int:
     broker = KafkaBroker(settings.kafka_bootstrap)
     wait_for("kafka", lambda: broker.ping(5))
     created = broker.ensure_topics(topic_specs())
-    log.info("kafka topics ready", extra={"created": created})
+    log.info("kafka topics ready", extra={"topics_created": created})
     driver = connect(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password)
     wait_for("neo4j", driver.verify_connectivity)
     ensure_schema(driver)
