@@ -46,6 +46,7 @@ from datetime import UTC, datetime
 from argos_messaging.broker import Broker, Consumer, Producer, Record
 from argos_messaging.envelope import (
     HEADER_ID,
+    HEADER_ORIGIN,
     Envelope,
     SchemaError,
     dead_letter_topic,
@@ -59,11 +60,11 @@ from argos_observability.tracing import inject, span
 from argos_storage import repositories as repo
 from argos_storage.database import Database, advisory_key
 from opentelemetry.trace import SpanKind
+from prometheus_client import Histogram
 from sqlalchemy import Connection, func, select
 
 log = logging.getLogger(__name__)
 
-HEADER_ORIGIN = "argos-origin-ms"  # wall time the originating event was published (latency)
 DLQ_NAMESPACE = uuid.UUID("0c7e5b1a-3f62-4c8d-a9e4-71b2d6f8c053")
 
 # Exceptions whose messages are written by Argos to be client-safe; anything else is reported in
@@ -98,11 +99,28 @@ class OutboxWriter:
     """Adds messages to the outbox inside the current transaction, carrying the current trace
     context and the originating event's publish time."""
 
-    def __init__(self, conn: Connection, service: str, origin_ms: str | None) -> None:
+    def __init__(
+        self,
+        conn: Connection,
+        service: str,
+        origin_ms: str | None,
+        latencies: list[tuple[Histogram, float]] | None = None,
+    ) -> None:
         self.conn = conn
         self.service = service
-        self.origin_ms = origin_ms
+        self._latencies = latencies
+        # Only metrics read it; a malformed value (headers are input) is dropped, never fatal.
+        self.origin_ms = (
+            origin_ms if origin_ms and origin_ms.isdigit() and len(origin_ms) <= 16 else None
+        )
         self.count = 0
+
+    def record_latency(self, histogram: Histogram) -> None:
+        """Observe the time since the originating event's publication, once the batch commits
+        (the consumer loop observes it after the database commit; a failed batch records
+        nothing)."""
+        if self.origin_ms and self._latencies is not None:
+            self._latencies.append((histogram, int(self.origin_ms) / 1000))
 
     def emit(self, topic: str, key: str | None, message: Envelope) -> None:
         headers = inject()
@@ -180,6 +198,7 @@ class ConsumerLoop:
         self._dirty = True  # recover before the first batch
         self._stop = threading.Event()
         self._last_lag = 0.0
+        self._latencies: list[tuple[Histogram, float]] = []  # observed after the batch commits
 
     # -------------------------------------------------------------- lifecycle
 
@@ -298,12 +317,17 @@ class ConsumerLoop:
             self._dirty = False
             self.stats.recoveries += 1
         outcomes: list[tuple[str, str]] = []
+        self._latencies = []
         self._dirty = True  # until the transaction commits, memory may be ahead of the database
         with self.db.transaction() as conn:
             for record in records:
                 outcomes.append((record.topic, self._apply_one(conn, record)))
             self._fault("before_db_commit")
         self._dirty = False
+        committed = time.time()
+        for histogram, origin in self._latencies:
+            histogram.observe(max(0.0, committed - origin))
+        self._latencies = []
         self._fault("after_db_commit")
         for topic, outcome in outcomes:
             m.MESSAGES.labels(self.worker.service, topic, outcome).inc()
@@ -338,7 +362,12 @@ class ConsumerLoop:
                 if not self.worker.accepts(conn, message):
                     outcome = "stale"
                 else:
-                    out = OutboxWriter(conn, self.worker.service, record.headers.get(HEADER_ORIGIN))
+                    out = OutboxWriter(
+                        conn,
+                        self.worker.service,
+                        record.headers.get(HEADER_ORIGIN),
+                        self._latencies,
+                    )
                     self.worker.handle(conn, Delivered(record, message), out)
                     self._fault("after_handle")
                     outcome = "processed"

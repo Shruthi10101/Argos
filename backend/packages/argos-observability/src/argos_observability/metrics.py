@@ -97,9 +97,17 @@ OUTBOX_BACKLOG = Gauge(
     ["service"],
     registry=REGISTRY,
 )
+EVENT_PROCESSED = Histogram(
+    "argos_event_processed_seconds",
+    "From an event's publication by ingestion to the commit of the detection service's batch "
+    "that processed it (every event, with or without a detection).",
+    buckets=_LATENCY_BUCKETS,
+    registry=REGISTRY,
+)
 EVENT_TO_DETECTION = Histogram(
     "argos_event_to_detection_seconds",
-    "From an event's publication by ingestion to the commit of the detection it triggered.",
+    "From an event's publication by ingestion to the commit of the detection it triggered "
+    "(one observation per event that triggered detections).",
     buckets=_LATENCY_BUCKETS,
     registry=REGISTRY,
 )

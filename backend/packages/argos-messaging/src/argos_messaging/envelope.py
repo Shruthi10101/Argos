@@ -36,6 +36,9 @@ HEADER_TYPE = "argos-message-type"
 HEADER_ID = "argos-message-id"
 HEADER_CORRELATION = "argos-correlation-id"
 TRACE_HEADERS = ("traceparent", "tracestate")
+# Wall-clock milliseconds at which ingestion published the source event; carried from message to
+# message so downstream services can measure event-to-detection and event-to-incident latency.
+HEADER_ORIGIN = "argos-origin-ms"
 
 # The largest encoded envelope a producer will send. Topics are created with a matching
 # max.message.bytes (deploy/compose/kafka-topics.sh); larger payloads are split by the producer
@@ -312,7 +315,7 @@ def headers_for(message: Envelope, trace: dict[str, str] | None = None) -> dict[
         HEADER_ID: message.message_id,
         HEADER_CORRELATION: message.correlation_id,
     }
-    for name in TRACE_HEADERS:
+    for name in (*TRACE_HEADERS, HEADER_ORIGIN):
         if trace and name in trace:
             headers[name] = trace[name]
     return headers

@@ -24,7 +24,6 @@ them (a second instance waits as a standby).
 from __future__ import annotations
 
 import logging
-import time
 
 from argos_core.detections import Detection
 from argos_core.entities import HostDirectory
@@ -183,9 +182,8 @@ class DetectionWorker(Worker):
                     ),
                 )
                 emitted += 1
+        out.record_latency(m.EVENT_PROCESSED)
         if stored:
             repo.add_detections(conn, gid, stored)
-            published_ms = delivered.record.timestamp_ms
-            if published_ms:
-                m.EVENT_TO_DETECTION.observe(max(0.0, time.time() - published_ms / 1000))
+            out.record_latency(m.EVENT_TO_DETECTION)
         self.position = payload.sequence

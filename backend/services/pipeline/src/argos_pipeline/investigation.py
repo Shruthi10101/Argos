@@ -33,7 +33,6 @@ investigator, its event view, the directory and the graph mirror from those tabl
 from __future__ import annotations
 
 import logging
-import time
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -225,8 +224,7 @@ class InvestigationWorker(Worker):
         )
         touched.add(incident.incident_id)
         self.batch_touched.add(incident.incident_id)
-        if out.origin_ms:
-            m.EVENT_TO_INCIDENT.observe(max(0.0, time.time() - int(out.origin_ms) / 1000))
+        out.record_latency(m.EVENT_TO_INCIDENT)
 
     def _on_batch_end(
         self,

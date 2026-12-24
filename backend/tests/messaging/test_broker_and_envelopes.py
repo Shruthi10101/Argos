@@ -52,6 +52,13 @@ def test_round_trip_and_headers() -> None:
     assert decode(encode(message), headers) == message
 
 
+def test_origin_header_survives_and_trace_headers_pass_through() -> None:
+    from argos_messaging.envelope import HEADER_ORIGIN
+
+    headers = headers_for(_message(), {"traceparent": "00-abc-def-01", HEADER_ORIGIN: "1700"})
+    assert headers["traceparent"] == "00-abc-def-01" and headers[HEADER_ORIGIN] == "1700"
+
+
 @pytest.mark.parametrize(
     "value",
     [b"not json", b"[]", b'{"schema_version": 2}', json.dumps({"schema_version": 1}).encode()],
