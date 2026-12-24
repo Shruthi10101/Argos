@@ -6,7 +6,7 @@ On a two-hour window of real LANL authentication telemetry, the Phase 1 pipeline
 - **Native hostnames** (primary): no detections at all. The only detector that applies to
   authentication-only data needs a source IP address, and LANL gives hostnames.
 - **Private-address projection** (compatibility experiment): 5 detections, none citing a
-  red-team event.
+  red-team event. They are counted, not scored as true or false positives (see Results).
 
 The cause is a capability gap, not a threshold. The applicable rule needs at least three failed
 logons before a success. None of the 86 red-team logons in the window, all successful, has

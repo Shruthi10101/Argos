@@ -54,6 +54,17 @@ uv run python scripts/scenario_sweep.py   # development-scenario outcomes (not a
 uv run argos eval --split development --out DIR   # evaluation harness (docs/EVALUATION.md)
 uv run argos compare A/result.json B/result.json  # same results apart from provenance?
 uv run argos manifest check                       # label and spec hashes match the manifest
+uv run pytest -m integration tests/storage tests/messaging tests/integration
+    # real adapters; needs ARGOS_TEST_DATABASE_URL, ARGOS_TEST_KAFKA_BOOTSTRAP, ARGOS_TEST_NEO4J_*
+uv run python scripts/compose_equivalence.py --target local|stack [--metrics]  # vs in-process
+uv run python scripts/pipeline_benchmark.py inprocess|local|stack|recovery|replay
+```
+
+Distributed stack (from `deploy/compose/`; runbook in `docs/OPERATIONS.md`):
+
+```bash
+cp .env.example .env && docker compose up -d --build --wait   # set the passwords in .env first
+docker compose stop        # keep data;  docker compose down -v  deletes the volumes
 ```
 
 On macOS, if workspace packages fail to import outside pytest (`No module named 'argos_core'`),
@@ -70,11 +81,12 @@ npm run e2e   # browser regression test; needs the API, a served build and Googl
 
 CI (`.github/workflows/ci.yml`) runs all of the above on Python 3.12 and 3.13, plus the container
 smoke test `scripts/ci/docker-smoke-test.sh` (run it locally if Docker is available; CI passes
-`--plant-canaries`). A change is not done until these pass locally.
+`--plant-canaries`), the real-infrastructure integration tests against service containers, and a
+Compose job (stack equivalence, kill-and-recover, audit chain, graph rebuild). A change is not done until these pass locally.
 
 When adding a runtime module or workspace member to the backend, add it to the explicit `COPY`
-lists in `backend/Dockerfile` (manifest and `src/`). The image deliberately does not copy the
-whole directory. `.dockerignore` patterns must start with `**/` to match below the root.
+lists in `backend/Dockerfile` (manifest and `src/`; the `pipeline` stage has its own list). The
+image deliberately does not copy the whole directory. `.dockerignore` patterns must start with `**/` to match below the root.
 
 ## Python conventions
 
@@ -144,13 +156,18 @@ backend/packages/argos-core/  schema, records, state machines, ports + in-memory
 backend/services/ingestion/   normaliser, scenarios (YAML), simulator (the only holder of ground truth)
 backend/services/detection/   detectors, correlation
 backend/services/investigation/ hypotheses, verdicts, proposals, verification, approval workflow
-backend/services/api/         composition root, graph projection, /api routes, /analyze mapping
+backend/services/api/         composition root, graph projection, /api routes, /api/live (SSE), /analyze mapping
+backend/services/pipeline/    Phase 3 services (argos-service CLI): ingestion, detection, investigation, graph projector, distributed platform, LocalCluster
+backend/packages/argos-messaging/ envelopes, topics, Kafka and in-memory brokers
+backend/packages/argos-storage/   SQLAlchemy schema, Alembic migrations, repositories, SQL port adapters
+backend/packages/argos-observability/ JSON logging, OpenTelemetry, Prometheus metrics, health
 backend/evaluation/           argos-evaluation (dev-only): metrics, matching, CLI; data/ holds labels and manifests
-backend/scripts/              export_openapi.py, scenario_sweep.py
-backend/tests/                v1 tests; tests/phase1 for the slice; tests/evaluation for the harness
+backend/scripts/              export_openapi.py, scenario_sweep.py, compose_equivalence.py, pipeline_benchmark.py, trace_walkthrough.py
+backend/tests/                v1 tests; tests/phase1 the slice; tests/evaluation the harness; tests/{storage,messaging,pipeline,live,observability,integration} Phase 3
+deploy/compose/               Docker Compose stack, Prometheus and Grafana configuration
 frontend/                     React + TypeScript (strict) + Vite + React Flow; openapi.json, src/api/schema.d.ts (generated)
 sample-data/                  synthetic v1 scenario logs
-docs/                         ARCHITECTURE.md, ROADMAP.md, EVALUATION.md; evaluation/ holds generated results
+docs/                         ARCHITECTURE.md, ROADMAP.md, EVALUATION.md, OPERATIONS.md; evaluation/ holds generated results
 scripts/ci/                   container smoke test
 .github/workflows/            CI
 render.yaml                   Render blueprint
