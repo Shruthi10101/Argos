@@ -1,0 +1,100 @@
+{
+  "trace_id": "bc9df63349428490f1d4f4166ca59be3",
+  "spans": 308,
+  "services": [
+    "argos-api",
+    "argos-detection",
+    "argos-ingestion",
+    "argos-investigation"
+  ],
+  "chains": [
+    [
+      {
+        "service": "argos-api",
+        "span": "HTTP POST /api/simulations",
+        "duration_ms": 4283.6,
+        "argos.correlation_id": "2363037a4c9841b7bc28f0c6e9911d91",
+        "http.request.method": "POST",
+        "http.response.status_code": "201",
+        "http.route": "/api/simulations"
+      },
+      {
+        "service": "argos-ingestion",
+        "span": "ingestion process simulation.start",
+        "duration_ms": 517.2,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "simulation.commands",
+        "messaging.kafka.offset": "397",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "86e0dc3a-97cb-5cde-a0af-ac4c8817a137",
+        "messaging.system": "kafka"
+      },
+      {
+        "service": "argos-detection",
+        "span": "detection process event.normalized",
+        "duration_ms": 17.3,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "events.normalized",
+        "messaging.kafka.offset": "131688",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "24865bd8-0c5c-5ba4-b14e-7430946b5784",
+        "messaging.system": "kafka"
+      },
+      {
+        "service": "argos-investigation",
+        "span": "investigation process incident.updated",
+        "duration_ms": 86.3,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "incidents.updated",
+        "messaging.kafka.offset": "981",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "2a1553bd-8c0c-5eac-8868-3bc0587afc71",
+        "messaging.system": "kafka"
+      }
+    ],
+    [
+      {
+        "service": "argos-api",
+        "span": "HTTP POST /api/simulations",
+        "duration_ms": 4283.6,
+        "argos.correlation_id": "2363037a4c9841b7bc28f0c6e9911d91",
+        "http.request.method": "POST",
+        "http.response.status_code": "201",
+        "http.route": "/api/simulations"
+      },
+      {
+        "service": "argos-ingestion",
+        "span": "ingestion process simulation.start",
+        "duration_ms": 517.2,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "simulation.commands",
+        "messaging.kafka.offset": "397",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "86e0dc3a-97cb-5cde-a0af-ac4c8817a137",
+        "messaging.system": "kafka"
+      },
+      {
+        "service": "argos-detection",
+        "span": "detection process event.normalized",
+        "duration_ms": 7.0,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "events.normalized",
+        "messaging.kafka.offset": "131696",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "0c66ad33-0182-51b3-8355-e381b9ee6513",
+        "messaging.system": "kafka"
+      },
+      {
+        "service": "argos-investigation",
+        "span": "investigation process incident.updated",
+        "duration_ms": 13.4,
+        "argos.generation_id": "3c32d73b290743739ca4b06465724028",
+        "messaging.destination.name": "incidents.updated",
+        "messaging.kafka.offset": "982",
+        "messaging.kafka.partition": "0",
+        "messaging.message.id": "bd86dd9e-7bdd-5aee-80f0-c305ecb9200c",
+        "messaging.system": "kafka"
+      }
+    ]
+  ]
+}
