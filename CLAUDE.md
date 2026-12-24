@@ -138,6 +138,9 @@ image deliberately does not copy the whole directory. `.dockerignore` patterns m
   directly to `main`.
 - **Commits.** Small and focused. Keep mechanical changes (formatting, lockfile) separate from
   behaviour changes.
+- **Attribution.** No automatic AI attribution: no `Co-Authored-By` trailers for Claude or
+  Anthropic in commits, and no "Generated with" footers in pull requests. Keep genuine human
+  co-author trailers. Existing history is left as it is; don't rewrite it to remove old trailers.
 - **End of a phase:**
   1. Update ROADMAP.md, ticking acceptance criteria and adding measured results with provenance.
   2. Summarise the changed files.
