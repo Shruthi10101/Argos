@@ -395,7 +395,9 @@ def test_accounting_ordering_and_eligibility_are_disclosed(tmp_path):
         public.DUPLICATE_POLICY,
         public.DETECTOR_STATE,
     )
-    assert p.projection is None and p.disclosure is None and p.split_boundary.startswith("not set")
+    assert (
+        p.projection is None and p.disclosure is None and p.split_boundary == public.SPLIT_BOUNDARY
+    )
     assert p.file_bytes["auth.txt"] == len(lines.encode())
     assert p.adapter_version == lanl.ADAPTER_VERSION and len(p.uv_lock_sha256) == 64
 

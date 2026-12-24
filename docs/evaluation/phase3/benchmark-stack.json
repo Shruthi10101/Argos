@@ -1,0 +1,1200 @@
+{
+  "environment": {
+    "commit": "6f69569e7f37d685f0b8e1e05bd96e371c905725",
+    "compose_services": {
+      "api": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "detection": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "ingestion": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "init": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "402653184"
+        }
+      },
+      "investigation": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "805306368"
+        }
+      },
+      "jaeger": {
+        "image": "jaegertracing/jaeger:2.23.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "536870912"
+        }
+      },
+      "kafka": {
+        "image": "apache/kafka:4.3.2",
+        "limits": {
+          "cpus": 1.5,
+          "memory": "1073741824"
+        }
+      },
+      "neo4j": {
+        "image": "neo4j:5.26.35-community",
+        "limits": {
+          "cpus": 1,
+          "memory": "1342177280"
+        }
+      },
+      "postgres": {
+        "image": "postgres:17.12",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "prometheus": {
+        "image": "prom/prometheus:v3.17.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "402653184"
+        }
+      }
+    },
+    "cpu": "Apple M1",
+    "cpu_count": 8,
+    "dirty_paths": [],
+    "docker": {
+      "server": "29.10.2",
+      "vm_cpus": "8",
+      "vm_memory_bytes": "8319696896"
+    },
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "model": "MacBookAir10,1",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "mode": "stack",
+  "results": [
+    {
+      "events": 1060,
+      "events_per_second": {
+        "max": 254.1,
+        "median": 163.1,
+        "min": 156.5
+      },
+      "runs": [
+        {
+          "docker_stats_samples": 6,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.06
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.1167
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.8233
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.5
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.95
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.99
+            }
+          },
+          "events": 1060,
+          "events_per_second": 156.5,
+          "generation_id": "bench-x4-046ec492",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 4.12,
+              "memory_bytes": 124885401.6
+            },
+            "argos-detection-1": {
+              "cpu_percent": 55.2,
+              "memory_bytes": 81495326.72
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 30.04,
+              "memory_bytes": 84420853.76
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 20.13,
+              "memory_bytes": 117440512.0
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.5,
+              "memory_bytes": 30607933.44
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 151.98,
+              "memory_bytes": 607440076.8
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 98.95,
+              "memory_bytes": 771856793.6
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 14.79,
+              "memory_bytes": 96940851.2
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.06,
+              "memory_bytes": 59454259.2
+            }
+          },
+          "seconds": 6.774
+        },
+        {
+          "docker_stats_samples": 6,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.53
+            },
+            "p95": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.1167
+            },
+            "p99": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.8233
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.5
+            },
+            "p95": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.95
+            },
+            "p99": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.99
+            }
+          },
+          "events": 1060,
+          "events_per_second": 254.1,
+          "generation_id": "bench-x4-dc09c98e",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 13.87,
+              "memory_bytes": 125514547.2
+            },
+            "argos-detection-1": {
+              "cpu_percent": 65.59,
+              "memory_bytes": 80394321.92
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 48.84,
+              "memory_bytes": 85312143.36
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 21.48,
+              "memory_bytes": 118803660.8
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.37,
+              "memory_bytes": 33239859.2
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 107.21,
+              "memory_bytes": 610061516.8
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 105.35,
+              "memory_bytes": 785173708.8
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 23.97,
+              "memory_bytes": 104962457.6
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 4.8,
+              "memory_bytes": 59674460.16
+            }
+          },
+          "seconds": 4.1714
+        },
+        {
+          "docker_stats_samples": 6,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.0536
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.9054
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.9811
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.5
+            },
+            "p95": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.95
+            },
+            "p99": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.99
+            }
+          },
+          "events": 1060,
+          "events_per_second": 163.1,
+          "generation_id": "bench-x4-ef83ec83",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 31.11,
+              "memory_bytes": 129918566.4
+            },
+            "argos-detection-1": {
+              "cpu_percent": 52.74,
+              "memory_bytes": 81117839.36
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 31.56,
+              "memory_bytes": 85605744.64
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 35.33,
+              "memory_bytes": 118698803.2
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.22,
+              "memory_bytes": 35158753.28
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 26.53,
+              "memory_bytes": 574934220.8
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 48.85,
+              "memory_bytes": 786327142.4
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 27.65,
+              "memory_bytes": 110624768.0
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.11,
+              "memory_bytes": 61310238.72
+            }
+          },
+          "seconds": 6.4985
+        }
+      ],
+      "scale": 4,
+      "seconds": {
+        "max": 6.774,
+        "median": 6.4985,
+        "min": 4.1714
+      }
+    },
+    {
+      "events": 4260,
+      "events_per_second": {
+        "max": 310.3,
+        "median": 303.8,
+        "min": 294.2
+      },
+      "runs": [
+        {
+          "docker_stats_samples": 9,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 5.325
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 10.9038
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.1808
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "events": 4260,
+          "events_per_second": 294.2,
+          "generation_id": "bench-x16-597753f4",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 23.53,
+              "memory_bytes": 134951731.2
+            },
+            "argos-detection-1": {
+              "cpu_percent": 83.85,
+              "memory_bytes": 85511372.8
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 81.1,
+              "memory_bytes": 111568486.4
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 35.13,
+              "memory_bytes": 136524595.2
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 2.94,
+              "memory_bytes": 41848668.16
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 60.26,
+              "memory_bytes": 602931200.0
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 60.93,
+              "memory_bytes": 786536857.6
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 38.44,
+              "memory_bytes": 135371161.6
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 0.76,
+              "memory_bytes": 61855498.24
+            }
+          },
+          "seconds": 14.4812
+        },
+        {
+          "docker_stats_samples": 9,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 5.325
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 10.9038
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.1808
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "events": 4260,
+          "events_per_second": 303.8,
+          "generation_id": "bench-x16-a3290803",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 30.52,
+              "memory_bytes": 137678028.8
+            },
+            "argos-detection-1": {
+              "cpu_percent": 82.7,
+              "memory_bytes": 85909831.68
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 78.09,
+              "memory_bytes": 105591603.2
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 25.2,
+              "memory_bytes": 143969484.8
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.39,
+              "memory_bytes": 44040192.0
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 74.83,
+              "memory_bytes": 616143257.6
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 35.84,
+              "memory_bytes": 790102016.0
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 23.28,
+              "memory_bytes": 148058931.2
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.24,
+              "memory_bytes": 62138613.76
+            }
+          },
+          "seconds": 14.0242
+        },
+        {
+          "docker_stats_samples": 9,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 6.05
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 10.9038
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.1808
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.5
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.95
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.99
+            }
+          },
+          "events": 4260,
+          "events_per_second": 310.3,
+          "generation_id": "bench-x16-ba045e09",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 36.29,
+              "memory_bytes": 125619404.8
+            },
+            "argos-detection-1": {
+              "cpu_percent": 90.84,
+              "memory_bytes": 87692410.88
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 77.32,
+              "memory_bytes": 108947046.4
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 47.48,
+              "memory_bytes": 147115212.8
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 3.63,
+              "memory_bytes": 48811212.8
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 151.07,
+              "memory_bytes": 717121126.4
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 3.7,
+              "memory_bytes": 795764326.4
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 32.79,
+              "memory_bytes": 171861606.4
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.59,
+              "memory_bytes": 61656268.8
+            }
+          },
+          "seconds": 13.7278
+        }
+      ],
+      "scale": 16,
+      "seconds": {
+        "max": 14.4812,
+        "median": 14.0242,
+        "min": 13.7278
+      }
+    },
+    {
+      "events": 17311,
+      "events_per_second": {
+        "max": 322.1,
+        "median": 318.0,
+        "min": 308.9
+      },
+      "runs": [
+        {
+          "docker_stats_samples": 22,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                20.0,
+                30.0
+              ],
+              "value": 20.3888
+            },
+            "p95": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 42.3013
+            },
+            "p99": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 44.4603
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "events": 17311,
+          "events_per_second": 318.0,
+          "generation_id": "bench-x64-9c31ae4f",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 32.56,
+              "memory_bytes": 135895449.6
+            },
+            "argos-detection-1": {
+              "cpu_percent": 92.97,
+              "memory_bytes": 106640179.2
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 99.36,
+              "memory_bytes": 195978854.4
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 64.24,
+              "memory_bytes": 193671987.2
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.5,
+              "memory_bytes": 73232547.84
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 152.04,
+              "memory_bytes": 716596838.4
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 72.26,
+              "memory_bytes": 792828313.6
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 44.89,
+              "memory_bytes": 235929600.0
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.24,
+              "memory_bytes": 62295900.16
+            }
+          },
+          "seconds": 54.4366
+        },
+        {
+          "docker_stats_samples": 21,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                20.0,
+                30.0
+              ],
+              "value": 20.3456
+            },
+            "p95": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 41.9883
+            },
+            "p99": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 44.3977
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.5
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.95
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.99
+            }
+          },
+          "events": 17311,
+          "events_per_second": 322.1,
+          "generation_id": "bench-x64-9b55cf51",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 41.16,
+              "memory_bytes": 134112870.4
+            },
+            "argos-detection-1": {
+              "cpu_percent": 89.65,
+              "memory_bytes": 122997964.8
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 101.85,
+              "memory_bytes": 209505484.8
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 33.06,
+              "memory_bytes": 195244851.2
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 0.58,
+              "memory_bytes": 92956262.4
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 145.7,
+              "memory_bytes": 742916096.0
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 38.81,
+              "memory_bytes": 796393472.0
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 65.19,
+              "memory_bytes": 246729932.8
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 0.66,
+              "memory_bytes": 62568529.92
+            }
+          },
+          "seconds": 53.7486
+        },
+        {
+          "docker_stats_samples": 22,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                20.0,
+                30.0
+              ],
+              "value": 21.4567
+            },
+            "p95": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 42.3013
+            },
+            "p99": {
+              "bucket": [
+                30.0,
+                45.0
+              ],
+              "value": 44.4603
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.75
+            },
+            "p95": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.975
+            },
+            "p99": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.995
+            }
+          },
+          "events": 17311,
+          "events_per_second": 308.9,
+          "generation_id": "bench-x64-d6fe3571",
+          "peaks": {
+            "argos-api-1": {
+              "cpu_percent": 50.57,
+              "memory_bytes": 138097459.2
+            },
+            "argos-detection-1": {
+              "cpu_percent": 95.64,
+              "memory_bytes": 125409689.6
+            },
+            "argos-ingestion-1": {
+              "cpu_percent": 83.73,
+              "memory_bytes": 175321907.2
+            },
+            "argos-investigation-1": {
+              "cpu_percent": 36.09,
+              "memory_bytes": 194091417.6
+            },
+            "argos-jaeger-1": {
+              "cpu_percent": 9.73,
+              "memory_bytes": 116916224.0
+            },
+            "argos-kafka-1": {
+              "cpu_percent": 117.84,
+              "memory_bytes": 699609907.2
+            },
+            "argos-neo4j-1": {
+              "cpu_percent": 6.12,
+              "memory_bytes": 797756620.8
+            },
+            "argos-postgres-1": {
+              "cpu_percent": 77.9,
+              "memory_bytes": 305135616.0
+            },
+            "argos-prometheus-1": {
+              "cpu_percent": 1.15,
+              "memory_bytes": 62149099.52
+            }
+          },
+          "seconds": 56.0348
+        }
+      ],
+      "scale": 64,
+      "seconds": {
+        "max": 56.0348,
+        "median": 54.4366,
+        "min": 53.7486
+      }
+    }
+  ],
+  "started": "2026-12-24T01:42:45Z",
+  "workload": {
+    "description": "duration multiplied by scale; rates unchanged; one burst per run",
+    "scenario": "brute_force_c2",
+    "seed": 7
+  }
+}

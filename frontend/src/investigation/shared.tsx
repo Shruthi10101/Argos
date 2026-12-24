@@ -2,6 +2,7 @@ import { human } from "./format";
 import { useEffect, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import type { Schemas } from "../api/client";
+import { useHoldLive } from "./useLive";
 export type Detail = Schemas["IncidentDetail"];
 export type Graph = Schemas["GraphOut"];
 export type EventRow = Schemas["Event"];
@@ -43,6 +44,7 @@ export function Scores({ detail }: { detail: Detail }) {
 }
 export function Modal({ title, children, close }: { title: string; children: ReactNode; close: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  useHoldLive();
   useEffect(() => {
     const d = ref.current!;
     d.showModal();

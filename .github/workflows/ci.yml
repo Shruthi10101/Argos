@@ -120,3 +120,143 @@ jobs:
       # configuration, /health, no root processes, no caches written at runtime.
       - name: Docker smoke test
         run: scripts/ci/docker-smoke-test.sh --plant-canaries
+
+  integration:
+    # Phase 3: the real adapters and the distributed pipeline against disposable service
+    # containers. The credentials below exist only inside this job's throwaway containers.
+    name: Integration (PostgreSQL, Kafka, Neo4j)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: argos
+          POSTGRES_PASSWORD: argos-ci-only
+          POSTGRES_DB: argos_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U argos -d argos_test" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+      kafka:
+        image: apache/kafka:4.3.2
+        env:
+          CLUSTER_ID: argos-ci-kraft-0001
+          KAFKA_NODE_ID: "1"
+          KAFKA_PROCESS_ROLES: broker,controller
+          KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+          KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+          KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+          KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+          KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+          KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+          KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+          KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+          KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+        ports: ["9092:9092"]
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092"
+          --health-interval 10s --health-timeout 10s --health-retries 20
+      neo4j:
+        image: neo4j:5.26.35-community
+        env:
+          NEO4J_AUTH: neo4j/argos-ci-only
+          NEO4J_server_memory_heap_max__size: 512m
+        ports: ["7687:7687", "7474:7474"]
+        options: >-
+          --health-cmd "wget -q --spider http://localhost:7474 || curl -fsS http://localhost:7474"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+      ARGOS_TEST_DATABASE_URL: postgresql+psycopg://argos:argos-ci-only@localhost:5432/argos_test
+      ARGOS_TEST_KAFKA_BOOTSTRAP: localhost:9092
+      ARGOS_TEST_NEO4J_URI: bolt://localhost:7687
+      ARGOS_TEST_NEO4J_USER: neo4j
+      ARGOS_TEST_NEO4J_PASSWORD: argos-ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - name: Migrations apply, report the head revision and match the models
+        env:
+          ARGOS_DATABASE_URL: ${{ env.ARGOS_TEST_DATABASE_URL }}
+        run: |
+          uv run python -m argos_storage.migrate upgrade
+          uv run python -m argos_storage.migrate current
+          uv run python -m argos_storage.migrate upgrade   # idempotent
+      # Contract suites (one per port, every adapter), repositories, migrations, Kafka, and the
+      # distributed pipeline: crash and restart, full redelivery, approval redelivery, Neo4j
+      # failure and rebuild, and every scenario's session against the in-process pipeline.
+      - name: Integration and fault-injection tests
+        run: uv run pytest -m integration tests/storage tests/messaging tests/integration -v
+
+  compose:
+    # Phase 3: the whole Compose stack (four Argos services, Kafka, PostgreSQL, Neo4j, Jaeger,
+    # Prometheus), then the in-process equivalence check and a SIGKILL recovery check against it.
+    name: Compose stack equivalence and recovery
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PYTHON_DOTENV_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.13"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - name: Throwaway credentials
+        working-directory: deploy/compose
+        run: |
+          python3 - <<'PY'
+          import secrets
+          text = open(".env.example").read()
+          text = text.replace("replace-me-postgres", secrets.token_urlsafe(18))
+          text = text.replace("replace-me-neo4j", secrets.token_urlsafe(18))
+          open(".env", "w").write(text)
+          PY
+      - name: Start the stack
+        working-directory: deploy/compose
+        run: docker compose up -d --build --wait --wait-timeout 600
+      - name: Equivalence with the in-process pipeline (HTTP sessions, results, evaluation metrics)
+        run: |
+          set -a; . ../deploy/compose/.env; set +a
+          uv run python scripts/compose_equivalence.py --target stack --metrics \
+            --api http://127.0.0.1:${ARGOS_API_PORT} --seeds 1-2 --out "$RUNNER_TEMP/phase3" \
+            --database-url "postgresql+psycopg://argos:${ARGOS_POSTGRES_PASSWORD}@127.0.0.1:55432/argos"
+      - name: Recovery after SIGKILL of the detection service
+        run: |
+          set -a; . ../deploy/compose/.env; set +a
+          uv run python scripts/pipeline_benchmark.py recovery --scale 16 --kill detection \
+            --out "$RUNNER_TEMP/phase3" \
+            --database-url "postgresql+psycopg://argos:${ARGOS_POSTGRES_PASSWORD}@127.0.0.1:55432/argos"
+      - name: Audit chain and graph rebuild
+        working-directory: deploy/compose
+        run: |
+          docker compose exec -T investigation argos-service audit-verify
+          docker compose exec -T investigation argos-service rebuild-graph
+      - name: Service logs on failure
+        if: failure()
+        working-directory: deploy/compose
+        run: docker compose logs --no-color --tail 200
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: phase3-compose-results
+          path: ${{ runner.temp }}/phase3
+      - name: Stop the stack
+        if: always()
+        working-directory: deploy/compose
+        run: docker compose down -v

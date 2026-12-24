@@ -1,0 +1,265 @@
+# Argos Phase 3: the distributed pipeline on one machine.
+#
+#   cd deploy/compose && cp .env.example .env        # then set the two passwords
+#   docker compose up -d --build                      # start (init runs migrations and topics)
+#   docker compose ps                                 # all services healthy?
+#   docker compose down                               # stop; data volumes are kept
+#   docker compose down -v                            # stop and delete all data
+#
+# Sized for a 16 GB laptop running Docker with about 8 GB: the memory limits below add up to
+# about 6 GB with the optional Grafana dashboard. docs/OPERATIONS.md has the walkthrough.
+# Every published port binds to 127.0.0.1 only. Credentials come from .env, which is git-ignored,
+# and reach the containers as Compose secrets (files), not environment variables.
+
+name: argos
+
+x-argos-env: &argos-env
+  ARGOS_DATABASE_URL: postgresql+psycopg://argos@postgres:5432/argos
+  ARGOS_DATABASE_PASSWORD_FILE: /run/secrets/postgres_password
+  ARGOS_KAFKA_BOOTSTRAP: kafka:9092
+  ARGOS_NEO4J_URI: bolt://neo4j:7687
+  ARGOS_NEO4J_USER: neo4j
+  ARGOS_NEO4J_PASSWORD_FILE: /run/secrets/neo4j_password
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  ARGOS_TRACE_SAMPLE_RATIO: ${ARGOS_TRACE_SAMPLE_RATIO:-1.0}
+  ARGOS_LOG_LEVEL: ${ARGOS_LOG_LEVEL:-INFO}
+  ARGOS_MAX_BATCH: ${ARGOS_MAX_BATCH:-500}
+  # Tests' isolation does not apply to containers; never read a .env inside the image.
+  PYTHON_DOTENV_DISABLED: "1"
+
+x-argos-service: &argos-service
+  # Built once, by the init service below; the others run the same local image.
+  image: argos-pipeline:local
+  pull_policy: never
+  environment: *argos-env
+  secrets: [postgres_password, neo4j_password]
+  restart: unless-stopped
+  stop_grace_period: 30s
+  depends_on:
+    init:
+      condition: service_completed_successfully
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9100/readyz', timeout=3).status == 200 else 1)"]
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 30s
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  kafka:
+    image: apache/kafka:4.3.2
+    hostname: kafka
+    environment:
+      # Single-node KRaft (combined broker and controller); no ZooKeeper.
+      CLUSTER_ID: argos-local-kraft-0001
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      # Topics are created by `argos-service init` with explicit settings, never implicitly.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_HEAP_OPTS: -Xms384m -Xmx384m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:${ARGOS_KAFKA_HOST_PORT:-29092}:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "1.5", memory: 1g }
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_USER: argos
+      POSTGRES_DB: argos
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=60
+      - -c
+      - log_min_duration_statement=1000
+    secrets: [postgres_password]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${ARGOS_POSTGRES_HOST_PORT:-55432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U argos -d argos"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5.26.35-community
+    environment:
+      NEO4J_AUTH_FILE: /run/secrets/neo4j_auth
+      NEO4J_server_memory_heap_initial__size: 384m
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+      NEO4J_dbms_usage__report_enabled: "false"
+    secrets: [neo4j_auth]
+    volumes:
+      - neo4j-data:/data
+    ports:
+      - "127.0.0.1:${ARGOS_NEO4J_HTTP_PORT:-57474}:7474"
+      - "127.0.0.1:${ARGOS_NEO4J_BOLT_PORT:-57687}:7687"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:7474 || curl -fsS http://localhost:7474 >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 1280m }
+    restart: unless-stopped
+
+  jaeger:
+    # All-in-one: OTLP receiver (4318) and trace UI (16686), in-memory storage (traces are lost
+    # on restart; this is a local viewer, not trace retention).
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:${ARGOS_JAEGER_UI_PORT:-16686}:16686"
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 512m }
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=2d
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${ARGOS_PROMETHEUS_PORT:-9090}:9090"
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 384m }
+    restart: unless-stopped
+
+  grafana:
+    # Optional: `docker compose --profile dashboard up -d`. Anonymous read-only viewer, local only.
+    image: grafana/grafana:13.0.16
+    profiles: [dashboard]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:${ARGOS_GRAFANA_PORT:-3000}:3000"
+    depends_on: [prometheus]
+    deploy:
+      resources:
+        limits: { cpus: "0.5", memory: 256m }
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------- Argos
+  init:
+    # One-shot: Alembic migrations, Kafka topics, Neo4j constraints. Idempotent; safe to rerun.
+    <<: *argos-service
+    build:
+      context: ../../backend
+      target: pipeline
+    pull_policy: build
+    command: ["argos-service", "init"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      neo4j: { condition: service_healthy }
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 384m }
+
+  ingestion:
+    <<: *argos-service
+    command: ["argos-service", "ingestion"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+
+  detection:
+    <<: *argos-service
+    command: ["argos-service", "detection"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+
+  investigation:
+    # Also hosts the graph projector (its own consumer group) that writes Neo4j.
+    <<: *argos-service
+    command: ["argos-service", "investigation"]
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 768m }
+
+  api:
+    <<: *argos-service
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+    environment:
+      <<: *argos-env
+      ARGOS_MODE: distributed
+      ARGOS_COMMAND_TIMEOUT_SECONDS: ${ARGOS_COMMAND_TIMEOUT_SECONDS:-120}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    ports:
+      - "127.0.0.1:${ARGOS_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=3).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    deploy:
+      resources:
+        limits: { cpus: "1.0", memory: 512m }
+
+secrets:
+  postgres_password:
+    environment: ARGOS_POSTGRES_PASSWORD
+  neo4j_password:
+    environment: ARGOS_NEO4J_PASSWORD
+  neo4j_auth:
+    environment: ARGOS_NEO4J_AUTH
+
+volumes:
+  kafka-data:
+  postgres-data:
+  neo4j-data:
+  prometheus-data:

@@ -3,6 +3,7 @@ import time
 from collections import defaultdict, deque
 
 from argos_api.analyze import run_batch, to_v1_response
+from argos_api.live import create_live_router
 from argos_api.platform import Platform
 from argos_api.routes import create_router
 from fastapi import FastAPI, HTTPException, Request
@@ -39,6 +40,20 @@ app.add_middleware(
 # One in-process platform with in-memory adapters (Phase 1). Tests replace app.state.platform.
 app.state.platform = Platform()
 app.include_router(create_router(lambda: app.state.platform))
+# Live incident updates (Server-Sent Events) for the UI; see argos_api/live.py.
+app.include_router(
+    create_live_router(
+        lambda: app.state.platform.live, lambda: app.state.platform.generation_id
+    )
+)
+
+# Phase 3: ARGOS_MODE=distributed serves the same routes from PostgreSQL, Kafka and Neo4j
+# (argos_pipeline.api). Only the distributed service image installs argos-pipeline, and the
+# import happens here, so the default in-process app neither needs nor loads it.
+if os.getenv("ARGOS_MODE", "inprocess") == "distributed":
+    from argos_pipeline.api import configure_distributed
+
+    configure_distributed(app)
 
 # Simple in-memory per-IP rate limit for /analyze (it can call a paid LLM when asked to).
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))

@@ -959,6 +959,29 @@ a different commit changes only `provenance`. A test enforces this on a small de
 
 Deferred. The `llm_narrative` path is not evaluated in Phase 2.
 
+### 9.7 Distributed equivalence (Phase 3)
+
+The harness runs on the in-process `Platform`. The Phase 3 distributed pipeline must score
+identically, which `backend/scripts/compose_equivalence.py` checks against the same development
+split, on the in-process `LocalCluster` (`--target local`) or the Compose services
+(`--target stack`). With `--metrics`:
+
+1. It rebuilds this harness's observation records from the distributed run, for the detection
+   window and for every scripted response path (§7.11).
+2. It requires them to equal the in-process records.
+3. It requires the per-run scores and the overall section to be identical.
+4. When it ran on the manifest's seeds, it requires the result to equal the committed
+   development baseline.
+
+The rebuilt records draw on:
+
+- events, and detections with their trigger event and emission counts, from PostgreSQL;
+- labels from replaying the ingestion journal, since ground truth never leaves the simulator;
+- approvals and verifications through the distributed command path.
+
+Only the development split is read. Results:
+[evaluation/phase3/README.md](evaluation/phase3/README.md).
+
 - The CLI accepts no live option. Passing `--live` exits with a fixed message saying live
   evaluation is not authorised.
 - The PR #2 `--live` concept (opt-in, capped) is documented for a later, separately approved
@@ -1087,6 +1110,7 @@ These replace the Phase 2 criteria in ROADMAP.md. The roadmap links here.
 | 2026-12-22 | Response rubric aligned with the reviewer's hand-calculated examples. Containment truth adds `inconclusive` (attempts not attributed to an executed control), and `contained_unobserved` becomes `unobserved`. Inconclusive or unobserved with a failed verification is a conservative refusal, not a false failure. Adds verification and action metrics, passed despite residual activity, and the response funnel; result schema version 8 (§7.11) | Independent reviewer's implementation guidance §3.2–§3.7 |
 | 2026-12-22 | Held-out runs require the exact sealed seed set, the committed manifest and `--frozen-revision` (full SHA, checked out, clean tree); timings refused on held-out (§3.3) | Owner request: verify sealed seed set and frozen revision |
 | 2026-12-23 | Held-out: data paths must be normalised and contained, with no symbolic link; every sealed input is checked against its committed bytes at the frozen revision, git failures refuse, and the check repeats before the exposure is recorded. Exposure journal verified against a committed receipt, with retained canonical results (§3.3). LANL: each coverage ratio keeps one unit, repeated red-team tuples reported; resource limits on lines, decompressed bytes, events, red-team records and diagnostics refuse rather than truncate (§3.5). Action-level Wilson intervals withheld when a run contributes several actions (§8.2) | Codex final implementation review of `d88a52d` (H1, H2, M1, M2, M3) |
+| 2026-12-23 | Distributed equivalence check (§9.7); the LANL split-boundary provenance string now states the approved single-window methodology | Phase 3 |
 | 2026-12-23 | LANL adapter version 3: the archive's `Fail` token is a failed authentication, like `Failure`; other unknown results are still refused (§3.5). The public benchmark uses this revision; synthetic baselines stay at `efd95eb` | Real-data pilot finding; owner-authorised correction |
 | 2026-12-23 | Public LANL evaluation run on the real archive: integrity and labels qualified, resource pilots, one window chosen by a pre-committed label-density rule within a measured memory budget, native and projection results published; the days 1–33 / 34–58 split dropped (no labels after day 30) (§3.5) | Owner-approved public evaluation |
 | 2026-12-22 | LANL modes: native is primary; private-address projection is a separately reported compatibility experiment, never pooled, and never evidence of external origin. Genuine repeated records kept; only confirmed duplicates removed; overlap disclosed (§3.5, §4) | Owner decisions on the Phase 2 report at `d856213` |

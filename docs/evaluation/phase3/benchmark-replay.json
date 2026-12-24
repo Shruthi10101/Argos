@@ -1,0 +1,122 @@
+{
+  "environment": {
+    "commit": "6f69569e7f37d685f0b8e1e05bd96e371c905725",
+    "compose_services": {
+      "api": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "detection": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "ingestion": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "init": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "402653184"
+        }
+      },
+      "investigation": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "805306368"
+        }
+      },
+      "jaeger": {
+        "image": "jaegertracing/jaeger:2.23.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "536870912"
+        }
+      },
+      "kafka": {
+        "image": "apache/kafka:4.3.2",
+        "limits": {
+          "cpus": 1.5,
+          "memory": "1073741824"
+        }
+      },
+      "neo4j": {
+        "image": "neo4j:5.26.35-community",
+        "limits": {
+          "cpus": 1,
+          "memory": "1342177280"
+        }
+      },
+      "postgres": {
+        "image": "postgres:17.12",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "prometheus": {
+        "image": "prom/prometheus:v3.17.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "402653184"
+        }
+      }
+    },
+    "cpu": "Apple M1",
+    "cpu_count": 8,
+    "dirty_paths": [],
+    "docker": {
+      "server": "29.10.2",
+      "vm_cpus": "8",
+      "vm_memory_bytes": "8319696896"
+    },
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "model": "MacBookAir10,1",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "mode": "replay",
+  "results": {
+    "detection_state_rebuild_seconds": 1.6037,
+    "events": 17311,
+    "generation_id": "recovery-ingestion-x64-e5e7bd02",
+    "graph_deltas": 1,
+    "graph_in_memory_matches_log": true,
+    "graph_rebuild_in_memory_seconds": 0.0007,
+    "investigation_state_rebuild_seconds": 0.8356,
+    "neo4j_rebuild": {
+      "consistent": true,
+      "expected": {
+        "edges": 139,
+        "nodes": 39,
+        "sha256": "8198a129d87c1a10d3a8c7f416d9ec9e81d74c2a7a43e9b25941e441c1e94419"
+      },
+      "generation_id": "recovery-ingestion-x64-e5e7bd02",
+      "rebuilt": {
+        "edges": 139,
+        "nodes": 39,
+        "sha256": "8198a129d87c1a10d3a8c7f416d9ec9e81d74c2a7a43e9b25941e441c1e94419"
+      },
+      "revisions_applied": 1,
+      "seconds": 1.368
+    }
+  },
+  "started": "2026-12-24T01:51:47Z",
+  "workload": {
+    "description": "duration multiplied by scale; rates unchanged; one burst per run",
+    "scenario": "brute_force_c2",
+    "seed": 7
+  }
+}

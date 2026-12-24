@@ -16,6 +16,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "argos-evaluation",         # evaluation harness (`uv run argos eval`); not in the image
+    "argos-pipeline",           # Phase 3 distributed services; their images install it alone
     "httpx>=0.28.1,<0.29",       # required by fastapi.testclient
     "mypy==2.5.0",
     "pytest==8.4.2",
@@ -36,6 +37,7 @@ members = ["packages/*", "services/*", "evaluation"]
 [tool.uv.sources]
 argos-api = { workspace = true }
 argos-evaluation = { workspace = true }
+argos-pipeline = { workspace = true }
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
@@ -48,12 +50,19 @@ pythonpath = [
     "services/detection/src",
     "services/investigation/src",
     "services/api/src",
+    "packages/argos-messaging/src",
+    "packages/argos-storage/src",
+    "packages/argos-observability/src",
+    "services/pipeline/src",
     "evaluation/src",
 ]
 testpaths = ["tests"]
 # --disable-socket: tests must never reach the network (no paid LLM calls, no external services).
 # --allow-unix-socket: asyncio/anyio need local socketpairs for the event loop.
 addopts = ["--disable-socket", "--allow-unix-socket", "--strict-markers", "-ra"]
+markers = [
+    "integration: needs a real PostgreSQL, Kafka or Neo4j (skipped unless ARGOS_TEST_* is set)",
+]
 
 # ---------------------------------------------------------------- coverage
 [tool.coverage.run]
@@ -128,12 +137,16 @@ mypy_path = [
     "services/detection/src",
     "services/investigation/src",
     "services/api/src",
+    "packages/argos-messaging/src",
+    "packages/argos-storage/src",
+    "packages/argos-observability/src",
+    "services/pipeline/src",
     "evaluation/src",
 ]
 
 # Argos 2.0 packages are held to strict typing (v1 modules only need check_untyped_defs).
 [[tool.mypy.overrides]]
-module = ["argos_core.*", "argos_ingestion.*", "argos_detection.*", "argos_investigation.*", "argos_api.*", "argos_evaluation.*"]
+module = ["argos_core.*", "argos_ingestion.*", "argos_detection.*", "argos_investigation.*", "argos_api.*", "argos_evaluation.*", "argos_messaging.*", "argos_storage.*", "argos_observability.*", "argos_pipeline.*"]
 disallow_untyped_defs = true
 disallow_incomplete_defs = true
 disallow_untyped_calls = true

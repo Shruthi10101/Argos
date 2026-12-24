@@ -117,6 +117,23 @@ detection workload grows with event volume. The investigation workload grows wit
 and can be LLM-bound. The API has a request/response shape. In Phases 1–2 all four run as modules
 in one process.
 
+**As built in Phase 3.** The four services run as separate processes (`argos-service ingestion |
+detection | investigation`, and the API image with `ARGOS_MODE=distributed`) from one pipeline
+image, under Docker Compose. The routing differs from the table above in four ways:
+
+- The API never writes domain records. Its commands go to `simulation.commands` and
+  `investigation.commands` through its outbox. Investigation validates approvals and rejections
+  and emits `actions.approved` / `actions.rejected`, so the workflow rules run in one place.
+- Detection does not write the graph. Investigation emits each graph change as a numbered delta
+  on `investigations.updated`, and a graph projector (its own consumer group, in the
+  investigation process) applies the deltas to Neo4j.
+- Verification asks ingestion to advance the simulation through `simulation.commands`.
+- `/analyze` stays in-process in the API (it is a stateless v1 path).
+
+The in-process `Platform` remains, unchanged, for tests, development and the evaluation harness.
+Its results are compared with the distributed pipeline's in
+[evaluation/phase3](evaluation/phase3/README.md). The runbook is [OPERATIONS.md](OPERATIONS.md).
+
 ## 6. Data model
 
 ### 6.1 Event (OCSF-inspired, minimal)
@@ -195,6 +212,34 @@ the benchmark results in hand.
 > **Trade-off I accept:** operational weight (a broker in Compose, local memory use) and
 > at-least-once delivery semantics, which push idempotency into every consumer (§9.1).
 
+**As built in Phase 3** ([OPERATIONS.md §4](OPERATIONS.md#4-kafka-topics-and-ordering)):
+
+- **Two command topics were added:** `simulation.commands` and `investigation.commands`.
+- **Every topic has one partition.** This decision was taken because the existing semantics need a
+  total order, not per-entity order:
+  - The correlator groups detections across entities in arrival order.
+  - Investigation must not read evidence past a detection's horizon.
+  - Verification waits for every event up to its window end.
+
+  Keys are still set as proposed above (host, else user, for events), so a later partition
+  increase needs no producer change. It does need a new ordering argument and a benchmark.
+- **Throughput bound.** Each group has one active consumer, which caps throughput (see the
+  Phase 3 benchmark).
+- **How the semantics survive the process boundary:**
+  - *Stateful detectors and correlation:* detector windows, the host directory and the correlator
+    live in the detection process. They are a pure function of the generation's ordered events,
+    so on restart they are rebuilt by replaying the stored events up to the service's
+    checkpoint through the unchanged detectors. Events carry consecutive sequence numbers, and
+    a gap is an error, not a silent skip.
+  - *Simulation ordering:* ingestion owns the simulator. Every step (start, advance, applied
+    action) is journalled in the same transaction as its outbox messages, so a restart replays
+    the journal to the same simulator state. The replay is checked against the stored events.
+  - *Investigation:* every incident update carries the sequence of the event that triggered
+    the detection. Investigation advances its event view and host directory from PostgreSQL to
+    exactly that sequence before it runs the unchanged `Investigator`. This is the horizon the
+    in-process pipeline has. `batch.end` markers close each command's events, and graph
+    projection and verification completion happen at them, as at the end of an in-process batch.
+
 ## 8. Storage
 
 ### 8.1 PostgreSQL: system of record
@@ -223,11 +268,32 @@ It holds the nodes `Event`, `User`, `Host`, `IP`, `Domain`, `File`, `Process`, `
 > **AWS note:** AWS has no managed Neo4j. The options are AuraDB (a marketplace SaaS), self-hosted
 > on EKS/EC2, or porting to Amazon Neptune (openCypher). This is decided in Phase 7.
 
+**As built in Phase 3.** The graph is rebuilt from the delta log, not from Kafka.
+
+- Investigation stores every graph change as a numbered delta in PostgreSQL (`graph_deltas`), in
+  the same transaction as the records it describes.
+- The projector applies each revision idempotently, using a per-generation `ProjectionCursor`
+  node. It fills any gap from `graph_deltas`.
+- `argos-service rebuild-graph` replays the log into an empty graph and compares content digests.
+
+Replaying from PostgreSQL rather than Kafka means a rebuild does not depend on topic retention.
+
 ### 8.3 Graph-store and repository ports
 
 The domain code talks to `GraphStore`, `IncidentRepository`, `EventBus` and similar interfaces.
 Phase 1 uses in-memory implementations. Phase 3 adds Kafka, Postgres and Neo4j implementations,
 and both kinds must pass the same contract test suite.
+
+**As built in Phase 3.** The shared contract suites are in `backend/tests/storage` and
+`backend/tests/messaging`:
+
+- **`EventStore` and `AuditLog`:** in-memory, SQLite and PostgreSQL adapters.
+- **Broker:** in-memory and Kafka.
+- **Graph:** in-memory and Neo4j projection, compared by content digest in
+  `backend/tests/integration`.
+
+The real adapters run when `ARGOS_TEST_DATABASE_URL`, `ARGOS_TEST_KAFKA_BOOTSTRAP` and `ARGOS_TEST_NEO4J_URI`
+are set (pytest marker `integration`), and they do in CI.
 
 ### 8.4 Redis: only when justified
 
@@ -237,6 +303,12 @@ Redis is added only for a concrete, documented need. Current candidates:
 - Short-lived UI state such as SSE fan-out, if Postgres `LISTEN/NOTIFY` proves insufficient.
 
 Detector state does **not** go in Redis by default, because it has to be rebuildable from Kafka.
+
+**Phase 3 decision: no Redis.** Neither candidate came up:
+
+- The API runs as one replica.
+- Live updates fan out through a PostgreSQL `updates` table that the API polls into an in-memory
+  feed. It is bounded and cheap at this scale, and it needs no `LISTEN/NOTIFY` either.
 
 ## 9. Reliability
 
@@ -264,6 +336,18 @@ Detector state does **not** go in Redis by default, because it has to be rebuild
 - **Tested, not assumed:** Phase 3 includes fault-injection tests (kill a consumer mid-batch,
   restart a broker, redeliver messages) that assert *no lost and no duplicated* incidents and
   actions, compared with ground truth.
+
+**As built in Phase 3.** The guarantees and their boundaries are in
+[OPERATIONS.md §5](OPERATIONS.md#5-failure-handling-guarantees-and-boundaries). In summary:
+
+- **Delivery** is at-least-once, with exactly-once *application effects*. A batch is applied in
+  one PostgreSQL transaction together with the ledger, the outbox rows and the results. Kafka
+  offsets are committed only after that transaction.
+- **Simulated action effects** are stored together with the simulator journal, so an effect
+  survives the loss of the ingestion process. The ledger alone would not ensure that.
+- **The fault-injection suite** (`backend/tests/pipeline/test_recovery.py` in-process;
+  `backend/tests/integration` against Kafka, PostgreSQL and Neo4j) compares every recovery
+  scenario with an uninterrupted in-process run.
 
 ### 9.3 Observability
 

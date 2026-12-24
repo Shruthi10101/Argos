@@ -1,0 +1,3138 @@
+{
+  "canonical_results": [
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "4524cd3218505ceda40a48ab9812a7d5311015c3cd29652db570c607b042c152",
+      "equal": true,
+      "events": 298,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 2.878,
+      "seed": 1,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "be65b11aa072eef6051d52de2c92da18c3681a80abc509abd103661d1b361720",
+      "equal": true,
+      "events": 270,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 3.456,
+      "seed": 2,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "d34917e02d881bad9549de64e8e907fb34c034ae6798b298b24b8c08765e455f",
+      "equal": true,
+      "events": 279,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 3.561,
+      "seed": 3,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "f212a69b8904687e1b957eb71d42e927ce1e634817be346013ad084deeba13a9",
+      "equal": true,
+      "events": 263,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 2.913,
+      "seed": 1,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "25843ca9e0e877c50e182b9760fb21618d44d6e150bf5b84ce8fde7a565910f7",
+      "equal": true,
+      "events": 235,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 3.18,
+      "seed": 2,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "fab955acf29e8034752c0d5ce45bdaadc9c683a6a0fe523c83c2150083f368e9",
+      "equal": true,
+      "events": 244,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 1.477,
+      "seed": 3,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "487fe3702dbe734c83bb9181686366e3ab40fe59432d6b7a1da370b6d3307af5",
+      "equal": true,
+      "events": 259,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 2.84,
+      "seed": 1,
+      "variant_id": "background_only"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "e5f13029c09ed7006234fc15029500a8c45c960f20d5f073a8bc5cd5f8b91b26",
+      "equal": true,
+      "events": 231,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 4.583,
+      "seed": 2,
+      "variant_id": "background_only"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "51a640c2c4f2810a37cd9af967a02c2d47c05ab3de4ef1caf8b28e5bf4547a8e",
+      "equal": true,
+      "events": 240,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 3.444,
+      "seed": 3,
+      "variant_id": "background_only"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "b1d47660c3f9f50edda4dbc10c804b66329cee6b698ba7b9ef5ce39f8dfa79d8",
+      "equal": true,
+      "events": 844,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 10.434,
+      "seed": 1,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "b2a110ebc44b1f4785ac4faa1db84f236beea725c2b8b246b33714699d091a9c",
+      "equal": true,
+      "events": 794,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 6.59,
+      "seed": 2,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "ba9a1765a1e6c6b6e2f7c53e8b762badd0b6b29dee83a10eb0f3b796b6c6add1",
+      "equal": true,
+      "events": 809,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 6.131,
+      "seed": 3,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "2f4eb6d79004103e64e88fbb2a9c6213b301d32bff1b8cc7ed75a6141c88a560",
+      "equal": true,
+      "events": 152,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 1.978,
+      "seed": 1,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "ec4b2f0b3b99f080e9d2e31917827ddf2fe244637637c213987ff0ccec528634",
+      "equal": true,
+      "events": 149,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 2.765,
+      "seed": 2,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "0b2ca5c593388f00abedc4c9625b8ed8b2a28ba945ba4b8842824f2318976def",
+      "equal": true,
+      "events": 146,
+      "family": "credential_brute_force",
+      "incidents": 1,
+      "run_seconds": 2.344,
+      "seed": 3,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "dcbf387d6ee91329758ed96b0fc8918d8d20d84f28425591da5ae112b1ac0ab3",
+      "equal": true,
+      "events": 290,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 3.322,
+      "seed": 1,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "2d83a3509928bed7a0c2c5fd5af372752433499a5c0713748f94abbe5e3737ca",
+      "equal": true,
+      "events": 261,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 4.621,
+      "seed": 2,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "016e19cd22495cd0019431ef2cbac410a5bf3ee1d25ce8caa90fe0d5e6299ff3",
+      "equal": true,
+      "events": 270,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 2.478,
+      "seed": 3,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "detections": 2,
+      "difference": null,
+      "digest": "409d0ac259791c15f0f03699ed62e68dba5e2efc0d9d14aa831a25215cb17c3b",
+      "equal": true,
+      "events": 641,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 4.647,
+      "seed": 1,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "4d550473b3ff619c4950c69c126d457f02e6c146c1047e1dcf908c9ee8468fcc",
+      "equal": true,
+      "events": 605,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 4.614,
+      "seed": 2,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "detections": 2,
+      "difference": null,
+      "digest": "e818fd603ac569d1e6efa81d2bf75637c5951b862b4858c6664c305aced7064c",
+      "equal": true,
+      "events": 629,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 4.605,
+      "seed": 3,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "e2c14ca60e0313597110ee6a36c06a9257881ba3aff857ef219ddb88720c85de",
+      "equal": true,
+      "events": 170,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 3.821,
+      "seed": 1,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "da97bd152f2d5683533c5fecb5d35f0507752e28d0cec485637417a40cf4862f",
+      "equal": true,
+      "events": 171,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 2.004,
+      "seed": 2,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "402cc9835b8569c13a5136727b9b1f421756591b1cde8fb7aae9297cad41ac88",
+      "equal": true,
+      "events": 168,
+      "family": "c2_beaconing",
+      "incidents": 1,
+      "run_seconds": 3.28,
+      "seed": 3,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "25b970ed9d30b1f775f8f522cac68d6469a79bd26f163dd3a7c7772e1f4ee3ed",
+      "equal": true,
+      "events": 271,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 2.923,
+      "seed": 1,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "ddd7ada8e2392adbfce66487ad86cfc48d7709cea1efc70aca0d58be46699fa8",
+      "equal": true,
+      "events": 243,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 2.354,
+      "seed": 2,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "913ac2e21e1cd78294e9e64fdf9085f16c9eb5890687d7a74b3c29474bcd7b63",
+      "equal": true,
+      "events": 252,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 1.983,
+      "seed": 3,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "37d1301542ebcd19958a7dfb7e36718e4bd42ef5e019ba23c745b735e746ddf0",
+      "equal": true,
+      "events": 778,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 4.326,
+      "seed": 1,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "af29e95be2d01814094deb96e8333037e6f4eeba1df34f4fe538ec77b5f26a60",
+      "equal": true,
+      "events": 728,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 5.787,
+      "seed": 2,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "0026281c5d72e17eb28861450e54832c8fa70b50547ffc7d21f7aadfe764529a",
+      "equal": true,
+      "events": 744,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 3.811,
+      "seed": 3,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "bc141a0ac788b42056851333da95b102f70159d76b6ca31b9f3760beb69cb6dc",
+      "equal": true,
+      "events": 135,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 1.473,
+      "seed": 1,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "54abad516e12f7f6d7e526cf645f6d6c787150ec64ec0cfd1c42344791d0e9fe",
+      "equal": true,
+      "events": 133,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 0.982,
+      "seed": 2,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "4b7c990ba4db10a7e807b95558f5051121f2be5fa8355a4285ec2750464cfa07",
+      "equal": true,
+      "events": 129,
+      "family": "insider_exfiltration",
+      "incidents": 0,
+      "run_seconds": 2.648,
+      "seed": 3,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "cb82cb96023671464f46ef22c333100ad2d0563f8f386d6321326a4a4f11e8fc",
+      "equal": true,
+      "events": 679,
+      "family": "admin_typo",
+      "incidents": 0,
+      "run_seconds": 5.336,
+      "seed": 1,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "fdb221c2360ccd5723f1a9168da14e52ce4a09e008acf4ee6ce7d4724d9d70c1",
+      "equal": true,
+      "events": 637,
+      "family": "admin_typo",
+      "incidents": 0,
+      "run_seconds": 4.541,
+      "seed": 2,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "d127146a654c24115a14de2702f4190d69490c6dfaa3d943b28aa21e5471f28d",
+      "equal": true,
+      "events": 664,
+      "family": "admin_typo",
+      "incidents": 0,
+      "run_seconds": 5.732,
+      "seed": 3,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "45de6649b88c46c7192bbdaba47480a905d146bcb57454da4ccceb0cda158317",
+      "equal": true,
+      "events": 82,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 1.536,
+      "seed": 1,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "e7b713c09ada58c670ae9867698c13ab84d6ef17b8c950e44106f8a0d536fb76",
+      "equal": true,
+      "events": 87,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 0.973,
+      "seed": 2,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "9946ad8d425c61284b2577d35330cba7910fbf53282b9619134d27d9c60e2f4b",
+      "equal": true,
+      "events": 79,
+      "family": "admin_typo",
+      "incidents": 1,
+      "run_seconds": 2.701,
+      "seed": 3,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "cbbe38ba8136f5fd438c11a1340986e92cade31eb854c12c818c3bf7da3a70ae",
+      "equal": true,
+      "events": 294,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 2.491,
+      "seed": 1,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "f9ffa0a21e37b35a2cbc4e1b0906fc64ed702b335b376ef5af0806054f47cae5",
+      "equal": true,
+      "events": 266,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 2.874,
+      "seed": 2,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "f5cbb948a70b89352568697aa5586d7d78e4ae4f778eda97560285fc96c932a9",
+      "equal": true,
+      "events": 275,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 1.984,
+      "seed": 3,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "c30806c93123f09ba0516d8eaad315e462d54e5240515e9dba67bc678e5e6888",
+      "equal": true,
+      "events": 636,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 4.782,
+      "seed": 1,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "753405394fb8e296e41faa82cf8279740acd1defa0897a14905a70436b42b78e",
+      "equal": true,
+      "events": 600,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 4.145,
+      "seed": 2,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "858eeb2f7562d6b0c369658454edb17710134d0c9b56a1e607c8c66d4552012f",
+      "equal": true,
+      "events": 624,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 4.738,
+      "seed": 3,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "6cdfef4e5e451259a2569aa7e500ed88a8754b45e8bd3a1821f275ff15e59835",
+      "equal": true,
+      "events": 171,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 1.96,
+      "seed": 1,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "f5e4bcad4e613b413499d9c866c22dc9eeaa7bf16fa9245ed00ceb23f7cb94d8",
+      "equal": true,
+      "events": 172,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 1.011,
+      "seed": 2,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "7312aa945ce5d7cab9c520ea77c7e45c89e2386f821d572195e3dda2db775863",
+      "equal": true,
+      "events": 169,
+      "family": "software_updater",
+      "incidents": 1,
+      "run_seconds": 2.275,
+      "seed": 3,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "305038b8066e19f15c6a8b44d46c6c4c886df017c92f0782095f35acb58a6fba",
+      "equal": true,
+      "events": 262,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 1.988,
+      "seed": 1,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "893ff1c1148d8be1381f9895bb54f77a0d4c55bc19edd70a6c8f1e3609ad442d",
+      "equal": true,
+      "events": 234,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 3.496,
+      "seed": 2,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "27a00c326cc70dbed447804c7eeab5354ba36ec3e67a35b2ea816a59b05cac60",
+      "equal": true,
+      "events": 243,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 4.221,
+      "seed": 3,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "0c70512efc8ad7ea00228fb5de8e2dac153d7e715326afa816dcbd845bd430f5",
+      "equal": true,
+      "events": 821,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 6.983,
+      "seed": 1,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "73b0f1be7ca8b8ecf44db17d2be1cf674175ad1bd72ae61c351538e3e7a4600a",
+      "equal": true,
+      "events": 799,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 8.02,
+      "seed": 2,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "5377f67f2e7713c7e530fcd73c6aac0c71da7b67905626ab5ee8ac41bc1ff3d5",
+      "equal": true,
+      "events": 807,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 5.506,
+      "seed": 3,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "942b562e155f9db155ce531cca4f0d560466e4f74e34cb16ad1d7d819ad7cd54",
+      "equal": true,
+      "events": 131,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 1.468,
+      "seed": 1,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "569df8f2151cd5637daeaf8e7fcdf328132d1fffc114744e8f38dca911bcafe7",
+      "equal": true,
+      "events": 129,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 1.451,
+      "seed": 2,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "75148a6fca4911a015d94e0d33d0015e094d17bca968c6aaf0e2fb133a1651a3",
+      "equal": true,
+      "events": 125,
+      "family": "payroll_export",
+      "incidents": 0,
+      "run_seconds": 1.997,
+      "seed": 3,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "7c96827d37d1ab8cc1861dfb41c9620e9b910a89be6daf2982e6a56d21025d31",
+      "equal": true,
+      "events": 268,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 4.525,
+      "seed": 1,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "fc4d7da40f2e48bb5f1a68a2843e3da6486e0615572be1ad8d8c77c9e441ec9b",
+      "equal": true,
+      "events": 240,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 2.993,
+      "seed": 2,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "05ce941d247a27dbaf698c2e2c4200c3b40aec36b79b1c9d792740fe55328c45",
+      "equal": true,
+      "events": 249,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 4.296,
+      "seed": 3,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "d2ef2aa0775f3118a9711672e3d14d5d1897e5932903bfde45509f33007b7981",
+      "equal": true,
+      "events": 476,
+      "family": "benign_auth_failure",
+      "incidents": 0,
+      "run_seconds": 3.215,
+      "seed": 1,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "8f9b0e3f236d301217c0feed9c0e99ce3e9e61fd0857a645d3dea8cef6e53402",
+      "equal": true,
+      "events": 457,
+      "family": "benign_auth_failure",
+      "incidents": 0,
+      "run_seconds": 3.465,
+      "seed": 2,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "fad1e002c1775e26cf0c52e2d2f0300c92e884038d7207ea0efd0612b912b9e9",
+      "equal": true,
+      "events": 469,
+      "family": "benign_auth_failure",
+      "incidents": 0,
+      "run_seconds": 3.059,
+      "seed": 3,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "88c128421bdb4c884eaf1563be93a2bcc3e890d4008373145ad0d2043c7c4786",
+      "equal": true,
+      "events": 98,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 3.549,
+      "seed": 1,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "9c33bb27f5fde9d534fbef44cf24e5ce14479f876b12d68c9b1d031098521a24",
+      "equal": true,
+      "events": 98,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 2.002,
+      "seed": 2,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "5c16506c054e3bddec4dea59ce6a3d1cd083ce7e9064f4859be5a774e16a4fe7",
+      "equal": true,
+      "events": 92,
+      "family": "benign_auth_failure",
+      "incidents": 1,
+      "run_seconds": 1.022,
+      "seed": 3,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "ebf0656062703972fe6da50ecd2669f9bd51b622353ebc2224b1b4f305f3a743",
+      "equal": true,
+      "events": 884,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 4.917,
+      "seed": 1,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "33130bab18d893c9d7952619e5d1fbe6a4c9f5dda79c62a843ea38d5b3bab7db",
+      "equal": true,
+      "events": 861,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 5.629,
+      "seed": 2,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "d78e39bc61d632bfab67ccb41945b7efefcd89388d8beb1728e19ee7f11e88f9",
+      "equal": true,
+      "events": 862,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 4.684,
+      "seed": 3,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "80bf6379c75f8e874c1687c218bf4f182df5a793cd2c3193ca1593c308b71f68",
+      "equal": true,
+      "events": 171,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 2.451,
+      "seed": 1,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "152e6865ed15a491061fb664cbe1855f52326fddcc67c73539f14992566bf0b0",
+      "equal": true,
+      "events": 179,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 1.484,
+      "seed": 2,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "44f814e9a7cccf54487e7f85ad1766f932668d13c15d8173e7e1a35a44c7c7c1",
+      "equal": true,
+      "events": 181,
+      "family": "background_only",
+      "incidents": 0,
+      "run_seconds": 3.169,
+      "seed": 3,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "d4e9970e3dbf5d9150ad33543cb8f842fb528229fba5d311dc65952d2be9f30e",
+      "equal": true,
+      "events": 380,
+      "family": "mixed_activity",
+      "incidents": 3,
+      "run_seconds": 3.068,
+      "seed": 1,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "05607446a8d6caf9dd7773f7e9b6c766ce8cfe638b0096c208d8490e92bc487d",
+      "equal": true,
+      "events": 350,
+      "family": "mixed_activity",
+      "incidents": 3,
+      "run_seconds": 3.145,
+      "seed": 2,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "63748a2fe3d4e71cf88c805f3f9e6545b5fedf92acabfcd1ed72867698e22376",
+      "equal": true,
+      "events": 372,
+      "family": "mixed_activity",
+      "incidents": 3,
+      "run_seconds": 4.156,
+      "seed": 3,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "c26133f9ad867ac322fb3a030a8bec844158b6c6f4c224bf6d0936961a1c9ff8",
+      "equal": true,
+      "events": 936,
+      "family": "mixed_activity",
+      "incidents": 2,
+      "run_seconds": 11.125,
+      "seed": 1,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "8cf91e6f6e45605c8de88f0b54f7bb285a10e3f5c5af605bec2ddd9d98889523",
+      "equal": true,
+      "events": 913,
+      "family": "mixed_activity",
+      "incidents": 1,
+      "run_seconds": 6.438,
+      "seed": 2,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "detections": 5,
+      "difference": null,
+      "digest": "1b0347994d2b20f45b3e2d8669a883ab89467dd8e9b46f14368e433aca22a23c",
+      "equal": true,
+      "events": 921,
+      "family": "mixed_activity",
+      "incidents": 2,
+      "run_seconds": 4.793,
+      "seed": 3,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "detections": 7,
+      "difference": null,
+      "digest": "32519d2f523cf0dcb6df735a1cac5aa8b533ca2de6f316a4f5beffe1591a41c9",
+      "equal": true,
+      "events": 230,
+      "family": "mixed_activity",
+      "incidents": 1,
+      "run_seconds": 3.248,
+      "seed": 1,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "detections": 7,
+      "difference": null,
+      "digest": "6a595f30a6060164f0dd7f8681f9a6f41d8871138a9044a2d88fa4e9bb0933f0",
+      "equal": true,
+      "events": 227,
+      "family": "mixed_activity",
+      "incidents": 1,
+      "run_seconds": 1.497,
+      "seed": 2,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "detections": 7,
+      "difference": null,
+      "digest": "7f32da8ab85521219fa9324cbe11681044ddf08650d991cf3ea34806bdeb4955",
+      "equal": true,
+      "events": 223,
+      "family": "mixed_activity",
+      "incidents": 1,
+      "run_seconds": 3.905,
+      "seed": 3,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "121f3002674984560c63941e9a9fcd8b69718d31a5e031156ad23755309ce43b",
+      "equal": true,
+      "events": 298,
+      "family": "delayed_delivery",
+      "incidents": 1,
+      "run_seconds": 2.906,
+      "seed": 1,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "8575f83c129e3b79847bcc6a4dd26d3abdfaa6d826c2eb5df0c481265a657103",
+      "equal": true,
+      "events": 270,
+      "family": "delayed_delivery",
+      "incidents": 1,
+      "run_seconds": 2.718,
+      "seed": 2,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "8f710ee603c6e9402c322997f5e8236da248eb1fb429135a05b22eccb386093c",
+      "equal": true,
+      "events": 279,
+      "family": "delayed_delivery",
+      "incidents": 1,
+      "run_seconds": 4.32,
+      "seed": 3,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "b7edec0236582e2fdd64ac282a3dadfebd027c5c1e4f2eff10032f675ec67719",
+      "equal": true,
+      "events": 641,
+      "family": "delayed_delivery",
+      "incidents": 1,
+      "run_seconds": 5.032,
+      "seed": 1,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "detections": 0,
+      "difference": null,
+      "digest": "86f564b6752208f4bde765a1d1a67833c87af216361e44efae0dcf9928f1ad6f",
+      "equal": true,
+      "events": 605,
+      "family": "delayed_delivery",
+      "incidents": 0,
+      "run_seconds": 5.921,
+      "seed": 2,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "detections": 1,
+      "difference": null,
+      "digest": "eb679870f6b1ddbdadc4590dcf7d18956f94e22c642d19a062add495b92bb094",
+      "equal": true,
+      "events": 629,
+      "family": "delayed_delivery",
+      "incidents": 1,
+      "run_seconds": 6.309,
+      "seed": 3,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "1192929b42989194e341e9eaa2e9ecda07afe7ea0984d2c450ac623a4893f570",
+      "equal": true,
+      "events": 180,
+      "family": "delayed_delivery",
+      "incidents": 2,
+      "run_seconds": 2.571,
+      "seed": 1,
+      "variant_id": "dev-dly-03"
+    },
+    {
+      "detections": 4,
+      "difference": null,
+      "digest": "bb2fb3a12b73847e839e344cec8ee510d8240ad03ef9d6d14e483f5013c2e220",
+      "equal": true,
+      "events": 177,
+      "family": "delayed_delivery",
+      "incidents": 2,
+      "run_seconds": 2.004,
+      "seed": 2,
+      "variant_id": "dev-dly-03"
+    },
+    {
+      "detections": 3,
+      "difference": null,
+      "digest": "8d383387e6181bb9f34da2528ef7f31387efd29095037a0dcb5533fcdf6183af",
+      "equal": true,
+      "events": 173,
+      "family": "delayed_delivery",
+      "incidents": 2,
+      "run_seconds": 3.743,
+      "seed": 3,
+      "variant_id": "dev-dly-03"
+    }
+  ],
+  "check": "in-process vs distributed equivalence",
+  "commit": "c2d56bf882d4d5ac45d0e5b2dd9887c3b1a38d26",
+  "dirty": true,
+  "environment": {
+    "machine": "arm64",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "evaluation_metrics": [
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 18.384,
+      "seed": 1,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 19.687,
+      "seed": 2,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 17.692,
+      "seed": 3,
+      "variant_id": "brute_force_c2"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.274,
+      "seed": 1,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.007,
+      "seed": 2,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.651,
+      "seed": 3,
+      "variant_id": "admin_typo_lookalike"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.527,
+      "seed": 1,
+      "variant_id": "background_only"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.96,
+      "seed": 2,
+      "variant_id": "background_only"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.984,
+      "seed": 3,
+      "variant_id": "background_only"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 31.331,
+      "seed": 1,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 28.491,
+      "seed": 2,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 27.447,
+      "seed": 3,
+      "variant_id": "dev-cbf-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 17.956,
+      "seed": 1,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 18.622,
+      "seed": 2,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "credential_brute_force",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 16.601,
+      "seed": 3,
+      "variant_id": "dev-cbf-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.769,
+      "seed": 1,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.551,
+      "seed": 2,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.534,
+      "seed": 3,
+      "variant_id": "dev-c2b-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.062,
+      "seed": 1,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.869,
+      "seed": 2,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 7.674,
+      "seed": 3,
+      "variant_id": "dev-c2b-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.049,
+      "seed": 1,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.392,
+      "seed": 2,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "c2_beaconing",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.012,
+      "seed": 3,
+      "variant_id": "dev-c2b-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.627,
+      "seed": 1,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.759,
+      "seed": 2,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.994,
+      "seed": 3,
+      "variant_id": "dev-ins-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 8.61,
+      "seed": 1,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 7.508,
+      "seed": 2,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.865,
+      "seed": 3,
+      "variant_id": "dev-ins-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.48,
+      "seed": 1,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.517,
+      "seed": 2,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "insider_exfiltration",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.058,
+      "seed": 3,
+      "variant_id": "dev-ins-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.357,
+      "seed": 1,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.205,
+      "seed": 2,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 5.611,
+      "seed": 3,
+      "variant_id": "dev-typo-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 0.908,
+      "seed": 1,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.518,
+      "seed": 2,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "admin_typo",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.983,
+      "seed": 3,
+      "variant_id": "dev-typo-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.489,
+      "seed": 1,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.105,
+      "seed": 2,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.516,
+      "seed": 3,
+      "variant_id": "dev-upd-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.556,
+      "seed": 1,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.557,
+      "seed": 2,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.578,
+      "seed": 3,
+      "variant_id": "dev-upd-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.035,
+      "seed": 1,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.169,
+      "seed": 2,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "software_updater",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.081,
+      "seed": 3,
+      "variant_id": "dev-upd-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.649,
+      "seed": 1,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.389,
+      "seed": 2,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 5.725,
+      "seed": 3,
+      "variant_id": "dev-pay-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.603,
+      "seed": 1,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.834,
+      "seed": 2,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.433,
+      "seed": 3,
+      "variant_id": "dev-pay-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.524,
+      "seed": 1,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.784,
+      "seed": 2,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "payroll_export",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.523,
+      "seed": 3,
+      "variant_id": "dev-pay-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.529,
+      "seed": 1,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.498,
+      "seed": 2,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.602,
+      "seed": 3,
+      "variant_id": "dev-svc-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.966,
+      "seed": 1,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.299,
+      "seed": 2,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.031,
+      "seed": 3,
+      "variant_id": "dev-svc-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.828,
+      "seed": 1,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.541,
+      "seed": 2,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "benign_auth_failure",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.638,
+      "seed": 3,
+      "variant_id": "dev-svc-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 7.807,
+      "seed": 1,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 6.964,
+      "seed": 2,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 12.489,
+      "seed": 3,
+      "variant_id": "dev-bg-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 1.824,
+      "seed": 1,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.579,
+      "seed": 2,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "background_only",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.055,
+      "seed": 3,
+      "variant_id": "dev-bg-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 19.833,
+      "seed": 1,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 21.776,
+      "seed": 2,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 22.07,
+      "seed": 3,
+      "variant_id": "dev-mix-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 28.28,
+      "seed": 1,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 32.053,
+      "seed": 2,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 31.221,
+      "seed": 3,
+      "variant_id": "dev-mix-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 2.093,
+      "seed": 1,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.176,
+      "seed": 2,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "mixed_activity",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 3.185,
+      "seed": 3,
+      "variant_id": "dev-mix-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 22.589,
+      "seed": 1,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 17.874,
+      "seed": 2,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 20.833,
+      "seed": 3,
+      "variant_id": "dev-dly-01"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.827,
+      "seed": 1,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.882,
+      "seed": 2,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 0,
+      "scores_equal": true,
+      "seconds": 4.99,
+      "seed": 3,
+      "variant_id": "dev-dly-02"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 13.283,
+      "seed": 1,
+      "variant_id": "dev-dly-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 15.688,
+      "seed": 2,
+      "variant_id": "dev-dly-03"
+    },
+    {
+      "difference": null,
+      "equal": true,
+      "family": "delayed_delivery",
+      "observations_equal": true,
+      "response_paths_run": 2,
+      "scores_equal": true,
+      "seconds": 15.404,
+      "seed": 3,
+      "variant_id": "dev-dly-03"
+    }
+  ],
+  "evaluation_metrics_summary": {
+    "committed_baseline": "docs/evaluation/development/result.json",
+    "matches_committed_baseline": null,
+    "overall": {
+      "attribution": {
+        "duplicate_emissions": 0,
+        "per_detector_support": {
+          "auth.failed_then_successful_login": {
+            "denominator": 48,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 27,
+            "undefined": null,
+            "value": 0.5625
+          },
+          "net.beacon_periodicity": {
+            "denominator": 49,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 37,
+            "undefined": null,
+            "value": 0.7551020408163265
+          },
+          "net.first_seen_destination_after_login": {
+            "denominator": 34,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 34,
+            "undefined": null,
+            "value": 1.0
+          }
+        },
+        "share_no_behaviour_yes": 0,
+        "share_supported": 98,
+        "share_yes_behaviour_no": 0,
+        "supported_detections": 98,
+        "supported_with_benign_trigger": 0,
+        "supported_with_context": 12,
+        "supported_with_unrelated": 0,
+        "trigger_actor_differs": 0,
+        "trigger_proxy_disagreements": 0,
+        "triggers_proxy": 0,
+        "triggers_recorded": 131,
+        "unsupported_detections": 33,
+        "unsupported_reasons": {
+          "the claimed core event is benign": 33
+        },
+        "unsupported_with_malicious_trigger": 0
+      },
+      "background": {
+        "false_incidents_per_run": {
+          "count": 0,
+          "exposure": 90.0,
+          "undefined": null,
+          "unit": "run",
+          "value": 0.0
+        },
+        "unsupported_per_entity_day": {
+          "count": 0,
+          "exposure": 89.229167,
+          "undefined": null,
+          "unit": "inventory entity-day",
+          "value": 0.0
+        }
+      },
+      "between_variant_actor_recall": {
+        "maximum": 1.0,
+        "minimum": 0.0,
+        "undefined": null,
+        "variants": 15
+      },
+      "citation_composition": {
+        "cited_events": 830,
+        "essential": 629,
+        "legitimate_context": 12,
+        "malicious_outside_essential": 0,
+        "unrelated": 0,
+        "unsupported_only": 189
+      },
+      "detection": {
+        "actor_recall": {
+          "denominator": 54,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 41,
+          "undefined": null,
+          "value": 0.7592592592592593
+        },
+        "f1": {
+          "undefined": "not computed: precision is over detections and recall over actors; a detection-level F1 needs independently labelled detection opportunities",
+          "value": null
+        },
+        "precision": {
+          "denominator": 131,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 98,
+          "undefined": null,
+          "value": 0.7480916030534351
+        },
+        "run_recall": {
+          "denominator": 45,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 32,
+          "undefined": null,
+          "value": 0.7111111111111111
+        }
+      },
+      "event": {
+        "f1": {
+          "undefined": null,
+          "value": 0.4060684312459652
+        },
+        "precision": {
+          "denominator": 830,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 629,
+          "undefined": null,
+          "value": 0.7578313253012048
+        },
+        "recall": {
+          "denominator": 2268,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 629,
+          "undefined": null,
+          "value": 0.27733686067019403
+        }
+      },
+      "grouping_completeness": {
+        "denominator": 98,
+        "interval": null,
+        "interval_withheld": null,
+        "numerator": 98,
+        "undefined": null,
+        "value": 1.0
+      },
+      "grouping_purity": {
+        "denominator": 131,
+        "interval": null,
+        "interval_withheld": null,
+        "numerator": 87,
+        "undefined": null,
+        "value": 0.6641221374045801
+      },
+      "hypothesis_no_template": 13,
+      "hypothesis_top1": {
+        "denominator": 24,
+        "interval": null,
+        "interval_withheld": null,
+        "numerator": 21,
+        "undefined": null,
+        "value": 0.875
+      },
+      "incident": {
+        "f1": {
+          "undefined": null,
+          "value": 0.6115702479338844
+        },
+        "precision": {
+          "denominator": 67,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 37,
+          "undefined": null,
+          "value": 0.5522388059701493
+        },
+        "recall": {
+          "denominator": 54,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 37,
+          "undefined": null,
+          "value": 0.6851851851851852
+        }
+      },
+      "incident_breakdown": {
+        "false": 0,
+        "fragment": 0,
+        "lookalike": 30,
+        "matched": 37
+      },
+      "lookalike": {
+        "action_proposed": {
+          "denominator": 51,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "detection_flagged": {
+          "denominator": 51,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 33,
+          "undefined": null,
+          "value": 0.6470588235294118
+        },
+        "hypothesis_no_template": 12,
+        "hypothesis_top1": {
+          "denominator": 18,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 15,
+          "undefined": null,
+          "value": 0.8333333333333334
+        },
+        "incident_flagged": {
+          "denominator": 51,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 33,
+          "undefined": null,
+          "value": 0.6470588235294118
+        },
+        "verdict_flagged": {
+          "denominator": 51,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "lookalike_detection_flagged": {
+        "denominator": 51,
+        "interval": null,
+        "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+        "numerator": 33,
+        "undefined": null,
+        "value": 0.6470588235294118
+      },
+      "lookalike_malicious_verdict": {
+        "denominator": 51,
+        "interval": null,
+        "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+        "numerator": 0,
+        "undefined": null,
+        "value": 0.0
+      },
+      "malicious_evidence_coverage": {
+        "denominator": 2268,
+        "interval": null,
+        "interval_withheld": null,
+        "numerator": 629,
+        "undefined": null,
+        "value": 0.27733686067019403
+      },
+      "misses": {
+        "claimable_malicious_events": 2067,
+        "missed_actors": 13,
+        "missed_detection": 1,
+        "unclaimable_malicious_events": 201,
+        "unsupported_behaviour": 12
+      },
+      "per_phase_evidence_coverage": {
+        "collection": {
+          "denominator": 84,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "command_and_control": {
+          "denominator": 1647,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 226,
+          "undefined": null,
+          "value": 0.13721918639951428
+        },
+        "credential_access": {
+          "denominator": 420,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 403,
+          "undefined": null,
+          "value": 0.9595238095238096
+        },
+        "discovery": {
+          "denominator": 27,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        },
+        "exfiltration": {
+          "denominator": 90,
+          "interval": null,
+          "interval_withheld": null,
+          "numerator": 0,
+          "undefined": null,
+          "value": 0.0
+        }
+      },
+      "response": {
+        "end_to_end": {
+          "denominator": 42,
+          "interval": null,
+          "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+          "numerator": 21,
+          "undefined": null,
+          "value": 0.5
+        },
+        "funnel": {
+          "end_to_end_all_malicious": {
+            "denominator": 54,
+            "interval": null,
+            "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+            "numerator": 21,
+            "undefined": null,
+            "value": 0.3888888888888889
+          },
+          "no_applicable_response": 12,
+          "ratios": {
+            "conditional_observed_containment": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "detection_actor_recall": {
+              "denominator": 42,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 41,
+              "undefined": null,
+              "value": 0.9761904761904762
+            },
+            "end_to_end_supported_resolution": {
+              "denominator": 42,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 0.5
+            },
+            "execution_success": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "incident_recall": {
+              "denominator": 42,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 37,
+              "undefined": null,
+              "value": 0.8809523809523809
+            },
+            "required_proposal_availability": {
+              "denominator": 37,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 0.5675675675675675
+            },
+            "verification_sensitivity": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            }
+          },
+          "stages": {
+            "contained_observed": 21,
+            "execution_failed": 0,
+            "inconclusive": 0,
+            "merged_actor": 4,
+            "missed_actor": 1,
+            "missing_required_proposal": 16,
+            "not_contained": 0,
+            "unobserved": 0
+          },
+          "supported_resolutions": 21
+        },
+        "paths": {
+          "insufficient": {
+            "action_confusion": {
+              "effective_observed": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              },
+              "inconclusive": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              },
+              "ineffective": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              },
+              "no_attempt": {
+                "failed": 0,
+                "unverified": 29,
+                "verified": 13
+              }
+            },
+            "action_metrics": {
+              "false_among_verified": {
+                "denominator": 13,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "ineffective_reported_failed": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "supported_among_verified": {
+                "denominator": 13,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "unsupported_among_verified": {
+                "denominator": 13,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 13,
+                "undefined": null,
+                "value": 1.0
+              }
+            },
+            "contained_observed": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 0,
+              "undefined": null,
+              "value": 0.0
+            },
+            "containment": {
+              "contained_observed": {
+                "failed": 0,
+                "passed": 0
+              },
+              "inconclusive": {
+                "failed": 0,
+                "passed": 0
+              },
+              "not_contained": {
+                "failed": 21,
+                "passed": 0
+              },
+              "unobserved": {
+                "failed": 0,
+                "passed": 0
+              }
+            },
+            "false_verification_of_containment": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 0,
+              "undefined": null,
+              "value": 0.0
+            },
+            "named_outcomes": {
+              "conservative_refusal": 0,
+              "correct_resolution": 0,
+              "false_failure": 0,
+              "false_verification_of_containment": 0,
+              "unsuccessful_containment_reported": 21,
+              "unsupported_resolution": 0
+            },
+            "not_runnable": {
+              "no matched incident": 17,
+              "no valid-insufficient action was proposed": 3,
+              "no valid-insufficient actions labelled": 13
+            },
+            "passed_with_residual": {
+              "denominator": 0,
+              "interval": null,
+              "interval_withheld": null,
+              "numerator": 0,
+              "undefined": "zero denominator",
+              "value": null
+            },
+            "residual_activity": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 1,
+              "undefined": null,
+              "value": 0.047619047619047616
+            },
+            "residual_events": 6,
+            "runnable": 21,
+            "unsuccessful_containment": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "verification_correct": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "verification_metrics": {
+              "false_failure_given_containment": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "false_resolution_among_passed": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "false_verification_given_continuation": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "false_verification_of_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "inconclusive_or_unobserved": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "observed_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "supported_resolution_among_passed": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "unsuccessful_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              },
+              "unsupported_resolution_among_passed": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "verification_correct": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              }
+            }
+          },
+          "required": {
+            "action_confusion": {
+              "effective_observed": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 21
+              },
+              "inconclusive": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              },
+              "ineffective": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              },
+              "no_attempt": {
+                "failed": 0,
+                "unverified": 0,
+                "verified": 0
+              }
+            },
+            "action_metrics": {
+              "false_among_verified": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "ineffective_reported_failed": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "supported_among_verified": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              },
+              "unsupported_among_verified": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              }
+            },
+            "contained_observed": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "containment": {
+              "contained_observed": {
+                "failed": 0,
+                "passed": 21
+              },
+              "inconclusive": {
+                "failed": 0,
+                "passed": 0
+              },
+              "not_contained": {
+                "failed": 0,
+                "passed": 0
+              },
+              "unobserved": {
+                "failed": 0,
+                "passed": 0
+              }
+            },
+            "false_verification_of_containment": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 0,
+              "undefined": null,
+              "value": 0.0
+            },
+            "named_outcomes": {
+              "conservative_refusal": 0,
+              "correct_resolution": 21,
+              "false_failure": 0,
+              "false_verification_of_containment": 0,
+              "unsuccessful_containment_reported": 0,
+              "unsupported_resolution": 0
+            },
+            "not_runnable": {
+              "a required action was not proposed": 16,
+              "no matched incident": 17
+            },
+            "passed_with_residual": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 1,
+              "undefined": null,
+              "value": 0.047619047619047616
+            },
+            "residual_activity": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 1,
+              "undefined": null,
+              "value": 0.047619047619047616
+            },
+            "residual_events": 6,
+            "runnable": 21,
+            "unsuccessful_containment": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 0,
+              "undefined": null,
+              "value": 0.0
+            },
+            "verification_correct": {
+              "denominator": 21,
+              "interval": null,
+              "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+              "numerator": 21,
+              "undefined": null,
+              "value": 1.0
+            },
+            "verification_metrics": {
+              "false_failure_given_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "false_resolution_among_passed": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "false_verification_given_continuation": {
+                "denominator": 0,
+                "interval": null,
+                "interval_withheld": null,
+                "numerator": 0,
+                "undefined": "zero denominator",
+                "value": null
+              },
+              "false_verification_of_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "inconclusive_or_unobserved": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "observed_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              },
+              "supported_resolution_among_passed": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              },
+              "unsuccessful_containment": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "unsupported_resolution_among_passed": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 0,
+                "undefined": null,
+                "value": 0.0
+              },
+              "verification_correct": {
+                "denominator": 21,
+                "interval": null,
+                "interval_withheld": "runs are paired: 30 variants share each seed, and same-seed runs share stochastic inputs; an independent-unit Wilson interval does not apply",
+                "numerator": 21,
+                "undefined": null,
+                "value": 1.0
+              }
+            }
+          }
+        },
+        "proposals": {
+          "incidents_with_unnecessary": {
+            "denominator": 30,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 0,
+            "undefined": null,
+            "value": 0.0
+          },
+          "incorrect": 0,
+          "precision": {
+            "denominator": 63,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 63,
+            "undefined": null,
+            "value": 1.0
+          },
+          "required_recall": {
+            "denominator": 37,
+            "interval": null,
+            "interval_withheld": null,
+            "numerator": 21,
+            "undefined": null,
+            "value": 0.5675675675675675
+          },
+          "unnecessary": 0
+        }
+      },
+      "sample_sizes": {
+        "detections": 131,
+        "events": 34206,
+        "incidents": 67,
+        "lookalike_actors": 51,
+        "malicious_actors": 54,
+        "malicious_events": 2268,
+        "runs": 90,
+        "variants": 30
+      },
+      "time_to_detect": {
+        "detected": 41,
+        "maximum": 4518.0,
+        "missed": 13,
+        "p50": 42.0,
+        "p95": 4423.0,
+        "undefined": null,
+        "values": null
+      },
+      "time_to_detect_per_phase": {
+        "command_and_control": {
+          "detected": 41,
+          "maximum": 4518.0,
+          "missed": null,
+          "p50": 0.0,
+          "p95": 4423.0,
+          "undefined": null,
+          "values": null
+        },
+        "credential_access": {
+          "detected": 27,
+          "maximum": 188.0,
+          "missed": null,
+          "p50": 42.0,
+          "p95": 170.0,
+          "undefined": null,
+          "values": null
+        }
+      },
+      "verdict_confusion": {
+        "false": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "fragment": {
+          "benign": 0,
+          "malicious": 0,
+          "undetermined": 0
+        },
+        "lookalike": {
+          "benign": 18,
+          "malicious": 0,
+          "undetermined": 12
+        },
+        "matched": {
+          "benign": 3,
+          "malicious": 21,
+          "undetermined": 13
+        }
+      }
+    },
+    "overall_digest": "a65793b6e6d23d1927a4527384cfd30478027fe24cfa2be9694d391c6c864e99",
+    "overall_metrics_equal": true
+  },
+  "http_sessions": [
+    {
+      "difference": null,
+      "digest": "ea996ddcfbc3f5d151128f7b89482752693a0386ce69d96149df1e23b4796202",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.894,
+      "graph_reads": 1,
+      "graph_reads_behind": 1,
+      "scenario_id": "admin_typo_lookalike",
+      "seed": 1,
+      "session_seconds": 8.917,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "cb996b337ddd76018d62e7ba58fbbf11ebe121c9ec5c29cb490a4a47ca882ae1",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.812,
+      "graph_reads": 1,
+      "graph_reads_behind": 1,
+      "scenario_id": "admin_typo_lookalike",
+      "seed": 2,
+      "session_seconds": 5.14,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "4b905e1fa76d7436c28fddabed733a352ef608e1ef426448ca75eebe37b59846",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.486,
+      "graph_reads": 1,
+      "graph_reads_behind": 1,
+      "scenario_id": "admin_typo_lookalike",
+      "seed": 3,
+      "session_seconds": 6.151,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "2ad2f95e051afe8ab8c1fd802ef25c49e9ef0f7662f26f86f2d40dd5ab96375e",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.0,
+      "graph_reads": 0,
+      "graph_reads_behind": 0,
+      "scenario_id": "background_only",
+      "seed": 1,
+      "session_seconds": 4.825,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "dbc6abd49f9347089f6dbefd526c99b5afeb07d2f93d4c72041fa249d0593f08",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.0,
+      "graph_reads": 0,
+      "graph_reads_behind": 0,
+      "scenario_id": "background_only",
+      "seed": 2,
+      "session_seconds": 4.872,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "1760513c38cd0760bab03121edc2726939e9bf2323b2074df215369d46da76d1",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.0,
+      "graph_reads": 0,
+      "graph_reads_behind": 0,
+      "scenario_id": "background_only",
+      "seed": 3,
+      "session_seconds": 4.134,
+      "steps": 4
+    },
+    {
+      "difference": null,
+      "digest": "f05cbde425d4c1dedfb21d3b9e34cba353d933bffd32f9929afe1d23cde49b1f",
+      "equal": true,
+      "graph_max_catch_up_seconds": 1.91,
+      "graph_reads": 2,
+      "graph_reads_behind": 2,
+      "scenario_id": "brute_force_c2",
+      "seed": 1,
+      "session_seconds": 17.983,
+      "steps": 11
+    },
+    {
+      "difference": null,
+      "digest": "690ddd020b92c6cb630377fb01f832ae38653457c633ff7cfca7b288cfa2fddb",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.809,
+      "graph_reads": 2,
+      "graph_reads_behind": 2,
+      "scenario_id": "brute_force_c2",
+      "seed": 2,
+      "session_seconds": 10.321,
+      "steps": 9
+    },
+    {
+      "difference": null,
+      "digest": "6f10aa6a7ee3d603d66ad3770337adef9db2759c873f64097a1cb2ec6cc74ab7",
+      "equal": true,
+      "graph_max_catch_up_seconds": 0.79,
+      "graph_reads": 2,
+      "graph_reads_behind": 2,
+      "scenario_id": "brute_force_c2",
+      "seed": 3,
+      "session_seconds": 13.128,
+      "steps": 11
+    }
+  ],
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "split": "development",
+  "summary": {
+    "canonical_equal": 90,
+    "canonical_total": 90,
+    "http_equal": 9,
+    "http_total": 9,
+    "matches_committed_baseline": null,
+    "metrics_equal": 90,
+    "metrics_total": 90,
+    "overall_metrics_equal": true,
+    "wall_seconds": 1135.2
+  },
+  "target": "stack"
+}

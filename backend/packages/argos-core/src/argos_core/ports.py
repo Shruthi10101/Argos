@@ -225,6 +225,23 @@ class InMemoryAuditLog:
         self._records.append(record)
         return record
 
+    @classmethod
+    def restore(cls, records: Iterable[AuditRecord]) -> InMemoryAuditLog:
+        """A log holding previously persisted records; their sequences must run 1, 2, 3, ..."""
+        log = cls()
+        for expected, record in enumerate(records, start=1):
+            if record.sequence != expected:
+                raise ValueError("audit records must be contiguous from sequence 1")
+            log._records.append(record)
+        return log
+
+    def __len__(self) -> int:
+        return len(self._records)
+
+    def since(self, sequence: int) -> list[AuditRecord]:
+        """Records appended after ``sequence``, in order."""
+        return list(self._records[sequence:])
+
     def __iter__(self) -> Iterator[AuditRecord]:
         return iter(tuple(self._records))
 
