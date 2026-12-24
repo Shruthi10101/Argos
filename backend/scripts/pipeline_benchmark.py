@@ -72,10 +72,21 @@ def _run(*cmd: str, cwd: Path | None = None, timeout: float = 120) -> str:
     return result.stdout.strip()
 
 
+RESULTS_DIR = "docs/evaluation/phase3/"
+
+
+def _dirty_paths(status: str) -> list[str]:
+    """Uncommitted paths, apart from this phase's result files (other runs' outputs)."""
+    paths = [line.split(maxsplit=1)[1] for line in status.splitlines() if line.strip()]
+    return [p for p in paths if not p.startswith(RESULTS_DIR)]
+
+
 def environment(stack: bool) -> dict[str, Any]:
     env: dict[str, Any] = {
         "commit": _run("git", "rev-parse", "HEAD", cwd=ROOT),
-        "dirty": bool(_run("git", "status", "--porcelain", cwd=ROOT)),
+        "dirty_paths": _dirty_paths(
+            _run("git", "status", "--porcelain", "--untracked-files=all", cwd=ROOT)
+        ),
         "python": sys.version.split()[0],
         "platform": host.platform(),
         "machine": host.machine(),

@@ -46,6 +46,15 @@ import httpx
 ROOT = Path(__file__).resolve().parents[1]
 
 
+RESULTS_DIR = "docs/evaluation/phase3/"
+
+
+def _dirty_paths(status: str) -> list[str]:
+    """Uncommitted paths, apart from this phase's result files (other runs' outputs)."""
+    paths = [line.split(maxsplit=1)[1] for line in status.splitlines() if line.strip()]
+    return [p for p in paths if not p.startswith(RESULTS_DIR)]
+
+
 def _seeds(text: str) -> list[int]:
     first, _, last = text.partition("-")
     return list(range(int(first), int(last or first) + 1))
@@ -579,7 +588,7 @@ def main(argv: list[str] | None = None) -> int:
         "check": "in-process vs distributed equivalence",
         "target": args.target,
         "commit": _git("rev-parse", "HEAD"),
-        "dirty": bool(_git("status", "--porcelain")),
+        "dirty_paths": _dirty_paths(_git("status", "--porcelain", "--untracked-files=all")),
         "seeds": args.seeds,
         "split": "development",
         "environment": {
