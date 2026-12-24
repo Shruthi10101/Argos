@@ -1051,6 +1051,78 @@ await scenario(
     await notReplaced(page);
   },
 );
+// ---------------------------------------------------------------- live updates (Phase 3)
+// The workspace listens to GET /api/live (Server-Sent Events) and reloads through the normal
+// coherent-snapshot path when the investigation changes; these scenarios never press Refresh.
+const live = (page, label) => page.locator(".bar .live").filter({ hasText: label }).waitFor();
+const decideAs = async (s, target) => {
+  const { body } = await otherClient("/api/incidents/" + s.incident_ids[0]);
+  const a = body.actions.find((x) => x.target === target && x.status === "proposed");
+  return otherClient("/api/actions/" + a.action_id + "/approve", {
+    approver: "Other analyst",
+    reason: "independent client",
+    generation_id: s.generation_id,
+  });
+};
+
+await scenario("another client's approval appears live, without a refresh", async (page) => {
+  const s = await start();
+  await page.goto(route(s.incident_ids[0], "response"));
+  await action(page, C2).getByText(/proposed/).waitFor();
+  await live(page, "Live");
+  assert.equal((await decideAs(s, C2)).status, 200);
+  await action(page, C2).getByText(/executed/).waitFor();
+  assert.equal(await page.getByText("This simulation was replaced").count(), 0);
+});
+
+await scenario("a simulation started elsewhere replaces the incident list live", async (page) => {
+  await start();
+  await page.goto(UI + "/#/incidents");
+  await page.locator("button.summary").getByText(/malicious/).waitFor();
+  await live(page, "Live");
+  await start({ scenario_id: "background_only", seed: 3 });
+  await page.getByText("No incidents in this run").waitFor();
+  assert.match(await page.locator(".sim-info").innerText(), /seed 3/);
+});
+
+await scenario("after the live stream fails, reconnecting reconciles what was missed", async (page) => {
+  const s = await start();
+  let refuse = true;
+  // The stream is refused (as while the API or a service behind it is unavailable) until the
+  // other analyst has acted; the UI must then reconnect and catch up by itself.
+  await page.route("**/api/live*", (r) =>
+    refuse
+      ? r.fulfill({ status: 503, contentType: "text/event-stream", body: "", headers: { "access-control-allow-origin": "*" } })
+      : r.fallback(),
+  );
+  await page.goto(route(s.incident_ids[0], "response"));
+  await action(page, C2).getByText(/proposed/).waitFor();
+  await page.locator('.bar .live[data-state="reconnecting"], .bar .live[data-state="offline"]').waitFor();
+  assert.equal((await decideAs(s, C2)).status, 200);
+  await page.waitForTimeout(300);
+  assert.equal(await action(page, C2).getByText(/executed/).count(), 0, "no update while disconnected");
+  refuse = false;
+  // Reconnect backoff with jitter: at most 8 s after four refusals.
+  await page.locator(".bar .live").filter({ hasText: "Live" }).waitFor({ timeout: 20000 });
+  await action(page, C2).getByText(/executed/).waitFor({ timeout: 20000 });
+});
+
+await scenario("a 503 from the API shows the service-unavailable state, then recovers", async (page) => {
+  const s = await start();
+  let unavailable = true;
+  await page.route("**/api/incidents", (r) =>
+    unavailable
+      ? r.fulfill({ status: 503, json: { detail: "service temporarily unavailable" }, headers: { "access-control-allow-origin": "*" } })
+      : r.fallback(),
+  );
+  await page.goto(UI + "/#/incidents");
+  await page.getByText("Argos is temporarily unavailable").waitFor();
+  unavailable = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.locator("button.summary").getByText(/malicious/).waitFor();
+  assert.equal(s.incident_ids.length > 0, true);
+});
+
 await browser.close();
 console.log(results.join("\n"));
 if (results.some((r) => r.startsWith("FAIL"))) process.exit(1);

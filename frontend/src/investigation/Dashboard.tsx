@@ -37,6 +37,7 @@ export function Dashboard({ route, workspace }: { route: string[]; workspace: Wo
     run,
     reload,
     command,
+    connection,
   } = workspace;
   const [rail, toggle] = useState<boolean | null>(null),
     [menu, open] = useState(false),
@@ -125,6 +126,28 @@ export function Dashboard({ route, workspace }: { route: string[]; workspace: Wo
             </code>
           )}
           <span className="stamp">Simulated</span>
+          <span
+            className="live"
+            data-state={connection}
+            role="status"
+            title={
+              connection === "live"
+                ? "Live: the view reloads when the investigation changes"
+                : connection === "offline"
+                  ? "Live updates unavailable; retrying. Use Refresh to reload."
+                  : "Connecting to live updates…"
+            }
+          >
+            <i aria-hidden="true" />
+            {!mobile &&
+              (connection === "live"
+                ? "Live"
+                : connection === "offline"
+                  ? "Live off"
+                  : connection === "reconnecting"
+                    ? "Reconnecting"
+                    : "Connecting")}
+          </span>
           <button disabled={running} aria-label="Refresh" onClick={() => void reload(id)}>
             <RefreshCw size={15} />
           </button>
@@ -160,6 +183,17 @@ export function Dashboard({ route, workspace }: { route: string[]; workspace: Wo
           <div className="center" role="alert">
             <h2>Can’t reach the Argos API</h2>
             <p>Check that the backend is running and refresh the workspace.</p>
+            <button className="primary" onClick={() => void reload(id)}>
+              Try again
+            </button>
+          </div>
+        ) : status === "unavailable" ? (
+          <div className="center" role="alert">
+            <h2>Argos is temporarily unavailable</h2>
+            <p>
+              A service behind the API (database, message broker or graph store) is not answering. A command
+              you sent may still complete. The view reloads when live updates reconnect.
+            </p>
             <button className="primary" onClick={() => void reload(id)}>
               Try again
             </button>
