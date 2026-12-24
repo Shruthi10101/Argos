@@ -344,7 +344,8 @@ Prometheus (<http://127.0.0.1:9090>) scrapes every worker on `:9100/metrics` and
 | `argos_messages_processed_total{service,topic,outcome}` | throughput, with outcome `processed`, `duplicate`, `stale` or `dead_lettered` |
 | `argos_batch_processing_seconds`, `argos_batch_size` | per-batch latency and size |
 | `argos_consumer_lag{service,topic,partition}` | records not yet committed by the group |
-| `argos_event_to_detection_seconds`, `argos_event_to_incident_seconds` | from the event's publication by ingestion to the commit of the detection, and of the incident assessment |
+| `argos_event_processed_seconds` | from an event's publication by ingestion to the commit of the detection batch that processed it (every event) |
+| `argos_event_to_detection_seconds`, `argos_event_to_incident_seconds` | from the publication of an event that triggered detections to the commit of the detection, and of the incident assessment (one observation per such event, or per incident update) |
 | `argos_retries_total{service,kind}`, `argos_dead_letters_total{service,topic}` | failure handling |
 | `argos_outbox_backlog{service}`, `argos_outbox_published_total` | outbox health |
 | `argos_graph_projection_revision` | projector progress |
@@ -370,9 +371,10 @@ Workers serve `/livez` (the process is alive and its loops are heartbeating) and
 
 ```bash
 cd backend
-# In-process vs distributed: HTTP sessions for every bundled scenario, plus canonical results
-# for every development-split variant (never the held-out library)
-uv run python scripts/compose_equivalence.py --target stack --api http://127.0.0.1:$ARGOS_API_PORT \
+# In-process vs distributed: HTTP sessions for every bundled scenario, canonical results for
+# every development-split variant and, with --metrics, the Phase 2 evaluation metrics (never
+# the held-out library)
+uv run python scripts/compose_equivalence.py --target stack --metrics --api http://127.0.0.1:$ARGOS_API_PORT \
   --database-url "postgresql+psycopg://argos:$ARGOS_POSTGRES_PASSWORD@127.0.0.1:55432/argos" --seeds 1-3
 # SIGKILL a service mid-run, restart it, compare with in-process
 uv run python scripts/pipeline_benchmark.py recovery --kill detection --scale 16 --database-url ...
@@ -386,6 +388,9 @@ ARGOS_TEST_DATABASE_URL=postgresql+psycopg://argos:...@127.0.0.1:55432/argos_tes
 ARGOS_TEST_KAFKA_BOOTSTRAP=127.0.0.1:29092 ARGOS_TEST_NEO4J_URI=bolt://127.0.0.1:57687 \
 ARGOS_TEST_NEO4J_PASSWORD=... uv run pytest -m integration
 ```
+
+Create `argos_test` first (`docker compose exec postgres psql -U argos -d argos -c 'CREATE
+DATABASE argos_test'`); each test then creates and drops its own database next to it.
 
 ## 8. Security, and local versus production
 
