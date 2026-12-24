@@ -1,0 +1,799 @@
+{
+  "environment": {
+    "commit": "6f69569e7f37d685f0b8e1e05bd96e371c905725",
+    "cpu": "Apple M1",
+    "cpu_count": 8,
+    "dirty_paths": [],
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "model": "MacBookAir10,1",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "mode": "local",
+  "results": [
+    {
+      "events": 1060,
+      "events_per_second": {
+        "max": 1007.8,
+        "median": 939.3,
+        "min": 824.9
+      },
+      "runs": [
+        {
+          "cpu_seconds": 1.127,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.7634
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9763
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9953
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.35
+            },
+            "p95": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.395
+            },
+            "p99": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.399
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "events": 1060,
+          "events_per_second": 939.3,
+          "incidents": 1,
+          "peak_rss_bytes": 87490560,
+          "seconds": 1.1285
+        },
+        {
+          "cpu_seconds": 1.272,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.7634
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9763
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9953
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.45
+            },
+            "p95": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.495
+            },
+            "p99": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.499
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "events": 1060,
+          "events_per_second": 824.9,
+          "incidents": 1,
+          "peak_rss_bytes": 87998464,
+          "seconds": 1.2851
+        },
+        {
+          "cpu_seconds": 1.052,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 1060,
+            "p50": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.515
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.7792
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9558
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.35
+            },
+            "p95": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.395
+            },
+            "p99": {
+              "bucket": [
+                0.3,
+                0.4
+              ],
+              "value": 0.399
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.625
+            },
+            "p95": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7375
+            },
+            "p99": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7475
+            }
+          },
+          "events": 1060,
+          "events_per_second": 1007.8,
+          "incidents": 1,
+          "peak_rss_bytes": 87343104,
+          "seconds": 1.0518
+        }
+      ],
+      "scale": 4,
+      "seconds": {
+        "max": 1.2851,
+        "median": 1.1285,
+        "min": 1.0518
+      }
+    },
+    {
+      "events": 4260,
+      "events_per_second": {
+        "max": 1008.4,
+        "median": 955.9,
+        "min": 933.2
+      },
+      "runs": [
+        {
+          "cpu_seconds": 4.516,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                2.0,
+                3.0
+              ],
+              "value": 2.0867
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.7197
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.9439
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.45
+            },
+            "p95": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.495
+            },
+            "p99": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.499
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "events": 4260,
+          "events_per_second": 933.2,
+          "incidents": 1,
+          "peak_rss_bytes": 112410624,
+          "seconds": 4.5648
+        },
+        {
+          "cpu_seconds": 4.209,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.815
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.1808
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.8362
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.45
+            },
+            "p95": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.495
+            },
+            "p99": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.499
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "events": 4260,
+          "events_per_second": 1008.4,
+          "incidents": 1,
+          "peak_rss_bytes": 110755840,
+          "seconds": 4.2245
+        },
+        {
+          "cpu_seconds": 4.446,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 4260,
+            "p50": {
+              "bucket": [
+                1.5,
+                2.0
+              ],
+              "value": 1.63
+            },
+            "p95": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.1808
+            },
+            "p99": {
+              "bucket": [
+                3.0,
+                4.0
+              ],
+              "value": 3.8362
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.45
+            },
+            "p95": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.495
+            },
+            "p99": {
+              "bucket": [
+                0.4,
+                0.5
+              ],
+              "value": 0.499
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.875
+            },
+            "p95": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9875
+            },
+            "p99": {
+              "bucket": [
+                0.75,
+                1.0
+              ],
+              "value": 0.9975
+            }
+          },
+          "events": 4260,
+          "events_per_second": 955.9,
+          "incidents": 1,
+          "peak_rss_bytes": 112476160,
+          "seconds": 4.4564
+        }
+      ],
+      "scale": 16,
+      "seconds": {
+        "max": 4.5648,
+        "median": 4.4564,
+        "min": 4.2245
+      }
+    },
+    {
+      "events": 17311,
+      "events_per_second": {
+        "max": 974.2,
+        "median": 961.1,
+        "min": 947.8
+      },
+      "runs": [
+        {
+          "cpu_seconds": 17.865,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 6.7963
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.1004
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.8201
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.625
+            },
+            "p95": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7375
+            },
+            "p99": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7475
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "events": 17311,
+          "events_per_second": 961.1,
+          "incidents": 1,
+          "peak_rss_bytes": 202964992,
+          "seconds": 18.0112
+        },
+        {
+          "cpu_seconds": 18.074,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 6.8968
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 13.9961
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.7992
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.625
+            },
+            "p95": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7375
+            },
+            "p99": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7475
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "events": 17311,
+          "events_per_second": 947.8,
+          "incidents": 1,
+          "peak_rss_bytes": 201965568,
+          "seconds": 18.2646
+        },
+        {
+          "cpu_seconds": 17.624,
+          "detections": 3,
+          "event_processed_seconds": {
+            "count": 17311,
+            "p50": {
+              "bucket": [
+                5.0,
+                7.5
+              ],
+              "value": 6.8968
+            },
+            "p95": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 13.9961
+            },
+            "p99": {
+              "bucket": [
+                10.0,
+                15.0
+              ],
+              "value": 14.7992
+            }
+          },
+          "event_to_detection_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.625
+            },
+            "p95": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7375
+            },
+            "p99": {
+              "bucket": [
+                0.5,
+                0.75
+              ],
+              "value": 0.7475
+            }
+          },
+          "event_to_incident_seconds": {
+            "count": 3,
+            "p50": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.25
+            },
+            "p95": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.475
+            },
+            "p99": {
+              "bucket": [
+                1.0,
+                1.5
+              ],
+              "value": 1.495
+            }
+          },
+          "events": 17311,
+          "events_per_second": 974.2,
+          "incidents": 1,
+          "peak_rss_bytes": 201654272,
+          "seconds": 17.7701
+        }
+      ],
+      "scale": 64,
+      "seconds": {
+        "max": 18.2646,
+        "median": 18.0112,
+        "min": 17.7701
+      }
+    }
+  ],
+  "started": "2026-12-24T01:41:26Z",
+  "workload": {
+    "description": "duration multiplied by scale; rates unchanged; one burst per run",
+    "scenario": "brute_force_c2",
+    "seed": 7
+  }
+}

@@ -18,8 +18,8 @@ Acceptance criteria are written so a reviewer can check each one.
 | 0 | Engineering foundations | Approved; merged in `7f6d1c0` (PR #3) |
 | 1 | Functional vertical slice (in-process) | Approved; merged in `35ccfd4` (PR #4) |
 | 1.5 | Interface redesign (graph-first workspace) | Approved; merged in `6da7126` (PR #5); closed |
-| 2 | Evaluation harness and data integrity | **In progress on `phase-2-evaluation`: specification provisionally approved; first harness milestone implemented; methodology and implementation review pending** |
-| 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | Not started |
+| 2 | Evaluation harness and data integrity | Approved; merged in `6a3f4f2` (PR #6) |
+| 3 | Infrastructure and service split (Kafka, PostgreSQL, Neo4j, Compose) | **Implemented on `phase-3-infrastructure`; awaiting independent review** |
 | 4 | Detection depth (statistical and ML) | Not started |
 | 5 | Investigation depth (stateful hypotheses, retrieval, optional LLM) | Not started |
 | 6 | Response and verification depth | Not started |
@@ -769,6 +769,117 @@ tests.
 - **Tracing:** one event can be traced from ingestion to incident in the trace viewer.
 - **Measurements:** benchmark numbers are published only with their command and environment.
 
+### Status (implemented, awaiting review)
+
+The work is on branch `phase-3-infrastructure`, based on `6a3f4f2` (PR #6 merged). Results, with
+their commands and provenance, are in [evaluation/phase3/README.md](evaluation/phase3/README.md).
+The runbook is [OPERATIONS.md](OPERATIONS.md), and the as-built design notes are in
+ARCHITECTURE §5, §7, §8 and §9.
+
+**What exists:**
+
+- **Packages:**
+  - `argos-messaging`: versioned envelopes, topics, Kafka and in-memory brokers, retry policy.
+  - `argos-storage`: SQLAlchemy schema, Alembic migration `0001`, repositories, SQL `EventStore`
+    and `AuditLog` adapters.
+  - `argos-observability`: JSON logs, OpenTelemetry, Prometheus metrics, health.
+  - `argos-pipeline`: the ingestion, detection, investigation and graph-projector workers, the
+    consumer loop and outbox relay, the distributed API platform, `LocalCluster`, and the
+    `argos-service` CLI.
+- **Compose** (`deploy/compose`): Kafka 4.3.2 (KRaft), PostgreSQL 17.12, Neo4j 5.26.35, Jaeger
+  2.23.0, Prometheus v3.17.0, optional Grafana 13.0.16, and the four Argos services from one
+  pipeline image. Every image is pinned and multi-arch. The stack has health checks, startup
+  ordering, volumes, and CPU and memory limits (6,016 MiB in total).
+- **Domain reuse.** The detectors, correlator, investigator, verification and simulator are the
+  Phase 1–2 code, unchanged. The one domain refactor splits `Investigator.approve` into
+  `begin_approval` and `record_execution` around the executor, and adds state export and
+  restore. In-process behaviour is unchanged. The Phase 2 run fingerprint (`0e612df7…`, a
+  digest of every development run's results) was identical when checked at `481ca82`, `79bd5e1`
+  and `6f69569`, and the 65 strict expected failures (Phase 6 defects) still fail.
+- **Frontend:** live updates over SSE (`/api/live`), with:
+  - a connection indicator, automatic reconnect with backoff, and resume from the last revision;
+  - resync and snapshot reconciliation;
+  - generation and stale-response guards;
+  - a service-unavailable view, and a notice while the graph catches up.
+
+  The Phase 1.5 layout and workflows are unchanged.
+
+**Acceptance criteria:**
+
+- [x] **Contract tests.** One suite per port runs against every adapter (`tests/storage`,
+      `tests/messaging`; Neo4j by digest in `tests/integration`). The real adapters run under
+      `pytest -m integration` against containers. In CI this is the `integration` job. Locally,
+      against the Compose infrastructure at `6f69569`, `pytest -m integration tests/storage tests/messaging tests/integration` gave
+      31 passed in 464 s.
+- [x] **Equivalence.** The Phase 2 evaluation metrics on the distributed pipeline equal the
+      in-process results exactly:
+      - local cluster: 600/600 runs (30 variants × the manifest's 20 seeds), with the overall
+        section equal to in-process and to the committed development baseline;
+      - Compose stack: 90/90 (seeds 1–3);
+      - plus HTTP sessions (30/30 local, 9/9 stack) and canonical results (600/600, 90/90).
+- [x] **Fault injection.**
+      - `tests/pipeline/test_recovery.py` (21 tests, in process): a crash at each fault point,
+        then restart and catch-up; full redelivery; failure between commit and publication;
+        approval redelivery executing once; simulated-effect durability; broker outage; graph
+        store failure; graph rebuild; dead-lettering with diagnostics.
+      - The real-infrastructure versions are in `tests/integration`.
+      - On the stack, each SIGKILL of detection, investigation or ingestion during a 17,311-event
+        run gave results equal to in-process, with no lost or duplicated incidents or actions
+        (`benchmark-recovery-*.json`).
+- [x] **Replay.** `argos-service rebuild-graph` rebuilds a generation's Neo4j graph from the
+      PostgreSQL delta log, and the node count, edge count and SHA-256 are unchanged
+      (`benchmark-replay.json`). The integration suite checks the same after a Neo4j wipe.
+      Deviation: the graph is rebuilt from PostgreSQL, not by replaying Kafka (ARCHITECTURE §8.2).
+- [x] **Tracing.** Trace `bc9df633…` (`trace.json`) follows one run from the HTTP request
+      through ingestion, an `events.normalized` event in detection, and the `incidents.updated`
+      message in investigation. Each hop has its topic, partition, offset and message ID.
+- [x] **Measurements.** They are published with command, commit, hardware and limits. Measured on
+      a MacBook Air M1 (16 GiB), Docker VM with 8 CPUs and 7.75 GiB, workload `brute_force_c2`
+      seed 7 scaled to 17,311 events:
+      - throughput (median of 3): 14,380 events/s in process, 961 local distributed, 318 on
+        the Compose stack;
+      - burst latency, event processed, on the stack: p50 / p95 / p99 of 20.4 / 42.3 / 44.5 s;
+      - recovery: 5.5–6.0 s from container start to healthy;
+      - Neo4j rebuild of the run's graph (39 nodes, 139 edges): 1.37 s.
+
+      Steady-state latency, multi-partition throughput and large-graph rebuild are **not
+      measured**. Nothing here is a production-capacity claim.
+
+**Tests:**
+
+- **Offline:** 1017 passed, 32 skipped (integration, which needs servers), 65 xfailed. Phase 2
+  ended with 937 passing; none was removed or weakened.
+- **Browser regression:** 32 scenarios, the 28 from Phase 2 plus 4 for live updates (another
+  client's approval, a simulation started elsewhere, reconnect after a stream failure, and a 503
+  then recovery). Five consecutive local runs passed after the last frontend change, and one
+  more against an API on the final backend code; `npm audit` reports 0 vulnerabilities.
+
+**Defects found and fixed during the phase:**
+
+- Batch-projected incidents were not persisted as graph revisions (`481ca82`).
+- A reserved log key crashed the `init` container (`17363f9`).
+- The latency-origin header was dropped at the outbox, so event-to-incident latency was never
+  recorded (`bb9847f`).
+
+**Deviations and decisions for the reviewer:**
+
+- **Partitions:** one per topic. The existing semantics need a total order. Keys are set for a
+  later per-entity split (ARCHITECTURE §7).
+- **Approvals:** the API never writes domain records. Investigation validates approvals, and
+  ingestion applies effects once per action ID, in the same transaction as its journal.
+- **Graph:** a projector consumer group applies investigation's numbered deltas to Neo4j. The
+  API reports `consistent: false` while the projection lags.
+- **No Redis** (ARCHITECTURE §8.4). Live updates fan out through a PostgreSQL `updates` table.
+- **LANL:** not used for throughput, because Phase 3 has no path for ingesting external events
+  into the distributed pipeline.
+- **Phase 2 documentation observations folded in:**
+  - The LANL split-boundary provenance string now states the single-window methodology.
+  - The LANL summaries say the 5 projected detections cannot be classified as true or false
+    positives.
+
+**Not verified locally:** the new GitHub Actions `integration` and `compose` jobs have not run on
+GitHub yet. Their steps were run by hand on this machine.
+
 ---
 
 ## Phase 4: Detection depth (statistical and ML)
@@ -954,3 +1065,5 @@ them remains.
 | 2026-12-22 | The three residual-activity verification failures (`dev-mix-02` seeds 2, 7, 10) are release-readiness defects for Phase 6, preserved as strict regression cases; Phase 6 acceptance updated | Owner |
 | 2026-12-23 | LANL adapter correction authorised: `Fail` and `Failure` are both a failed authentication; other unknown results still refused. The public benchmark uses the corrected revision; the synthetic baselines stay frozen at `efd95eb` | Owner; applied in `dfe86a5` |
 | 2026-12-23 | Public LANL evaluation approved and run: native hostnames primary, private-address projection as a separate experiment, about 8 GiB memory budget, windows never chosen from detector results | Owner; results at `806dd7d` |
+| 2026-12-23 | Phase 2 approved and merged (`6a3f4f2`, PR #6); Phase 3 authorised in full on `phase-3-infrastructure` | Owner |
+| 2026-12-23 | Phase 3: one partition per topic (total order), graph rebuilt from the PostgreSQL delta log, no Redis | Implementer; for review |
