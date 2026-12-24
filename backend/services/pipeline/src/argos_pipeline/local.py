@@ -63,6 +63,7 @@ class LocalCluster:
         self.client = PipelineClient(db, timeout=timeout, poll_interval=0.0, pump=self.pump)
         self.live = LiveFeed()
         self.poller = LivePoller(db, self.live)
+        self.poller.step()  # baseline now, as the API process does at start-up
         kwargs = {"generation_ids": generation_ids} if generation_ids else {}
         self.platform = DistributedPlatform(
             db, self.client, graph_for=self.graph_for, live=self.live, **kwargs

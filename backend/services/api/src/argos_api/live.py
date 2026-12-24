@@ -44,7 +44,9 @@ class Update:
     revision: int
     generation_id: str
     incident_id: str | None
-    kind: str  # "simulation" (run started or clock advanced) | "incident"
+    # "simulation" (run started or clock advanced) | "incident" | "graph" (distributed only: the
+    # graph projection advanced, so a view flagged consistent=false can refetch)
+    kind: str
 
 
 class LiveFeed:
@@ -172,6 +174,11 @@ def create_live_router(
                 cursor = feed.revision if resume is None else resume
                 yield "retry: 2000\n\n"
                 yield _sse("hello", {"revision": feed.revision, "generation_id": get_generation()})
+                if cursor > feed.revision:
+                    # The client saw revisions this feed never issued: the API restarted (the
+                    # feed is per process). Its view may be missing changes; make it reload.
+                    cursor = feed.revision
+                    yield _sse("resync", {"revision": cursor, "generation_id": get_generation()})
                 deadline = time.monotonic() + duration
                 last_sent = time.monotonic()
                 while time.monotonic() < deadline:

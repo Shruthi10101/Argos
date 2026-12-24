@@ -61,4 +61,9 @@ class GraphProjectorWorker(Worker):
             )
         if target.apply_delta(update.revision, [op.model_dump(mode="json") for op in update.ops]):
             self.applied += 1
+        # Tell live clients the graph moved, in the same transaction as the ledger record: a UI
+        # showing "graph catching up" refetches instead of waiting for the next investigation
+        # change. A redelivery may repeat these rows; updates are hints, never data.
+        for incident_id in update.incident_ids or (None,):
+            repo.add_update(conn, message.generation_id, "graph", incident_id)
         m.GRAPH_REVISION.labels(SERVICE).set(update.revision)
