@@ -11,8 +11,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterable
 from typing import Any
+
+from argos_core.events import Event
+from argos_investigation.workflow import Investigator
 
 Get = Callable[[str], tuple[int, Any]]
 Post = Callable[[str, dict[str, Any]], tuple[int, Any]]
@@ -28,6 +32,27 @@ def _strip(value: Any) -> Any:
     return value
 
 
+# Seconds each graph read waited for the projection to catch up (distributed only), so checks
+# can report how eventually consistent the graph was. Never part of a snapshot.
+GRAPH_WAITS: list[float] = []
+
+
+def read_graph(get: Get, incident_id: str, timeout: float = 60.0) -> Any:
+    """The incident's graph once the server reports it consistent, as a live client would
+    refetch it after the projector's ``graph`` update. A graph still behind after ``timeout``
+    is returned as is, so the comparison fails and says so."""
+    started = time.monotonic()
+    while True:
+        status, graph = get(f"/api/incidents/{incident_id}/graph")
+        if status != 200 or graph.get("consistent", True):
+            break
+        if time.monotonic() - started > timeout:
+            break
+        time.sleep(0.1)
+    GRAPH_WAITS.append(time.monotonic() - started)
+    return graph
+
+
 def api_snapshot(get: Get) -> dict[str, Any]:
     status, simulation = get("/api/simulations/current")
     if status != 200:
@@ -38,7 +63,7 @@ def api_snapshot(get: Get) -> dict[str, Any]:
     for incident in incidents:
         iid = incident["incident_id"]
         details[iid] = get(f"/api/incidents/{iid}")[1]
-        graphs[iid] = get(f"/api/incidents/{iid}/graph")[1]
+        graphs[iid] = read_graph(get, iid)
     _, audit = get("/api/audit")
     snapshot: dict[str, Any] = _strip(
         {
@@ -130,3 +155,37 @@ def scripted_session(get: Get, post: Post, scenario_id: str, seed: int) -> list[
     )
     record("refused:stale-generation", status, refused)
     return steps
+
+
+def canonical_results(events: Iterable[Event], investigator: Investigator) -> dict[str, Any]:
+    """What a run concluded, independent of deployment: every event in order, every detection,
+    and every incident with its verdict, ranked hypotheses and proposed actions. The Phase 2
+    evaluation scores are computed from exactly these fields (argos_evaluation.harness)."""
+    incidents = []
+    for incident_id, incident in investigator.incidents.items():
+        verdict = investigator.verdicts.get(incident_id)
+        incidents.append(
+            {
+                "incident_id": incident_id,
+                "detection_ids": list(incident.detection_ids),
+                "event_ids": list(incident.event_ids),
+                "first_seen": incident.first_seen.isoformat(),
+                "investigation_state": incident.investigation_state.value,
+                "verdict": verdict.value if verdict else None,
+                "hypotheses": [
+                    [h.template_id, h.score] for h in investigator.hypotheses.get(incident_id, [])
+                ],
+                "actions": sorted(
+                    [a.action_type.value, a.target, a.basis.value, a.status.value]
+                    for a in investigator.incident_actions(incident_id)
+                ),
+            }
+        )
+    return {
+        "events": [e.event_id for e in events],
+        "detections": sorted(
+            (d.model_dump(mode="json") for d in investigator.detections.values()),
+            key=lambda d: str(d["detection_id"]),
+        ),
+        "incidents": sorted(incidents, key=lambda i: str(i["incident_id"])),
+    }
