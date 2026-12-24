@@ -230,10 +230,10 @@ jobs:
       - name: Start the stack
         working-directory: deploy/compose
         run: docker compose up -d --build --wait --wait-timeout 600
-      - name: Equivalence with the in-process pipeline (HTTP sessions, development variants)
+      - name: Equivalence with the in-process pipeline (HTTP sessions, results, evaluation metrics)
         run: |
           set -a; . ../deploy/compose/.env; set +a
-          uv run python scripts/compose_equivalence.py --target stack \
+          uv run python scripts/compose_equivalence.py --target stack --metrics \
             --api http://127.0.0.1:${ARGOS_API_PORT} --seeds 1-2 --out "$RUNNER_TEMP/phase3" \
             --database-url "postgresql+psycopg://argos:${ARGOS_POSTGRES_PASSWORD}@127.0.0.1:55432/argos"
       - name: Recovery after SIGKILL of the detection service
