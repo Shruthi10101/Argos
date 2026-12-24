@@ -28,10 +28,9 @@ x-argos-env: &argos-env
   PYTHON_DOTENV_DISABLED: "1"
 
 x-argos-service: &argos-service
+  # Built once, by the init service below; the others run the same local image.
   image: argos-pipeline:local
-  build:
-    context: ../../backend
-    target: pipeline
+  pull_policy: never
   environment: *argos-env
   secrets: [postgres_password, neo4j_password]
   restart: unless-stopped
@@ -193,6 +192,10 @@ services:
   init:
     # One-shot: Alembic migrations, Kafka topics, Neo4j constraints. Idempotent; safe to rerun.
     <<: *argos-service
+    build:
+      context: ../../backend
+      target: pipeline
+    pull_policy: build
     command: ["argos-service", "init"]
     restart: "no"
     healthcheck:
