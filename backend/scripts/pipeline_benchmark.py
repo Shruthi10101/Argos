@@ -265,6 +265,12 @@ def run_local(scale: int) -> dict[str, Any]:
         db = Database(f"sqlite:///{tmp}/bench.db")
         db.create_all()
         cluster = LocalCluster(db, timeout=3600)
+        names = (
+            "argos_event_processed_seconds",
+            "argos_event_to_detection_seconds",
+            "argos_event_to_incident_seconds",
+        )
+        before = {n: local_buckets(n) for n in names}  # the registry is process-wide
         cpu0, t0 = time.process_time(), time.perf_counter()
         result = cluster.client.start(spec, SEED, generation_id="bench")
         seconds = time.perf_counter() - t0
@@ -280,12 +286,10 @@ def run_local(scale: int) -> dict[str, Any]:
             "events_per_second": round(events / seconds, 1),
             "cpu_seconds": round(time.process_time() - cpu0, 3),
             "peak_rss_bytes": _peak_rss_bytes(),
-            "event_to_detection_seconds": quantiles(
-                local_buckets("argos_event_to_detection_seconds")
-            ),
-            "event_to_incident_seconds": quantiles(
-                local_buckets("argos_event_to_incident_seconds")
-            ),
+            **{
+                n.removeprefix("argos_"): quantiles(delta(local_buckets(n), before[n]))
+                for n in names
+            },
         }
         db.dispose()
     return out
@@ -305,7 +309,11 @@ def run_stack(scale: int, database_url: str, prometheus: str, settle: float) -> 
     spec = workload(scale)
     db, client = _stack_client(database_url)
     gid = f"bench-x{scale}-{uuid.uuid4().hex[:8]}"
-    names = ("argos_event_to_detection_seconds", "argos_event_to_incident_seconds")
+    names = (
+        "argos_event_to_detection_seconds",
+        "argos_event_to_incident_seconds",
+        "argos_event_processed_seconds",
+    )
     before = {n: prometheus_buckets(prometheus, n) for n in names}
     with StatsSampler() as stats:
         t0 = time.perf_counter()
@@ -324,6 +332,7 @@ def run_stack(scale: int, database_url: str, prometheus: str, settle: float) -> 
         "events_per_second": round(events / seconds, 1),
         "event_to_detection_seconds": quantiles(delta(after[names[0]], before[names[0]])),
         "event_to_incident_seconds": quantiles(delta(after[names[1]], before[names[1]])),
+        "event_processed_seconds": quantiles(delta(after[names[2]], before[names[2]])),
         "docker_stats_samples": stats.samples,
         "peaks": stats.peaks,
     }
