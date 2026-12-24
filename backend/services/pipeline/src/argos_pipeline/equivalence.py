@@ -159,8 +159,10 @@ def scripted_session(get: Get, post: Post, scenario_id: str, seed: int) -> list[
 
 def canonical_results(events: Iterable[Event], investigator: Investigator) -> dict[str, Any]:
     """What a run concluded, independent of deployment: every event in order, every detection,
-    and every incident with its verdict, ranked hypotheses and proposed actions. The Phase 2
-    evaluation scores are computed from exactly these fields (argos_evaluation.harness)."""
+    and every incident with its verdict, ranked hypotheses and proposed actions. These are the
+    pipeline outputs the Phase 2 scores are computed from; the scores also use each detection's
+    trigger event, emission counts and the response paths, which scripts/compose_equivalence.py
+    compares separately (``--metrics``)."""
     incidents = []
     for incident_id, incident in investigator.incidents.items():
         verdict = investigator.verdicts.get(incident_id)

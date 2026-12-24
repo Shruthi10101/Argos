@@ -12,6 +12,11 @@ Two checks, both against the unchanged in-process ``Platform``:
 2. **Canonical results** for every development-split variant (docs/EVALUATION.md) and seed: the
    events, detections, incidents, verdicts, hypotheses and proposals the evaluation is scored
    from (``canonical_results``) must be identical.
+3. **Evaluation metrics** (``--metrics``) for every development variant and seed: the Phase 2
+   harness's own observation records, for the detection window and for every scripted response
+   path (approve, then verify), are rebuilt from the distributed run and must equal the records
+   ``argos_evaluation.harness`` produces in-process; the per-run scores and the overall metric
+   section (EVALUATION.md section 7) must be identical too.
 
 ``--target local`` runs the distributed components in this process (in-memory broker, SQLite).
 ``--target stack`` drives the running Compose services: commands go through the HTTP API (check
@@ -244,6 +249,309 @@ def canonical(target: str, database_url: str | None, seeds: list[int] | None) ->
     return rows
 
 
+class _Distributed:
+    """Fills the harness's observation records (``RunObs``, ``PathObs``) from a distributed run,
+    mirroring ``argos_evaluation.harness.observe`` and ``_run_path`` line for line. Everything
+    is read back from the system of record: events, detections with their trigger event and
+    emission count, and investigation state from PostgreSQL. The simulator's labels come from
+    replaying the ingestion journal (``IngestionWorker.recover``, the crash-recovery path),
+    because ground truth never leaves the simulator."""
+
+    def __init__(self, db: Any, client: Any, platform: Any):
+        self.db, self.client, self.platform = db, client, platform
+
+    def _start(self, variant: Any, seed: int, label: str) -> str:
+        generation = f"metrics-{variant.variant_id}-{seed}-{label}-{uuid.uuid4().hex[:6]}"
+        result = self.client.start(variant.spec, seed, generation_id=generation)
+        if result.status != "ok":
+            raise RuntimeError(f"start failed: {result.status} {result.error}")
+        return generation
+
+    def _labels(self) -> dict[str, Any]:
+        from argos_pipeline.ingestion import IngestionWorker
+
+        worker = IngestionWorker()
+        worker.recover(self.db)
+        if worker.simulator is None:
+            raise RuntimeError("no active simulation to recover")
+        return dict(worker.simulator.labels)
+
+    def _events(self, generation: str) -> list[Any]:
+        from argos_storage import repositories as repo
+
+        with self.db.snapshot() as conn:
+            count = repo.event_count(conn, generation)
+            return [e for _, e in repo.events_range(conn, generation, 0, count)]
+
+    def observe(self, variant: Any, seed: int) -> Any:
+        from argos_evaluation.harness import _host, _proposals, check_observed_actors
+        from argos_evaluation.observe import DetectionObs, EventLabel, EventObs, IncidentObs, RunObs
+        from argos_storage import repositories as repo
+        from argos_storage import schema as t
+        from sqlalchemy import func, select
+
+        generation = self._start(variant, seed, "window")
+        events = [
+            EventObs(event_id=e.event_id, time=e.time, order=index, host=_host(e))
+            for index, e in enumerate(self._events(generation))
+        ]
+        labels = {
+            event_id: EventLabel(actor=label.actor, malicious=label.malicious, phase=label.phase)
+            for event_id, label in self._labels().items()
+        }
+        check_observed_actors(labels, variant.inventory)
+        with self.db.snapshot() as conn:
+            triggers = {
+                d.detection_id: trigger for _, trigger, d in repo.detections(conn, generation)
+            }
+            duplicates = conn.execute(
+                select(func.coalesce(func.sum(t.detections.c.emissions - 1), 0)).where(
+                    t.detections.c.generation_id == generation
+                )
+            ).scalar_one()
+        inv = self.platform.investigator
+        detections = [
+            DetectionObs(
+                detection_id=d.detection_id,
+                detector_id=d.detector_id,
+                event_ids=d.event_ids,
+                trigger_event_id=triggers.get(d.detection_id),
+                attributes=dict(d.attributes),
+                time=d.time,
+            )
+            for d in inv.detections.values()
+        ]
+        incidents = [
+            IncidentObs(
+                incident_id=i.incident_id,
+                detection_ids=tuple(i.detection_ids),
+                first_seen=i.first_seen,
+                verdict=inv.verdicts[i.incident_id].value,
+                top_hypothesis=inv.hypotheses[i.incident_id][0].template_id
+                if inv.hypotheses.get(i.incident_id)
+                else None,
+                proposals=tuple(sorted(_proposals(inv.incident_actions(i.incident_id)))),
+            )
+            for i in inv.incidents.values()
+        ]
+        return RunObs(
+            variant_id=variant.variant_id,
+            family=variant.family,
+            seed=seed,
+            events=events,
+            labels=labels,
+            detections=detections,
+            incidents=incidents,
+            actors=dict(variant.actors),
+            duplicate_emissions=int(duplicates),
+            entities=len(variant.spec.hosts) + len(variant.spec.users),
+            window_days=variant.spec.duration_minutes / 1440,
+        )
+
+    def respond(self, variant: Any, seed: int, run: Any) -> list[Any]:
+        """``harness.respond`` with ``_run_path`` replaced by the distributed path."""
+        from argos_evaluation import harness
+
+        original = harness._run_path
+        harness._run_path = self._run_path
+        try:
+            return harness.respond(variant, seed, run)
+        finally:
+            harness._run_path = original
+
+    def _run_path(
+        self,
+        variant: Any,
+        seed: int,
+        actor: str,
+        incident: str,
+        name: str,
+        approve: frozenset[Any],
+        members: dict[str, frozenset[str]],
+    ) -> Any:
+        from argos_core.transitions import InvalidTransitionError
+        from argos_evaluation.harness import APPROVER, _involves, _proposals, pair
+        from argos_evaluation.metrics import LabelError
+        from argos_evaluation.observe import PathObs, WindowEvent
+        from argos_investigation.workflow import ApprovalError
+
+        generation = self._start(variant, seed, name)
+        offered = _proposals(self.platform.investigator.incident_actions(incident))
+        approved = tuple(sorted(approve))
+        try:
+            for chosen in approved:
+                self.platform.approve(
+                    offered[chosen].action_id,
+                    approver=APPROVER,
+                    reason=f"scripted {name} response path (evaluation)",
+                    generation_id=generation,
+                )
+            before = set(self._labels())
+            result = self.platform.verify(incident, generation_id=generation)
+        except (InvalidTransitionError, ApprovalError) as exc:
+            return PathObs(
+                actor, incident, name, not_runnable=f"workflow refused: {type(exc).__name__}"
+            )
+        delivered = {e.event_id: e for e in self._events(generation)}
+        window = []
+        for event_id, label in self._labels().items():
+            if event_id in before:
+                continue
+            event = delivered.get(event_id)
+            if event is None:
+                raise LabelError(f"window event {event_id} was never delivered")
+            window.append(
+                WindowEvent(
+                    actor=label.actor,
+                    malicious=label.malicious,
+                    outcome=label.outcome.value,
+                    prevented_by=None if label.prevented_by is None else pair(*label.prevented_by),
+                    involves=_involves(event),
+                )
+            )
+        by_id = {offered[p].action_id: p for p in approved}
+        return PathObs(
+            actor=actor,
+            incident_id=incident,
+            path=name,
+            approved=approved,
+            passed=result.passed,
+            action_outcomes={
+                by_id[o.action_id]: o.outcome.value
+                for o in result.action_outcomes
+                if o.action_id in by_id
+            },
+            window=tuple(window),
+            incident_actors=members.get(incident, frozenset()),
+        )
+
+
+def metrics(
+    target: str, database_url: str | None, seeds: list[int] | None
+) -> tuple[list[dict], dict[str, Any]]:
+    """The Phase 2 harness on both deployments: every observation record (detection window and
+    scripted response paths) must be identical, and so must the scored metrics."""
+    from argos_evaluation.evaluate import _recall
+    from argos_evaluation.harness import observe, respond, variants
+    from argos_evaluation.manifest import load_manifest
+    from argos_evaluation.metrics import RunCounts, score_run
+    from argos_evaluation.schema import section
+    from argos_pipeline.client import PipelineClient
+    from argos_storage.database import Database
+    from argos_storage.schema import metadata  # noqa: F401 - tables registered
+
+    manifest = load_manifest("development")
+    run_seeds = seeds or list(manifest.seeds.values())
+    tmp = None
+    if target == "local":
+        from argos_pipeline.local import LocalCluster
+
+        tmp = tempfile.TemporaryDirectory()
+        db = Database(f"sqlite:///{tmp.name}/argos.db")
+        db.create_all()
+        cluster = LocalCluster(db)
+        distributed = _Distributed(db, cluster.client, cluster.platform)
+    else:
+        from argos_pipeline.api import DistributedPlatform
+
+        db = Database(database_url or os.environ["ARGOS_DATABASE_URL"])
+        client = PipelineClient(db, timeout=600)
+        distributed = _Distributed(db, client, DistributedPlatform(db, client))
+
+    rows: list[dict] = []
+    found = variants(manifest)
+    totals = {side: RunCounts() for side in ("inprocess", "distributed")}
+    per_variant: dict[str, dict[str, RunCounts]] = {side: {} for side in totals}
+    try:
+        for variant in found:
+            for side in totals:
+                per_variant[side][variant.variant_id] = RunCounts()
+            for seed in run_seeds:
+                started = time.perf_counter()
+                expected = observe(variant, seed)
+                expected.responses = respond(variant, seed, expected)
+                actual = distributed.observe(variant, seed)
+                actual.responses = distributed.respond(variant, seed, actual)
+                seconds = time.perf_counter() - started
+                scores = {"inprocess": score_run(expected), "distributed": score_run(actual)}
+                for side, counts in scores.items():
+                    per_variant[side][variant.variant_id].add(counts)
+                    totals[side].add(counts)
+                equal = expected == actual
+                paths = [p for p in expected.responses if p.not_runnable is None]
+                rows.append(
+                    {
+                        "variant_id": variant.variant_id,
+                        "family": variant.family,
+                        "seed": seed,
+                        "observations_equal": equal,
+                        "scores_equal": scores["inprocess"] == scores["distributed"],
+                        "equal": equal and scores["inprocess"] == scores["distributed"],
+                        "response_paths_run": len(paths),
+                        "seconds": round(seconds, 3),
+                        "difference": None
+                        if equal
+                        else _first_difference(_plain(expected), _plain(actual)),
+                    }
+                )
+                print(
+                    f"metric {variant.variant_id:<24} seed {seed:<3} "
+                    f"{'EQUAL' if rows[-1]['equal'] else 'DIFFERENT'}  "
+                    f"paths {len(paths)}  {seconds:6.2f}s",
+                    flush=True,
+                )
+    finally:
+        db.dispose()
+        if tmp is not None:
+            tmp.cleanup()
+
+    def overall(side: str) -> Any:
+        return section(
+            totals[side],
+            variants=len(found),
+            variant_recalls=[_recall(c) for c in per_variant[side].values()],
+        ).model_dump(mode="json")
+
+    sections = {side: overall(side) for side in totals}
+    # The committed Phase 2 development baseline was scored on the manifest's seeds; when this
+    # run used the same seeds, the distributed metrics must also equal that recorded result.
+    baseline_path = ROOT.parent / "docs" / "evaluation" / "development" / "result.json"
+    baseline = json.loads(baseline_path.read_text())
+    same_seeds = list(baseline["provenance"]["seeds"]) == list(run_seeds)
+    summary = {
+        "matches_committed_baseline": (
+            json.loads(json.dumps(sections["distributed"])) == baseline["overall"]
+            if same_seeds
+            else None
+        ),
+        "committed_baseline": str(baseline_path.relative_to(ROOT.parent)),
+        "overall_metrics_equal": sections["inprocess"] == sections["distributed"],
+        "overall_digest": digest_of(sections["distributed"]),
+        "overall": sections["distributed"],
+    }
+    return rows, summary
+
+
+def _plain(value: Any) -> Any:
+    """Dataclasses to JSON-like values, for locating the first difference."""
+    import dataclasses
+
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: _plain(getattr(value, f.name)) for f in dataclasses.fields(value)}
+    if isinstance(value, dict):
+        return {str(k): _plain(v) for k, v in value.items()}
+    if isinstance(value, list | tuple | frozenset | set):
+        items = [_plain(v) for v in value]
+        return sorted(items, key=str) if isinstance(value, frozenset | set) else items
+    return value if isinstance(value, str | int | float | bool | type(None)) else str(value)
+
+
+def digest_of(value: Any) -> str:
+    from argos_pipeline.equivalence import digest
+
+    return digest(value)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--target", choices=["local", "stack"], required=True)
@@ -252,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seeds", type=_seeds, help="e.g. 1-3; default: HTTP 7, manifest seeds")
     parser.add_argument("--skip-http", action="store_true")
     parser.add_argument("--skip-canonical", action="store_true")
+    parser.add_argument("--metrics", action="store_true", help="also run check 3 (slow)")
     parser.add_argument("--out", type=Path)
     args = parser.parse_args(argv)
     if args.target == "stack" and not (args.api and args.database_url):
@@ -262,7 +571,10 @@ def main(argv: list[str] | None = None) -> int:
     canon_rows = (
         [] if args.skip_canonical else canonical(args.target, args.database_url, args.seeds)
     )
-    rows = http_rows + canon_rows
+    metric_rows, metric_summary = (
+        metrics(args.target, args.database_url, args.seeds) if args.metrics else ([], {})
+    )
+    rows = http_rows + canon_rows + metric_rows
     report = {
         "check": "in-process vs distributed equivalence",
         "target": args.target,
@@ -277,22 +589,41 @@ def main(argv: list[str] | None = None) -> int:
         },
         "http_sessions": http_rows,
         "canonical_results": canon_rows,
+        "evaluation_metrics": metric_rows,
+        "evaluation_metrics_summary": metric_summary,
         "summary": {
             "http_equal": sum(r["equal"] for r in http_rows),
             "http_total": len(http_rows),
             "canonical_equal": sum(r["equal"] for r in canon_rows),
             "canonical_total": len(canon_rows),
+            "metrics_equal": sum(r["equal"] for r in metric_rows),
+            "metrics_total": len(metric_rows),
+            "overall_metrics_equal": metric_summary.get("overall_metrics_equal"),
+            "matches_committed_baseline": metric_summary.get("matches_committed_baseline"),
             "wall_seconds": round(time.time() - started, 1),
         },
     }
-    print(json.dumps(report["summary"]))
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-        part = "-http" if args.skip_canonical else "-canonical" if args.skip_http else ""
-        (args.out / f"equivalence-{args.target}{part}.json").write_text(
+        legs = [
+            name
+            for name, ran in (
+                ("http", http_rows),
+                ("canonical", canon_rows),
+                ("metrics", metric_rows),
+            )
+            if ran
+        ]
+        (args.out / f"equivalence-{args.target}-{'-'.join(legs)}.json").write_text(
             json.dumps(report, indent=2, sort_keys=True) + "\n"
         )
-    return 0 if all(r["equal"] for r in rows) else 1
+    ok = (
+        all(r["equal"] for r in rows)
+        and metric_summary.get("overall_metrics_equal", True)
+        and metric_summary.get("matches_committed_baseline") is not False
+    )
+    print(json.dumps(report["summary"]))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
