@@ -111,6 +111,12 @@ start; the applicable rule needs no learning period.
 
 [`native/result.json`](native/result.json), [`projection/result.json`](projection/result.json).
 
+The `provenance.split_boundary` field in these recorded results (and in `pilots/`) was written
+before the methodology was approved and still reads "not set … the reviewer proposes days 1-33
+development, 34-58 evaluation". That proposal was not adopted: the evaluation uses one
+chronological window and no split (§3.5 of [EVALUATION.md](../../EVALUATION.md)). The recorded
+files are kept unchanged as the Phase 2 record; runs from Phase 3 on write the approved wording.
+
 | | Native (primary) | Projection (experiment) |
 | --- | ---: | ---: |
 | Events (all records accepted; none skipped) | 1,279,762 | 1,279,762 |
@@ -128,8 +134,10 @@ start; the applicable rule needs no learning period.
   9,848 AuthMap records, and 31 screen lock and unlock records.
 - The projection gave 9,120 hostnames distinct private addresses, with 5 collisions resolved,
   mapping digest `90ca475b…143730d14`.
-- **The 5 projected detections are not false positives.** Events without a red-team label are
-  `unknown`, not benign.
+- **The 5 projected detections cannot be classified as true or false positives.** Each cites only
+  events without a red-team label, and such events are `unknown`, not benign: the dataset has no
+  benign labels, so it cannot say whether these detections are right or wrong. They are counted,
+  not scored.
 - No interval is reported. The 86 events come from one campaign through 4 source computers, so
   they are not independent units.
 - Precision, incident, grouping, hypothesis, verdict and response metrics are `not_applicable`.
