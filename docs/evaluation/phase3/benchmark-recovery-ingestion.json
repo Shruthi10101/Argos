@@ -1,0 +1,122 @@
+{
+  "environment": {
+    "commit": "6f69569e7f37d685f0b8e1e05bd96e371c905725",
+    "compose_services": {
+      "api": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "detection": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "ingestion": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "init": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "402653184"
+        }
+      },
+      "investigation": {
+        "image": "argos-pipeline:local",
+        "limits": {
+          "cpus": 1,
+          "memory": "805306368"
+        }
+      },
+      "jaeger": {
+        "image": "jaegertracing/jaeger:2.23.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "536870912"
+        }
+      },
+      "kafka": {
+        "image": "apache/kafka:4.3.2",
+        "limits": {
+          "cpus": 1.5,
+          "memory": "1073741824"
+        }
+      },
+      "neo4j": {
+        "image": "neo4j:5.26.35-community",
+        "limits": {
+          "cpus": 1,
+          "memory": "1342177280"
+        }
+      },
+      "postgres": {
+        "image": "postgres:17.12",
+        "limits": {
+          "cpus": 1,
+          "memory": "536870912"
+        }
+      },
+      "prometheus": {
+        "image": "prom/prometheus:v3.17.0",
+        "limits": {
+          "cpus": 0.5,
+          "memory": "402653184"
+        }
+      }
+    },
+    "cpu": "Apple M1",
+    "cpu_count": 8,
+    "dirty_paths": [],
+    "docker": {
+      "server": "29.10.2",
+      "vm_cpus": "8",
+      "vm_memory_bytes": "8319696896"
+    },
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "model": "MacBookAir10,1",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "mode": "recovery",
+  "results": {
+    "actions": [
+      3,
+      3
+    ],
+    "detections": [
+      3,
+      3
+    ],
+    "down_seconds": 7.419,
+    "events": 17311,
+    "generation_id": "recovery-ingestion-x64-e5e7bd02",
+    "incidents": [
+      1,
+      1
+    ],
+    "killed_after_seconds": 3.242,
+    "restart_to_healthy_seconds": 5.972,
+    "restart_to_run_complete_seconds": 59.867,
+    "results_equal_in_process": true,
+    "run_total_seconds": 70.528,
+    "service_killed": "ingestion",
+    "signal": "SIGKILL",
+    "status": "ok"
+  },
+  "started": "2026-12-24T01:50:32Z",
+  "workload": {
+    "description": "duration multiplied by scale; rates unchanged; one burst per run",
+    "scenario": "brute_force_c2",
+    "seed": 7
+  }
+}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError, type Schemas } from "../api/client";
 import { jump } from "./format";
 import { type Sim, type Summary, type Detail, type Graph } from "./shared";
+import { liveHeld, onLiveResume, useLive, type LiveEvent } from "./useLive";
 type Audit = Schemas["AuditRecord"][];
 type Snapshot = {
   sim: Sim | null;
@@ -10,7 +11,7 @@ type Snapshot = {
   detail?: Detail;
   graph?: Graph;
 };
-export type Status = "loading" | "ready" | "stale" | "unsettled" | "error";
+export type Status = "loading" | "ready" | "stale" | "unsettled" | "unavailable" | "error";
 /** A command bound to the view that issued it (see "Request ownership" in docs/UI.md). */
 export type Command = {
   /** Whether the issuing view (route incident and displayed generation) is still on screen. */
@@ -35,6 +36,12 @@ function agrees(list: Summary[], audit: Audit, detail?: Detail, graph?: Graph) {
   const id = detail.incident.incident_id,
     state = detail.incident.investigation_state;
   if (list.find((i) => i.incident_id === id)?.investigation_state !== state) return false;
+  const own = audit.filter((r) => r.incident_id === id);
+  if (own.length !== detail.audit.length || own.some((r, i) => r.sequence !== detail.audit[i].sequence))
+    return false;
+  // A distributed deployment's graph store is eventually consistent; while the server says the
+  // projection is behind, the graph cannot agree yet and the view says so instead.
+  if (!graph.consistent) return true;
   const nodes = new Map(graph.nodes.map((n) => [n.node_id, n]));
   if (nodes.get(id)?.properties.investigation_state !== state) return false;
   const proposed = graph.edges.filter((e) => e.source === id && e.kind === "PROPOSED_ACTION");
@@ -46,8 +53,7 @@ function agrees(list: Summary[], audit: Audit, detail?: Detail, graph?: Graph) {
     )
   )
     return false;
-  const own = audit.filter((r) => r.incident_id === id);
-  return own.length === detail.audit.length && own.every((r, i) => r.sequence === detail.audit[i].sequence);
+  return true;
 }
 type Read = { kind: "snapshot"; snapshot: Snapshot } | { kind: "stale" } | { kind: "changed" };
 async function current() {
@@ -120,6 +126,15 @@ export function useWorkspace(id: string | undefined, open: boolean) {
   const shown = useRef<{ id?: string; generation?: string }>({});
   // A command that completed while a load was in flight, waiting for that load to finish.
   const pending = useRef<Pending | null>(null);
+  // A live update arrived while a load was in flight: reload once more after it.
+  const dirty = useRef(false);
+  // A simulation run by this tab is in flight; its own navigation loads the new view.
+  const busy = useRef(false);
+  // The view ended in a state that waits for the user: "This simulation was replaced" (a live
+  // reload would load the replacement under the same route) or "The investigation changed while
+  // loading" (under constant change, live reloads would retry without end). Live updates leave
+  // it alone until the user reloads or navigates.
+  const halted = useRef(false);
   const flow = useMemo(() => {
     const owns = (target: string, generation: string) =>
       route.current === target && shown.current.id === target && shown.current.generation === generation;
@@ -138,11 +153,13 @@ export function useWorkspace(id: string | undefined, open: boolean) {
             const { sim, detail } = result.snapshot;
             shown.current = { id: detail?.incident.incident_id, generation: sim?.generation_id };
             set(result.snapshot);
+            halted.current = false;
             show("ready");
             return;
           }
           if (result.kind === "stale" || attempt >= ATTEMPTS) {
             shown.current = {};
+            halted.current = true;
             show(result.kind === "stale" ? "stale" : "unsettled");
             return;
           }
@@ -150,7 +167,14 @@ export function useWorkspace(id: string | undefined, open: boolean) {
       } catch (e) {
         if (token !== seq.current) return;
         shown.current = {};
-        show(e instanceof ApiError && e.status === 404 ? "stale" : "error");
+        halted.current = e instanceof ApiError && e.status === 404;
+        show(
+          e instanceof ApiError && e.status === 404
+            ? "stale"
+            : e instanceof ApiError && e.status === 503
+              ? "unavailable"
+              : "error",
+        );
       } finally {
         if (loading.current === token) loading.current = null;
         // The newest load decides a deferred command: reload after it only if this load began
@@ -158,11 +182,31 @@ export function useWorkspace(id: string | undefined, open: boolean) {
         const p = pending.current;
         if (p && token === seq.current) {
           pending.current = null;
-          if (p.after === token && owns(p.target, p.generation))
+          if (p.after === token && owns(p.target, p.generation)) {
+            dirty.current = false; // this reload also covers the live update
             void reload(p.target, p.generation).finally(() => release(p));
-          else release(p);
+          } else release(p);
+        }
+        if (dirty.current && token === seq.current && loading.current === null) {
+          dirty.current = false;
+          refresh();
         }
       }
+    }
+    /**
+     * Something changed on the server (a live update): reload what the route shows. Never
+     * supersedes a load in flight or a run of this tab; an incident route keeps its displayed
+     * generation, so a run replaced elsewhere shows "This simulation was replaced" exactly as a
+     * manual refresh would.
+     */
+    function refresh() {
+      if (busy.current || halted.current) return;
+      if (loading.current !== null || liveHeld()) {
+        dirty.current = true;
+        return;
+      }
+      const target = route.current;
+      void reload(target, target ? shown.current.generation : undefined);
     }
     function settle(target: string, generation: string): Promise<void> {
       if (!owns(target, generation)) return Promise.resolve();
@@ -186,7 +230,7 @@ export function useWorkspace(id: string | undefined, open: boolean) {
       pending.current = null;
       return token;
     }
-    return { reload, settle, owns, leave };
+    return { reload, settle, owns, leave, refresh };
   }, []);
   const { reload } = flow;
   useEffect(() => {
@@ -201,8 +245,45 @@ export function useWorkspace(id: string | undefined, open: boolean) {
       requests.current++;
     };
   }, [open, id, reload]);
+  // Live updates: the active generation as the stream reports it, to ignore late updates from a
+  // run that has since been replaced.
+  const active = useRef<string | null>(null);
+  const onLive = useCallback(
+    (event: LiveEvent) => {
+      if (event.type === "connected") {
+        const changed = event.generation !== (shown.current.generation ?? event.generation);
+        active.current = event.generation;
+        // After a reconnect, reconcile with a fresh snapshot (the stream also replays what was
+        // missed). On first connect only a run replaced in the meantime needs a reload.
+        if (event.reconnect || changed) flow.refresh();
+      } else if (event.type === "resync") {
+        active.current = event.generation;
+        flow.refresh();
+      } else {
+        const { kind, generation_id } = event.update;
+        if (kind === "simulation") active.current = generation_id;
+        else if (generation_id !== active.current) return;
+        flow.refresh();
+      }
+    },
+    [flow],
+  );
+  const connection = useLive(open, onLive);
+  // A dialog closed: apply the live reload it held back, unless a load is already running
+  // (that load's completion applies it).
+  useEffect(
+    () =>
+      onLiveResume(() => {
+        if (dirty.current && loading.current === null) {
+          dirty.current = false;
+          flow.refresh();
+        }
+      }),
+    [flow],
+  );
   const run = async (scenario_id: string, seed: number | null) => {
     const token = flow.leave();
+    busy.current = true;
     setRunning(true);
     try {
       const next = await api.runSimulation({ scenario_id, seed });
@@ -216,6 +297,7 @@ export function useWorkspace(id: string | undefined, open: boolean) {
     } catch {
       if (token === seq.current) show("error");
     } finally {
+      busy.current = false;
       setRunning(false);
     }
   };
@@ -226,5 +308,5 @@ export function useWorkspace(id: string | undefined, open: boolean) {
     }),
     [flow],
   );
-  return { data, status, scenarios, running, run, reload, command };
+  return { data, status, scenarios, running, run, reload, command, connection };
 }

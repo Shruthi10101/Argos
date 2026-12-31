@@ -37,6 +37,7 @@ from argos_ingestion.scenario import ScenarioSpec, list_scenarios, load_scenario
 from argos_ingestion.simulator import Simulator
 from argos_investigation.workflow import Investigator, UnknownRecordError
 
+from argos_api.live import LiveFeed
 from argos_api.projection import project_incident
 
 VERIFICATION_WINDOW_MINUTES = 30
@@ -48,6 +49,10 @@ class NoSimulationError(LookupError):
 
 class StaleSimulationError(RuntimeError):
     """A command quoted a generation that is no longer active. Its message is client-safe."""
+
+
+class ServiceUnavailableError(RuntimeError):
+    """A backing service did not answer in time (distributed mode only). Client-safe message."""
 
 
 @dataclass(frozen=True)
@@ -78,6 +83,8 @@ class Platform:
         self.verification_window = timedelta(minutes=verification_minutes)
         self._generation_ids = generation_ids
         self.generation_id: str | None = None
+        # Live-update feed for the UI (argos_api.live). Kept across runs so revisions only grow.
+        self.live = LiveFeed()
         self._reset()
 
     def _reset(self) -> None:
@@ -114,6 +121,7 @@ class Platform:
             self.spec = spec
             self.simulator = Simulator(self.spec, seed=seed)
             self._ingest(self.simulator.run_script())
+            self.live.publish(self.generation_id, "simulation")
             return self.info()
 
     def info(self) -> SimulationInfo:
@@ -142,7 +150,7 @@ class Platform:
             )
         return self.simulator
 
-    def _ingest(self, events: list[Event]) -> None:
+    def _ingest(self, events: list[Event]) -> set[str]:
         touched: set[str] = set()
         for event in events:
             if not self.events.add(event):
@@ -153,6 +161,7 @@ class Platform:
                     touched.add(self._on_detection(detection))
         for incident_id in sorted(touched):
             self._project(incident_id)
+        return touched
 
     def _on_detection(self, detection: Detection) -> str:
         result = self.correlator.add(detection)
@@ -183,6 +192,7 @@ class Platform:
                 executor=lambda a: sim.apply_action(a.action_type.value, a.target),
             )
             self._project(action.incident_id)
+            self._announce([action.incident_id])
             return action
 
     def reject(self, action_id: str, *, approver: str, reason: str, generation_id: str) -> Action:
@@ -192,6 +202,7 @@ class Platform:
                 action_id, approver=approver, reason=reason, now=sim.now
             )
             self._project(action.incident_id)
+            self._announce([action.incident_id])
             return action
 
     def create_action(
@@ -215,6 +226,7 @@ class Platform:
                 now=sim.now,
             )
             self._project(incident_id)
+            self._announce([incident_id])
             return action
 
     def verify(self, incident_id: str, *, generation_id: str) -> VerificationResult:
@@ -224,7 +236,7 @@ class Platform:
             executed = self.investigator.start_verification(incident_id, now=sim.now)
             window_start = max(a.executed_at or sim.now for a in executed)
             window_end = sim.now + self.verification_window
-            self._ingest(sim.run_until(window_end))
+            touched = self._ingest(sim.run_until(window_end))
             result = self.investigator.complete_verification(
                 incident_id,
                 window_start=window_start,
@@ -232,4 +244,18 @@ class Platform:
                 window_events=self.events.between(window_start, window_end),
             )
             self._project(incident_id)
+            self._announce(sorted(touched | {incident_id}), clock_moved=True)
             return result
+
+    # ------------------------------------------------------------------ live updates
+
+    def _announce(self, incident_ids: list[str], *, clock_moved: bool = False) -> None:
+        if self.generation_id is None:  # pragma: no cover - commands require a simulation
+            return
+        if clock_moved:
+            self.live.publish(self.generation_id, "simulation")
+        self.live.publish(self.generation_id, "incident", incident_ids)
+
+    def graph_consistent(self, incident_id: str) -> bool:
+        """In-process, the graph is projected synchronously, so it is always current."""
+        return True

@@ -112,6 +112,12 @@ class GraphEdgeOut(BaseModel):
 class GraphOut(BaseModel):
     generation_id: str = _generation_out()
     root: str
+    consistent: bool = Field(
+        default=True,
+        description="False while the graph projection is behind the incident's latest change "
+        "(distributed deployment: the graph store is eventually consistent). Always true "
+        "in-process.",
+    )
     nodes: list[GraphNode]
     edges: list[GraphEdgeOut]
 

@@ -2,17 +2,35 @@
 
 ![CI](https://github.com/Shruthi10101/Argos/actions/workflows/ci.yml/badge.svg)
 
-Argos is a security investigation project. It is being rebuilt from a log-to-report LLM pipeline
-(v1) into an evidence-driven investigation platform (Argos 2.0).
+**Argos turns security logs into cited incident investigations.** It detects suspicious activity,
+weighs competing explanations against the evidence, and proposes a response that a human must
+approve. Every conclusion links back to the events behind it.
 
-- **Target architecture and design decisions:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Phased roadmap, acceptance criteria and measured results:** [docs/ROADMAP.md](docs/ROADMAP.md)
-- **Contributor and agent conventions:** [CLAUDE.md](CLAUDE.md)
+![Argos evidence ledger](screenshots/ui/ledger-1440.png)
 
-> **Status:** Phase 1, a functional vertical slice running in one process with in-memory
-> storage. It is awaiting independent review. Kafka, PostgreSQL, Neo4j, ML detectors and public
-> datasets are later phases and are **not** implemented. Nothing here acts on real systems: every
-> response action changes only a simulated environment.
+- **Evidence first:** rules and statistics reach the verdicts. An LLM is never needed; it can
+  optionally rewrite the executive summary.
+- **Human approval:** nothing runs without a named approver, and every response is simulated.
+- **Two ways to run it:** one process for a quick demo, or four services on Kafka, PostgreSQL and
+  Neo4j with Docker Compose. Recorded runs of both gave [the same results](docs/evaluation/phase3/README.md).
+
+### Measured results, including the weak spots
+
+| What was measured | Result |
+| --- | --- |
+| Malicious actors detected, 600 held-out synthetic runs | [331 of 480 (69.0%)](docs/evaluation/held-out-aggregate.md) |
+| Benign look-alikes wrongly tied to a malicious verdict, same runs | [78 of 680 (11.5%)](docs/evaluation/held-out-aggregate.md) |
+| Red-team logons detected in a two-hour window of real LANL data | [0 of 86](docs/evaluation/public-lanl/README.md) |
+| Throughput of the Compose stack, 17,311 synthetic events on one laptop | [318 events/s](docs/evaluation/phase3/README.md) |
+| Service killed mid-run (detection, investigation, ingestion) | [Recovered each time, no lost or duplicate incidents or actions](docs/evaluation/phase3/README.md) |
+
+**Why 0 of 86:** the only rule that applies to login-only data looks for repeated failures before a
+success. All 86 attacker logons succeeded without three failures first, so nothing triggered.
+Argos cannot yet detect that kind of login.
+
+These are development measurements, not evidence of production scale or real-world accuracy.
+
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Evaluation](docs/EVALUATION.md) · [Operations runbook](docs/OPERATIONS.md)
 
 ---
 
@@ -59,7 +77,7 @@ of detection quality**: held-out evaluation is Phase 2.
 
 The command, git SHA and environment are recorded in [docs/ROADMAP.md](docs/ROADMAP.md#phase-1-functional-vertical-slice-in-process).
 
-### Evaluation harness (Phase 2, in progress)
+### Evaluation harness (Phase 2)
 
 `backend/evaluation` measures the pipeline against evaluator-owned ground truth
 ([docs/EVALUATION.md](docs/EVALUATION.md)); results, with their commands, commits and limits, are
@@ -76,8 +94,9 @@ uv run argos manifest check                       # hashes and semantic validati
 
 Held-out runs need a sealed manifest, its exact seed set, `--phase-gate` and
 `--frozen-revision SHA` (the approved commit, checked out with a clean tree); none exists yet.
-The LANL adapter is tested on synthetic files only, in native mode (primary) and private-address
-projection (a separately reported experiment); no public dataset has been downloaded.
+The public LANL benchmark (a local subset of the LANL 2015 dataset; the raw data is never
+committed) and its limits are in
+[docs/evaluation/public-lanl/README.md](docs/evaluation/public-lanl/README.md).
 
 ### `/analyze` (pasted logs)
 
@@ -127,22 +146,27 @@ Argos
 │   ├── services/ingestion/       normaliser, scenario specs (YAML), deterministic simulator
 │   ├── services/detection/       detectors, correlation
 │   ├── services/investigation/   hypotheses, verdicts, proposals, verification, approval workflow
-│   ├── services/api/             composition root, graph projection, /api routes, /analyze mapping
+│   ├── services/api/             composition root, graph projection, /api routes, /api/live (SSE), /analyze mapping
+│   ├── services/pipeline/        Phase 3 services: ingestion, detection, investigation, graph projector, distributed API platform
+│   ├── packages/argos-messaging/ envelopes, topics, Kafka and in-memory brokers
+│   ├── packages/argos-storage/   SQLAlchemy schema, Alembic migrations, repositories, SQL port adapters
+│   ├── packages/argos-observability/ JSON logging, OpenTelemetry, Prometheus metrics, health
 │   ├── agents/, knowledge/       v1 modules (the opt-in LLM narrative still uses agents/report_agent)
 │   ├── evaluation/               argos-evaluation (dev-only): metrics, response paths, fixtures, held-out safeguards; data/
-│   ├── scripts/                  export_openapi.py, scenario_sweep.py
+│   ├── scripts/                  export_openapi.py, scenario_sweep.py, compose_equivalence.py, pipeline_benchmark.py, trace_walkthrough.py
 │   ├── tests/                    pytest (offline; tests/phase1 covers the slice)
 │   └── main.py                   FastAPI app: /health, /analyze, /api/*
 ├── frontend/                     React + TypeScript (strict) + Vite + React Flow
 │   ├── openapi.json              committed API schema (source of generated types)
 │   └── src/api/schema.d.ts       generated by `npm run gen:api`; do not edit
 ├── sample-data/                  v1 synthetic example logs
-├── docs/                         architecture and roadmap
+├── deploy/compose/               Docker Compose stack, Prometheus and Grafana configuration
+├── docs/                         architecture, roadmap, evaluation, OPERATIONS.md (runbook)
 └── scripts/ci/                   container smoke test
 ```
 
-The services are separate packages with their own dependencies, but in Phase 1 they run in one
-process. Detection and investigation cannot import the simulator, labels or evaluation code; a
+The services are separate packages with their own dependencies. They run in one process by
+default, or as separate containers (below). Detection and investigation cannot import the simulator, labels or evaluation code; a
 test enforces this.
 
 ---
@@ -227,6 +251,26 @@ CI and the Docker image are not affected.
 
 ---
 
+### Distributed stack (Phase 3)
+
+You need Docker Desktop (or another engine with Compose v2). The containers' memory limits add up
+to 6,016 MiB (6,272 MiB with Grafana), so give the Docker VM at least that much. See the
+runbook, [docs/OPERATIONS.md](docs/OPERATIONS.md): services, topics, failure
+handling, migrations, observability and limits.
+
+```bash
+cd deploy/compose
+cp .env.example .env               # then set the two passwords; .env is git-ignored
+docker compose up -d --build --wait
+# API http://127.0.0.1:8000 (ARGOS_API_PORT), Jaeger :16686, Prometheus :9090
+docker compose --profile dashboard up -d grafana   # optional Grafana on :3000
+docker compose stop                # keep data;  docker compose down -v  deletes the volumes
+```
+
+The frontend works against it unchanged (`VITE_API_URL=http://127.0.0.1:8000 npm run dev`).
+In-process versus distributed equivalence and the benchmark results are in
+[docs/evaluation/phase3/README.md](docs/evaluation/phase3/README.md).
+
 ## Quality checks
 
 The backend suite needs no API key and no network access:
@@ -299,15 +343,18 @@ files (see `backend/Dockerfile`), never the whole directory.
 
 `render.yaml` defines the API (Docker) and the static frontend:
 
+The blueprint runs the single-process mode, without Kafka, PostgreSQL or Neo4j.
+
 1. In Render, choose **New > Blueprint** and select this repository.
 2. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and
    `VITE_API_URL` on `argos-web` to the backend URL. Redeploy `argos-web` afterwards, because Vite
    bakes the URL in at build time.
-3. `OPENAI_API_KEY` is only needed if clients request `llm_narrative`.
+3. The blueprint sets no `OPENAI_API_KEY`, so public visitors cannot trigger billable requests.
+   `llm_narrative` requests return `503`; everything else works.
 
 `/analyze` has a per-IP, per-process rate limit (`RATE_LIMIT_PER_MINUTE`, default 10) and a
 20,000-character input cap. A public deployment shares one in-memory simulation between all
-visitors. Phase 1 is a demo, not a multi-user service.
+visitors. This mode is a demo, not a multi-user service.
 
 ---
 

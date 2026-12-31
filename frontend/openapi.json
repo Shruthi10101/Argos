@@ -907,6 +907,12 @@
       },
       "GraphOut": {
         "properties": {
+          "consistent": {
+            "default": true,
+            "description": "False while the graph projection is behind the incident's latest change (distributed deployment: the graph store is eventually consistent). Always true in-process.",
+            "title": "Consistent",
+            "type": "boolean"
+          },
           "edges": {
             "items": {
               "$ref": "#/components/schemas/GraphEdgeOut"
@@ -2278,6 +2284,65 @@
         "summary": "Verify",
         "tags": [
           "investigation"
+        ]
+      }
+    },
+    "/api/live": {
+      "get": {
+        "description": "Server-Sent Events: ``hello``, then ``update`` per change, ``resync`` if the client\nfell too far behind. Resume with ``Last-Event-ID`` (or ``after``).",
+        "operationId": "live_api_live_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_seconds",
+            "required": false,
+            "schema": {
+              "default": 300.0,
+              "title": "Max Seconds",
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "SSE stream"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Too many open live streams; retry with backoff."
+          }
+        },
+        "summary": "Live",
+        "tags": [
+          "live"
         ]
       }
     },

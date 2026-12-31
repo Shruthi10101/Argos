@@ -1,0 +1,151 @@
+{
+  "environment": {
+    "commit": "6f69569e7f37d685f0b8e1e05bd96e371c905725",
+    "cpu": "Apple M1",
+    "cpu_count": 8,
+    "dirty_paths": [],
+    "machine": "arm64",
+    "memory_bytes": 17179869184,
+    "model": "MacBookAir10,1",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "python": "3.13.18"
+  },
+  "mode": "inprocess",
+  "results": [
+    {
+      "events": 1060,
+      "events_per_second": {
+        "max": 15409.4,
+        "median": 14707.6,
+        "min": 5874.2
+      },
+      "runs": [
+        {
+          "cpu_seconds": 0.17,
+          "detections": 3,
+          "events": 1060,
+          "events_per_second": 5874.2,
+          "incidents": 1,
+          "peak_rss_bytes": 54525952,
+          "seconds": 0.1805
+        },
+        {
+          "cpu_seconds": 0.072,
+          "detections": 3,
+          "events": 1060,
+          "events_per_second": 14707.6,
+          "incidents": 1,
+          "peak_rss_bytes": 54165504,
+          "seconds": 0.0721
+        },
+        {
+          "cpu_seconds": 0.069,
+          "detections": 3,
+          "events": 1060,
+          "events_per_second": 15409.4,
+          "incidents": 1,
+          "peak_rss_bytes": 53526528,
+          "seconds": 0.0688
+        }
+      ],
+      "scale": 4,
+      "seconds": {
+        "max": 0.1805,
+        "median": 0.0721,
+        "min": 0.0688
+      }
+    },
+    {
+      "events": 4260,
+      "events_per_second": {
+        "max": 15996.8,
+        "median": 15996.4,
+        "min": 15897.2
+      },
+      "runs": [
+        {
+          "cpu_seconds": 0.266,
+          "detections": 3,
+          "events": 4260,
+          "events_per_second": 15996.8,
+          "incidents": 1,
+          "peak_rss_bytes": 66076672,
+          "seconds": 0.2663
+        },
+        {
+          "cpu_seconds": 0.268,
+          "detections": 3,
+          "events": 4260,
+          "events_per_second": 15897.2,
+          "incidents": 1,
+          "peak_rss_bytes": 66666496,
+          "seconds": 0.268
+        },
+        {
+          "cpu_seconds": 0.266,
+          "detections": 3,
+          "events": 4260,
+          "events_per_second": 15996.4,
+          "incidents": 1,
+          "peak_rss_bytes": 65814528,
+          "seconds": 0.2663
+        }
+      ],
+      "scale": 16,
+      "seconds": {
+        "max": 0.268,
+        "median": 0.2663,
+        "min": 0.2663
+      }
+    },
+    {
+      "events": 17311,
+      "events_per_second": {
+        "max": 15090.7,
+        "median": 14380.2,
+        "min": 13508.6
+      },
+      "runs": [
+        {
+          "cpu_seconds": 1.188,
+          "detections": 3,
+          "events": 17311,
+          "events_per_second": 14380.2,
+          "incidents": 1,
+          "peak_rss_bytes": 120619008,
+          "seconds": 1.2038
+        },
+        {
+          "cpu_seconds": 1.26,
+          "detections": 3,
+          "events": 17311,
+          "events_per_second": 13508.6,
+          "incidents": 1,
+          "peak_rss_bytes": 120389632,
+          "seconds": 1.2815
+        },
+        {
+          "cpu_seconds": 1.145,
+          "detections": 3,
+          "events": 17311,
+          "events_per_second": 15090.7,
+          "incidents": 1,
+          "peak_rss_bytes": 120586240,
+          "seconds": 1.1471
+        }
+      ],
+      "scale": 64,
+      "seconds": {
+        "max": 1.2815,
+        "median": 1.2038,
+        "min": 1.1471
+      }
+    }
+  ],
+  "started": "2026-12-24T01:41:17Z",
+  "workload": {
+    "description": "duration multiplied by scale; rates unchanged; one burst per run",
+    "scenario": "brute_force_c2",
+    "seed": 7
+  }
+}

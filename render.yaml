@@ -1,5 +1,6 @@
 # One-click deploy on Render: New > Blueprint > pick this repo.
-# You'll be asked for OPENAI_API_KEY, ALLOWED_ORIGINS and VITE_API_URL.
+# You'll be asked for ALLOWED_ORIGINS and VITE_API_URL. No OPENAI_API_KEY is set on purpose: the
+# demo does not need one, and a public endpoint with a key could run up charges.
 services:
   - type: web
     name: argos-api
@@ -8,8 +9,6 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
-      - key: OPENAI_API_KEY
-        sync: false
       - key: ALLOWED_ORIGINS
         sync: false   # e.g. https://argos-web.onrender.com
       - key: RATE_LIMIT_PER_MINUTE

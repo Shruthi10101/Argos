@@ -266,6 +266,11 @@ export function IncidentView({
           ))}
         {graphView && (
           <div className="visual">
+            {!g.consistent && (
+              <p className="graph-lag" role="status">
+                Evidence graph catching up: it does not yet show the latest change and updates automatically.
+              </p>
+            )}
             {mode === "Ledger" ? (
               <Ledger d={d} g={g} mobile={mobile} focus={focus} inspect={inspect} respond={respond} />
             ) : mode === "List" ? (

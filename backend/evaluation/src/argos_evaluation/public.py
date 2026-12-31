@@ -99,8 +99,9 @@ DUPLICATE_POLICY = (
 )
 DETECTOR_STATE = "one continuous replay; detector state never reset"
 SPLIT_BOUNDARY = (
-    "not set: the public split needs the owner's approval before the first run (the reviewer "
-    "proposes days 1-33 development, 34-58 evaluation)"
+    "none: one chronological evaluation window chosen by the pre-committed label-density rule "
+    "(docs/EVALUATION.md section 3.5); no development/evaluation split, because nothing is tuned "
+    "on public data and no red-team label falls after day 30"
 )
 PROJECTION_REFUSED = (
     "the private-address projection changes what detectors see; a benchmark may enable it only "
