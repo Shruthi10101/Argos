@@ -2,19 +2,35 @@
 
 ![CI](https://github.com/Shruthi10101/Argos/actions/workflows/ci.yml/badge.svg)
 
-Argos is a security investigation project. It is being rebuilt from a log-to-report LLM pipeline
-(v1) into an evidence-driven investigation platform (Argos 2.0).
+**Argos turns security logs into cited incident investigations.** It detects suspicious activity,
+weighs competing explanations against the evidence, and proposes a response that a human must
+approve. Every conclusion links back to the events behind it.
 
-- **Target architecture and design decisions:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- **Phased roadmap, acceptance criteria and measured results:** [docs/ROADMAP.md](docs/ROADMAP.md)
-- **Contributor and agent conventions:** [CLAUDE.md](CLAUDE.md)
+![Argos evidence ledger](screenshots/ui/ledger-1440.png)
 
-> **Status:** Phases 0–2 are merged. Phase 3 (on `phase-3-infrastructure`, awaiting review)
-> runs the same pipeline as four services on Kafka, PostgreSQL and Neo4j under Docker Compose,
-> alongside the original in-process mode. It is a local development stack: one broker, one
-> database, no replication, and nothing measured at production scale. ML detectors and LLM
-> investigation are later phases. Nothing here acts on real systems: every response action
-> changes only a simulated environment.
+- **Evidence first:** rules and statistics reach the verdicts. An LLM is never needed; it can
+  optionally rewrite the executive summary.
+- **Human approval:** nothing runs without a named approver, and every response is simulated.
+- **Two ways to run it:** one process for a quick demo, or four services on Kafka, PostgreSQL and
+  Neo4j with Docker Compose. Recorded runs of both gave [the same results](docs/evaluation/phase3/README.md).
+
+### Measured results, including the weak spots
+
+| What was measured | Result |
+| --- | --- |
+| Malicious actors detected, 600 held-out synthetic runs | [331 of 480 (69.0%)](docs/evaluation/held-out-aggregate.md) |
+| Benign look-alikes wrongly tied to a malicious verdict, same runs | [78 of 680 (11.5%)](docs/evaluation/held-out-aggregate.md) |
+| Red-team logons detected in a two-hour window of real LANL data | [0 of 86](docs/evaluation/public-lanl/README.md) |
+| Throughput of the Compose stack, 17,311 synthetic events on one laptop | [318 events/s](docs/evaluation/phase3/README.md) |
+| Service killed mid-run (detection, investigation, ingestion) | [Recovered each time, no lost or duplicate incidents or actions](docs/evaluation/phase3/README.md) |
+
+**Why 0 of 86:** the only rule that applies to login-only data looks for repeated failures before a
+success. All 86 attacker logons succeeded without three failures first, so nothing triggered.
+Argos cannot yet detect that kind of login.
+
+These are development measurements, not evidence of production scale or real-world accuracy.
+
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) · [Evaluation](docs/EVALUATION.md) · [Operations runbook](docs/OPERATIONS.md)
 
 ---
 
@@ -327,15 +343,18 @@ files (see `backend/Dockerfile`), never the whole directory.
 
 `render.yaml` defines the API (Docker) and the static frontend:
 
+The blueprint runs the single-process mode, without Kafka, PostgreSQL or Neo4j.
+
 1. In Render, choose **New > Blueprint** and select this repository.
 2. Once both services have URLs, set `ALLOWED_ORIGINS` on `argos-api` to the frontend URL and
    `VITE_API_URL` on `argos-web` to the backend URL. Redeploy `argos-web` afterwards, because Vite
    bakes the URL in at build time.
-3. `OPENAI_API_KEY` is only needed if clients request `llm_narrative`.
+3. The blueprint sets no `OPENAI_API_KEY`, so public visitors cannot trigger billable requests.
+   `llm_narrative` requests return `503`; everything else works.
 
 `/analyze` has a per-IP, per-process rate limit (`RATE_LIMIT_PER_MINUTE`, default 10) and a
 20,000-character input cap. A public deployment shares one in-memory simulation between all
-visitors. Phase 1 is a demo, not a multi-user service.
+visitors. This mode is a demo, not a multi-user service.
 
 ---
 
