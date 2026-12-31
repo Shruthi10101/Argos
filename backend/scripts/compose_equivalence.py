@@ -171,6 +171,8 @@ def http_sessions(target: str, api: str | None, seeds: list[int]) -> list[dict[s
                     f"{'EQUAL' if equal else 'DIFFERENT'}  {seconds:6.2f}s",
                     flush=True,
                 )
+                if not equal:
+                    print(f"      first difference: {rows[-1]['difference']}", flush=True)
     finally:
         if tmp is not None:
             tmp.cleanup()
