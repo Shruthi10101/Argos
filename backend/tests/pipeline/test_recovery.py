@@ -17,7 +17,7 @@ from typing import Any
 
 import pytest
 from argos_api.platform import Platform
-from argos_core.ports import InMemoryGraphStore
+from argos_core.ports import GraphEdge, GraphNode, InMemoryGraphStore
 from argos_ingestion.scenario import load_scenario
 from argos_messaging.envelope import Topic
 from argos_pipeline.equivalence import Get, Post, api_snapshot, scripted_session
@@ -345,6 +345,39 @@ def test_graph_store_failure_delays_only_the_graph(db: Database) -> None:
     fresh = get(f"/api/incidents/{incident}/graph")[1]
     assert fresh["consistent"] is True
     assert api_snapshot(get) == reference_snapshot()
+
+
+def test_graph_that_catches_up_during_a_read_is_not_reported_consistent(db: Database) -> None:
+    """The projector can apply a revision between the API's graph read and its cursor read. The
+    response then holds the older graph, so it must not be flagged consistent."""
+
+    class CatchesUpAfterRead(InMemoryProjection):
+        catch_up: Callable[[], object] | None = None
+
+        def subgraph(self, root: str, depth: int) -> tuple[list[GraphNode], list[GraphEdge]]:
+            result = super().subgraph(root, depth)
+            if self.catch_up is not None:
+                catch_up, self.catch_up = self.catch_up, None
+                catch_up()
+            return result
+
+    projection = CatchesUpAfterRead()
+    cluster = LocalCluster(
+        db, graph_for=lambda gid: projection, generation_ids=generation_counter("dist")
+    )
+    projector = cluster.loops.pop("graph-projector")  # behind until the graph has been read
+    get, post = http(TestClient(app_for(cluster.platform)))
+    _, incident = start_scenario(get, post)
+
+    def catch_up() -> None:
+        cluster.loops["graph-projector"] = projector
+        cluster.pump()
+
+    projection.catch_up = catch_up
+    during = get(f"/api/incidents/{incident}/graph")[1]
+    assert during["nodes"] == [] and during["consistent"] is False
+    after = get(f"/api/incidents/{incident}/graph")[1]
+    assert after["nodes"] and after["consistent"] is True
 
 
 def start_scenario(get: Get, post: Post) -> tuple[str, str]:

@@ -184,11 +184,14 @@ def create_router(get_platform: Callable[[], InvestigationPlatform]) -> APIRoute
         platform = get_platform()
         with _domain_errors(), platform.lock:
             platform.investigator.incident(incident_id)
+            # Before the graph read: if the projector catches up in between, the flag is only
+            # pessimistic. The other order could call an older graph consistent.
+            consistent = platform.graph_consistent(incident_id)
             nodes, edges = platform.graph.subgraph(incident_id, SUBGRAPH_DEPTH)
             return GraphOut(
                 generation_id=_generation(platform),
                 root=incident_id,
-                consistent=platform.graph_consistent(incident_id),
+                consistent=consistent,
                 nodes=sorted(nodes, key=lambda n: (n.kind.value, n.node_id)),
                 edges=[
                     GraphEdgeOut(
